@@ -681,7 +681,6 @@ function openFalstadWeinbergSimulation() {
      ['256 288 256 320'], ['256 320 288 320'], ['288 368 288 432'], ['288 432 208 432'], ['208 432 128 432'], ['128 224 64 224'],
      ['128 432 64 432']].forEach(function (w) { add('w ' + w[0] + ' 0'); });
     add('g 64 432 64 448 0');
-    add('g 544 224 544 240 0');
     add('R 192 400 160 400 0 2 ' + f + ' 2.5 2.5 0 ' + duty.toFixed(4));                // Q1 gate
     add('R 272 352 240 352 0 2 ' + f + ' 2.5 2.5 3.14159265 ' + duty.toFixed(4));       // Q2 gate (180 deg)
     add('d 304 368 304 336 2 default');                                                  // Q2 body diode
