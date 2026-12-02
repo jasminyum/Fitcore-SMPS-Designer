@@ -659,7 +659,7 @@ window.embedFalstadSimulation = function (circuitString) {
 
     // Initialize with a blank circuit
     var blankCct = encodeURIComponent("$ 1 0.000005 10.20027730826997 50 5 50 5e-11");
-    iframe.src = "./falstad/circuitjs.html"
+    iframe.src = "/falstad/circuitjs.html"
         + "?hideHeader=true"
         + "&hideMenuBar=true"
         + "&hideToolBar=true"

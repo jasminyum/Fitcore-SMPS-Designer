@@ -482,6 +482,7 @@ function getEffectiveWaveformParams(topology, mode, D_switch, extra = {}) {
         case "flyback": case "forward": case "pushpull":
         case "sepic": case "cuk": case "zeta":
         case "interleaved_boost":
+        case "weinberg":
             if (mode === "CCM") return { D1: safeD, D2: 1 - safeD, Dz: 0, confidence: "high", note: "CCM: switch duty cycle is used directly." };
             if (mode === "DCM" || mode === "CRM") {
                 const D1 = extra.D1 ?? safeD;
@@ -1336,7 +1337,7 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                 }
 
                 let n2_calc = 0;
-                if (turnsRatio > 0 && (componentType === "trafo" || componentType === "flyback")) {
+                if (turnsRatio > 0 && (componentType === "trafo" || componentType === "flyback" || topology === "weinberg")) {
                     n2_calc = Math.max(1, Math.round(N1_calc / turnsRatio));
                 }
 

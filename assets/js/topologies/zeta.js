@@ -659,7 +659,7 @@ function embedFalstadSimulation(circuitString) {
     var encodedCircuit = encodeURIComponent(circuitString);
     var iframe = document.getElementById("circuitFrame");
 
-    iframe.src = "./falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
+    iframe.src = "/falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
 
     iframe.onload = function () {
         var checkReady = setInterval(function () {

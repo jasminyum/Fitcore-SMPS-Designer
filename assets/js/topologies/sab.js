@@ -523,7 +523,7 @@ var falstadSim = null;
 function embedFalstadSimulation(circuitString) {
     var iframe = document.getElementById("circuitFrame");
     var blankCct = encodeURIComponent("$ 1 0.000005 10.20027730826997 50 5 50 5e-11");
-    iframe.src = "./falstad/circuitjs.html"
+    iframe.src = "/falstad/circuitjs.html"
         + "?hideHeader=true" + "&hideMenuBar=true" + "&hideToolBar=true"
         + "&hideControls=false" + "&noPowerCheck=true" + "&cct=" + blankCct;
 
@@ -589,7 +589,6 @@ var SAB_FALSTAD_TEMPLATE = `<cir f="1" ts="{TIMESTEP}" ic="242.03481360272136" c
 <w x="272 272 272 400" f="0"/>
 <R x="496 192 464 192" f="17" wf="2" fr="{FREQ}" maxv="2.5" bias="2.5" phaseShift="{PH_TOP}"/>
 <R x="496 400 464 400" f="17" wf="2" fr="{FREQ}" maxv="2.5" bias="2.5" phaseShift="{PH_BOT}"/>
-<g x="1152 432 1152 464" f="0"/>
 <as x="512 176 512 208" f="2" ron="0.001" roff="10000000000" th="2.5"/>
 <as x="512 384 512 416" f="2" ron="0.001" roff="10000000000" th="2.5"/>
 <as x="320 384 320 416" f="2" ron="0.001" roff="10000000000" th="2.5"/>

@@ -70,6 +70,10 @@ class SMPSFilterCalculator {
         } else if (topo.includes('push-pull') || topo.includes('full-bridge') || topo.includes('half-bridge')) {
             D = 0.5;
             isPulsedInput = true;
+        } else if (topo.includes('weinberg')) {
+            f_sw_hz = f_sw_hz * 2;
+            D = Math.min(0.9, Math.max(0.1, window.weinbergDnom || 0.5));
+            isPulsedInput = true;
         } else if (topo.includes('sab')) {
             f_sw_hz = f_sw_hz * 2;
             D = Math.min(0.9, Math.max(0.1, 2 * (window.sabDutyNom || 0.25)));
@@ -240,6 +244,7 @@ window.openFilterDesign = function (topologyOverride = null) {
         else if (pageTitle.includes('interleaved')) topology = 'interleaved_boost';
         else if (pageTitle.includes('buck')) topology = 'buck';
         else if (pageTitle.includes('boost')) topology = 'boost';
+        else if (pageTitle.includes('weinberg')) topology = 'weinberg';
         else if (pageTitle.includes('flyback')) topology = 'flyback';
         else if (pageTitle.includes('forward')) topology = 'forward';
         else if (pageTitle.includes('push-pull')) topology = 'push-pull';

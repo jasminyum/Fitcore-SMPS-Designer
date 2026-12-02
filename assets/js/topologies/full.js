@@ -672,7 +672,7 @@ function embedFalstadSimulation(circuitString) {
     var encodedCircuit = encodeURIComponent(circuitString);
     var iframe = document.getElementById("circuitFrame");
 
-    iframe.src = "./falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
+    iframe.src = "/falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
 
     iframe.contentWindow.oncircuitjsloaded = function () {
         falstadSim = iframe.contentWindow.CircuitJS1;
@@ -713,7 +713,7 @@ function openFalstadFullSimulation() {
     var ratio = 1.0 / nOutput;
     var l_pri = 0.0005;
 
-    var leakage_fraction = 0.025;
+    var leakage_fraction = window.LeakageModel.falstadFraction('full-bridge');   // leakage_model.js
     var coupling = Math.sqrt(1 - leakage_fraction).toFixed(4);
     var l_leakage = l_pri * leakage_fraction;
     var c_snub = 2.5e-9;
@@ -763,7 +763,6 @@ w 256 320 256 352 0
 w 16 128 48 128 0
 w 256 128 112 128 0
 w 48 128 112 128 0
-g 384 320 384 336 0
 d 400 192 400 128 1 {UF}
 f 64 176 112 176 32 1.5 0.020
 w 112 160 112 128 0

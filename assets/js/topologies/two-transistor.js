@@ -556,7 +556,7 @@ function embedFalstadSimulation(circuitString) {
     var encodedCircuit = encodeURIComponent(circuitString);
     var iframe = document.getElementById("circuitFrame");
 
-    iframe.src = "./falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
+    iframe.src = "/falstad/circuitjs.html?hideHeader=true&hideControls=false&noPowerCheck=true&cct=" + encodedCircuit;
 
     iframe.contentWindow.oncircuitjsloaded = function () {
         falstadSim = iframe.contentWindow.CircuitJS1;
@@ -596,7 +596,7 @@ function openFalstadTwoSimulation() {
     var ratio = 1.0 / nOutput;
     var l_pri = 0.004;
 
-    var leakage_fraction = 0.025;
+    var leakage_fraction = window.LeakageModel.falstadFraction('two-transistor');   // leakage_model.js
     var coupling = Math.sqrt(1 - leakage_fraction).toFixed(4);
     var l_leakage = l_pri * leakage_fraction;
     var c_snub = 2.5e-9;
@@ -644,7 +644,6 @@ w 240 336 240 384 0
 w 48 128 80 128 0
 w 240 128 144 128 0
 w 80 128 144 128 0
-g 336 272 336 288 0
 d 336 192 416 192 1 {UF}
 f 96 176 144 176 32 1.5 0.025
 d 144 384 144 240 1 {UF}

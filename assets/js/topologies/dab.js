@@ -516,8 +516,8 @@ function updateChartsAndTable() {
 
     var wmax1 = 0.5 * lOutput_H * Math.pow(Ipeak_max, 2) * 1e6;
     var Bmax_nom = 0.2 * Math.pow(50000 / Fs, 0.6);
-    var Ku = 0.4, J_nom = 5;
-    var Ap_req = (pOutput * 1e6) / (4 * Fs * Bmax_nom * Ku * J_nom);
+    var Ku = 0.4;
+    var Ap_req = (pOutput * 1e6) / (4 * Fs * Bmax_nom * Ku * J);
     var VeOpt = 52000 * Math.pow(pOutput / 800, 1.2) * Math.sqrt(50000 / Fs);
     var pin = pOutput / (finalKullanilacakVerim / 100);
     var iin = pin / vin_nom;
@@ -566,7 +566,7 @@ function embedFalstadSimulation(circuitString) {
     var iframe = document.getElementById("circuitFrame");
 
     var blankCct = encodeURIComponent("$ 1 0.000005 10.20027730826997 50 5 50 5e-11");
-    iframe.src = "./falstad/circuitjs.html"
+    iframe.src = "/falstad/circuitjs.html"
         + "?hideHeader=true"
         + "&hideMenuBar=true"
         + "&hideToolBar=true"
@@ -699,7 +699,6 @@ function openFalstadDabSimulation() {
   <w x="976 368 976 288" f="0"/>
   <w x="1024 192 976 192" f="0"/>
   <w x="976 192 976 288" f="0"/>
-  <g x="1152 432 1152 464" f="0"/>
   <as x="512 176 512 208" f="2" ron="0.001" roff="10000000000" th="2.5"/>
   <as x="512 384 512 416" f="2" ron="0.001" roff="10000000000" th="2.5"/>
   <as x="320 384 320 416" f="2" ron="0.001" roff="10000000000" th="2.5"/>

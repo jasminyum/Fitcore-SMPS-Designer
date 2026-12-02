@@ -774,7 +774,7 @@ function embedFalstadSimulation(circuitString, timestepStr, mtsStr) {
 
     var blankCct = encodeURIComponent("$ 1 " + timestepStr + " 260 50 5 50 " + mtsStr);
 
-    iframe.src = "./falstad/circuitjs.html"
+    iframe.src = "/falstad/circuitjs.html"
         + "?hideHeader=true"
         + "&hideMenuBar=true"
         + "&hideToolBar=true"
@@ -801,6 +801,14 @@ function openFalstadLlchalfSimulation() {
     var vout = parseFloat(document.getElementById('vout').value) || 24;
     var ilout = parseFloat(document.getElementById('ilout').value) || 10;
     var f_khz = parseFloat(document.getElementById('f_khz').value) || 100;
+
+    document.getElementById("simulationContainer").style.display = "block";
+    document.getElementById("liveDataBox").style.display = "block";
+    document.getElementById("liveDataBox").innerHTML = "Fitcore SMPS Designer: LLC Half Bridge Converter";
+
+    if (document.getElementById("simulationContainer").scrollIntoView) {
+        document.getElementById("simulationContainer").scrollIntoView({ behavior: 'smooth' });
+    }
 
     var rectType = document.getElementById("rectifierType").value;
 
@@ -866,7 +874,6 @@ function openFalstadLlchalfSimulation() {
   <w x="416 384 416 304" f="0"/>
   <w x="464 224 336 224" f="0"/>
   <w x="336 224 336 304" f="0"/>
-  <g x="1072 464 1072 496" f="0"/>
   <as x="480 208 480 240" f="2" ron="0.002" roff="10000000000" th="2.5"/>
   <as x="480 368 480 400" f="2" ron="0.002" roff="10000000000" th="2.5"/>
   <dm nm="ideal" f="1" is="0.004" rs="0" n="1" bv="0" fi="1"/>
@@ -925,7 +932,6 @@ function openFalstadLlchalfSimulation() {
   <w x="416 384 416 304" f="0"/>
   <w x="464 224 336 224" f="0"/>
   <w x="336 224 336 304" f="0"/>
-  <g x="1072 464 1072 496" f="0"/>
   <as x="480 208 480 240" f="2" ron="0.002" roff="10000000000" th="2.5"/>
   <as x="480 368 480 400" f="2" ron="0.002" roff="10000000000" th="2.5"/>
   <dm nm="ideal" f="1" is="1.7143528192810002e-7" rs="0" n="2.0000000000000084" bv="0" fi="1"/>
