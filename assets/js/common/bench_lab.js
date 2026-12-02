@@ -107,6 +107,9 @@
             stConditional: "Koşullu.",
             stIncomplete: "Eksik veri.",
             stMismatch: "Uyumsuz.",
+            termSR: "Senkron doğrultucu (SR MOSFET)",
+            diodeVSR: "SR MOSFET Vds (kapalı durum)",
+            suspectSR: "Olası kaynak: SR MOSFET.",
             incBand: "Kayıp kabul bandında ama model eksik: Llk bilinmediği için snubber / kelepçe kaybı hesaba katılmadı. Bu eşleşme doğrulama sayılmaz.",
             incNoData: "Modelde kayıp verisi yok. Karşılaştırma yapılamaz.",
             condMeas: "Pin ve verim ölçümleri birbirini tutmuyor, eşleşme koşullu.",
@@ -199,6 +202,9 @@
             stConditional: "Conditional.",
             stIncomplete: "Incomplete.",
             stMismatch: "Mismatch.",
+            termSR: "Synchronous rectifier (SR MOSFET)",
+            diodeVSR: "SR MOSFET Vds (off state)",
+            suspectSR: "Likely source: SR MOSFET.",
             incBand: "Loss is inside the acceptance band but the model is incomplete: Llk is unknown, so snubber / clamp loss is not counted. This match is not a validation.",
             incNoData: "The model has no loss data. No comparison is possible.",
             condMeas: "Pin and efficiency measurements disagree, the match is conditional.",
@@ -291,6 +297,9 @@
             stConditional: "Bedingt.",
             stIncomplete: "Unvollständig.",
             stMismatch: "Abweichung.",
+            termSR: "Synchrongleichrichter (SR-MOSFET)",
+            diodeVSR: "SR-MOSFET Vds (Sperrzustand)",
+            suspectSR: "Mögliche Quelle: SR-MOSFET.",
             incBand: "Verlust liegt im Akzeptanzband, aber das Modell ist unvollständig: Llk unbekannt, daher fehlt der Snubber- / Klemmverlust. Diese Übereinstimmung ist keine Validierung.",
             incNoData: "Das Modell enthält keine Verlustdaten. Kein Vergleich möglich.",
             condMeas: "Pin- und Wirkungsgradmessung widersprechen sich, die Übereinstimmung ist bedingt.",
@@ -355,6 +364,7 @@
             : num("cOutput", num("c2Output", cout > 0 ? cout : 0));
         return {
             fam: fam,
+            sync: isSync(),
             vin: vin,
             vout: vout,
             iout: iout,
@@ -378,6 +388,16 @@
     }
 
     function isResonant(fam) { return LM.isResonant(fam); }
+
+    /* Synchronous rectification selected on the page (LLC: rectifierType = "sr";
+       buck / boost family: rectifierMode = "sync"). There is then no rectifier diode:
+       no PN reverse recovery, and the secondary loss belongs to the SR MOSFET. */
+    function isSync() {
+        var r = document.getElementById("rectifierType");
+        if (r) return r.value === "sr";
+        var m = document.getElementById("rectifierMode");
+        return !!m && m.value === "sync";
+    }
 
     /* Leakage inductance only exists where there is a transformer (or coupled winding).
        Inductor-only topologies get no Llk, no snubber term and no Llk field. */
@@ -668,7 +688,7 @@
                 rip: rippleCell(ripplePk(d, pt))
             };
         });
-        return { cells: cells, full: full, showUndamped: showUndamped };
+        return { cells: cells, full: full, showUndamped: showUndamped, sync: !!d.sync };
     }
 
     /* Leakage-related loss for the topology class.
@@ -713,6 +733,7 @@
             copper: copper,
             switching: switching,
             diode: diode,
+            sync: !!d.sync,
             snubber: snub,
             snubberAssumed: !!(ll && ll.watts > 0 && ll.assumed),
             leakCls: ll ? ll.cls : "none",
@@ -744,6 +765,12 @@
             keys = ["vds", "dvr", "rec", "ipk", "rip"];
             labels = ["vds", "diodeV", "diode", "ipri", "ripple"];
             diags = ["vdsDiag", "diodeVDiag", "diodeDiag", "ipriDiag", "rippleDiag"];
+        }
+        // Synchronous rectifier: no diode recovery row, and the voltage row is the SR MOSFET stress
+        if (env.sync) {
+            var ri = keys.indexOf("rec");
+            keys.splice(ri, 1); labels.splice(ri, 1); diags.splice(ri, 1);
+            labels[labels.indexOf("diodeV")] = "diodeVSR";
         }
         var s = t;
         var html = "<div style=\"overflow-x:auto;\"><table class=\"table table-sm\" style=\"color:#e0e0e0;min-width:720px;\"><thead><tr>";
@@ -929,9 +956,12 @@
         var rows = [
             [t("termCore"), b.coreKnown ? fmtW(b.core) : "—"],
             [t("termCopper"), fmtW(b.copper)],
-            [t("termSw"), fmtW(b.switching)],
-            [t("termDiode"), fmtW(b.diode)]
+            [t("termSw"), fmtW(b.switching)]
         ];
+        // With a synchronous rectifier the "diode" figures are the SR MOSFET loss.
+        // Buck / boost pages report it under the switch term, so the row is left out when it is 0.
+        if (!d.sync) rows.push([t("termDiode"), fmtW(b.diode)]);
+        else if (b.diode > 0) rows.push([t("termSR"), fmtW(b.diode)]);
         // The snubber row only exists for transformer topologies where Llk is a loss
         if (leak.cls === "clamp") rows.push([t("termSnub"), b.snubber > 0 ? fmtW(b.snubber) : "—"]);
         rows.push([t("termOther"), fmtW(b.other)]);
@@ -1031,7 +1061,7 @@
         else if (b.snubber > 0 && b.snubber > Math.abs(gap)) cause = t("suspectSnub");
         else if (llkMissing) cause = t("suspectLlk");
         else if (leak.cls === "recovered" && b.recoveredW > 0.5 * Math.abs(gap)) cause = t("suspectRing");
-        else if (b.diode > b.switching && b.diode > 0.2 * Math.abs(gap)) cause = t("suspectDiode");
+        else if (b.diode > b.switching && b.diode > 0.2 * Math.abs(gap)) cause = t(b.sync ? "suspectSR" : "suspectDiode");
         else if (b.copper >= b.switching) cause = t("suspectCu");
         else cause = t("suspectSw");
         return { status: llkMissing ? "incomplete" : "mismatch", text: cause + tempBit };
