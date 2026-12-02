@@ -364,7 +364,7 @@
             : num("cOutput", num("c2Output", cout > 0 ? cout : 0));
         return {
             fam: fam,
-            sync: isSync(),
+            sync: fam === "dab" || isSync(),
             vin: vin,
             vout: vout,
             iout: iout,
@@ -595,9 +595,31 @@
         return d.vin;
     }
 
+    /* Reverse voltage of the secondary rectifier device (diode, or the SR MOSFET Vds when sync).
+       Per family, from each page's own model / circuit:
+         flyback          Vout + Vin/n
+         weinberg         max( D1/D2: 2 (Vout + Vd),  D3: (Vin - Vr)/n + Vout )   (same as weinberg.js)
+         single, 2-trans  Vin/n         forward diode and freewheel diode both block Vsec = Vin/n
+         half-bridge      Vin/(2n)      diode bridge on the secondary, Vsec = Vin/(2n)
+         full-bridge      Vin/n         diode bridge on the secondary, Vsec = Vin/n
+         llc-half         2 Vout        center-tapped; llc-full: Vout (bridge). The page's own "vdRev"
+                                        is used when it has been calculated.
+         dab, sab         Vout          secondary bridge devices see Vout
+         inductor-only    as in the switch topologies below */
+    function pageVdRev() {
+        var el = document.getElementById("vdRev");
+        if (!el) return NaN;
+        var v = parseFloat(String(el.innerText).replace(",", "."));
+        return v > 0 ? v : NaN;
+    }
     function diodeVr(d) {
         switch (d.fam) {
-            case "flyback": return d.vout + d.vf + d.vin / d.n;
+            case "flyback": return d.vout + d.vin / d.n;
+            case "weinberg":
+                var c = window.weinbergLastCalc;
+                var wn = (c && c.n > 0) ? c.n : d.n;
+                var wVr = (c && c.Vr > 0) ? c.Vr : (d.vout + d.vf) * wn;
+                return Math.max(2 * (d.vout + d.vf), (d.vin - wVr) / wn + d.vout);
             case "buck": return d.vin;
             case "boost":
             case "pfc":
@@ -608,8 +630,15 @@
             case "zeta": return d.vin + d.vout;
             case "llc-half":
             case "llc-full":
+                var pv = pageVdRev();
+                if (pv > 0) return pv;
+                return d.fam === "llc-half" ? 2 * d.vout : d.vout;
             case "dab":
             case "sab": return d.vout;
+            case "single":
+            case "two-transistor":
+            case "full-bridge": return d.vin / d.n;
+            case "half-bridge": return d.vin / (2 * d.n);
             default: return d.vin / d.n + d.vout;
         }
     }
