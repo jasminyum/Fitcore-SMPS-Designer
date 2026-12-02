@@ -1131,9 +1131,27 @@ window.render3DCore = async function (coreDataString) {
 // ================================================================
 // Leakage Inductance and Snubber Estimation Module
 // ================================================================
-function estimateLeakageInductance(L_pri_uH) {
-    const leakageFactor = 0.025;
-    return L_pri_uH * leakageFactor;
+// The ratios live in leakage_model.js (window.LeakageModel), shared with bench_lab.js
+// and the Falstad topology files. Do not hardcode a leakage factor here.
+function getLeakageFamily(states) {
+    const LM = window.LeakageModel;
+    const title = (document.title || '').toLowerCase();
+    if (title.includes('llc') || title.includes('resonance') || title.includes('rezonans')) return 'llc-half';
+    if (title.includes('single active') || title.includes('(sab)')) return 'sab';
+    if (title.includes('dab') || title.includes('dual active')) return 'dab';
+    if (title.includes('weinberg')) return 'weinberg';
+    if (states && states.isFlyback) return 'flyback';
+    const fam = LM.familyFromPath(location.pathname);
+    // This code only runs on transformer pages, so an unrecognised path is treated as a forward-type transformer.
+    return LM.classOf(fam) === 'none' ? 'single' : fam;
+}
+
+function estimateLeakageInductance(L_pri_uH, fam) {
+    if (!window.LeakageModel) {
+        console.error('LeakageModel (leakage_model.js) is not loaded.');
+        return 0;
+    }
+    return window.LeakageModel.estimateUH(fam, L_pri_uH).LlkUH;
 }
 
 // ================================================================
@@ -1828,6 +1846,23 @@ window.filterResultsByManufacturer = function () {
 
     bestCopperLoss = bestCopperLoss || 0;
 
+    // Primary inductance of the selected transformer (AL * N1^2), used by the bench lab
+    // as the base for the leakage inductance estimate on transformer topologies.
+    let fitcoreLpriUH = 0;
+    const fitcoreTc = (filteredResults.trafoCores && filteredResults.trafoCores.length > 0) ? filteredResults.trafoCores[0] : null;
+    if (fitcoreTc && fitcoreTc.al_nH > 0 && fitcoreTc.n1_calc > 0) {
+        fitcoreLpriUH = Math.pow(fitcoreTc.n1_calc, 2) * fitcoreTc.al_nH * 1e-3;
+    }
+
+    window.fitcoreMagnetics = {
+        coreLossW: bestCoreLoss || 0,
+        copperLossW: bestCopperLoss || 0,
+        switchLossW: bestSwitchLoss || 0,
+        LpriUH: fitcoreLpriUH,
+        igse: (bestCoreLoss || 0) > 0
+    };
+    if (typeof window.fitcoreRefreshLab === 'function') window.fitcoreRefreshLab();
+
     let P_loss;
     let isEstimatedLoss = false;
 
@@ -2078,6 +2113,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
     const isDAB = pageTitle.includes('dab') || pageTitle.includes('dual active');
     const isSAB = pageTitle.includes('single active') || pageTitle.includes('(sab)');
     const isWeinberg = pageTitle.includes('weinberg');
+    const lkFam = getLeakageFamily(states);
 
     if (states.isDualCoil) {
         html += genCoreTable(safeGetT('adv_title_l1_cores') || 'L1 (Giriş) Bobini Nüveleri', res.coil1Cores || []);
@@ -2179,7 +2215,10 @@ function renderAdvancedResults(res, skinDepthD, states) {
 
     if (isHardSwitchedIsolated && !states.isDualCoil) {
         let L_primary_uH = 0;
-        let I_peak = parseFloat(document.getElementById('ipeak')?.innerText) ||
+        // Peak current: the page's published peak (Imax_global) when it exists, same source as bench_lab.
+        const lkImaxPage = (typeof window.Imax_global === 'number' && window.Imax_global > 0) ? window.Imax_global : 0;
+        let I_peak = lkImaxPage ||
+            parseFloat(document.getElementById('ipeak')?.innerText) ||
             parseFloat(document.getElementById('Ipeak')?.innerText) ||
             parseFloat(document.getElementById('deltaILMax')?.innerText) || 0;
         let bestCore = null;
@@ -2189,7 +2228,13 @@ function renderAdvancedResults(res, skinDepthD, states) {
             const P_out = (parseFloat(document.getElementById('vout')?.value) || 24) * (parseFloat(ioutEl?.value) || 1);
             const V_in = parseFloat(document.getElementById('vin_nom')?.value) || 24;
             I_peak = (P_out / V_in) * 1.5;
+        } else if (!lkImaxPage && lkFam !== 'flyback' && lkFam !== 'weinberg') {
+            // forward/bridge pages without a published peak: deltaILMax is the choke ripple, so peak = Iout + dI/2
+            const lkIout = parseFloat(document.getElementById('ilout')?.value) || 0;
+            if (lkIout > 0) I_peak = lkIout + 0.5 * I_peak;
         }
+        // Choke-side current on forward/bridge pages is referred to the primary with the turns ratio.
+        I_peak = window.LeakageModel.primaryPeak(lkFam, I_peak, parseFloat(document.getElementById('nOutput')?.innerText) || 1);
 
         if (states.isFlyback) {
             L_primary_uH = parseFloat(document.getElementById('lOutput')?.innerText) || 0;
@@ -2201,27 +2246,41 @@ function renderAdvancedResults(res, skinDepthD, states) {
             }
         }
 
-        const L_leak_est = estimateLeakageInductance(L_primary_uH);
-        const E_leak = 0.5 * (L_leak_est * 1e-6) * Math.pow(I_peak, 2);
+        const LM = window.LeakageModel;
+        const lkCls = LM.classOf(lkFam);
+        const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
 
         if (L_primary_uH > 0) {
             const V_in_val = parseFloat(document.getElementById('vin_nom')?.value) || 24;
 
-            let V_clamp = V_in_val * 2.5;
-            if (V_clamp < 40) V_clamp = 40;
-
             const snubNOutputEl = document.getElementById('nOutput');
             const snubNOutput = (snubNOutputEl && !isNaN(parseFloat(snubNOutputEl.innerText))) ? parseFloat(snubNOutputEl.innerText) : 0;
             const snubVout = parseFloat((document.getElementById('vout') || document.getElementById('vout_nom'))?.value) || 0;
-            const V_ref = snubNOutput * snubVout;
+            const snubVfRaw = parseFloat(document.getElementById('p_vd')?.value);
+            const snubVf = isNaN(snubVfRaw) ? 0.7 : snubVfRaw;
+            const wbCalc = window.weinbergLastCalc;
+            const V_ref = LM.clampRefVoltage(lkFam, { vin: V_in_val, vout: snubVout, vf: snubVf, n: snubNOutput, Vr: wbCalc && wbCalc.Vr });
 
-            const V_margin = Math.max(V_clamp - V_ref, V_clamp * 0.1);
-            const R_snub_est = E_leak > 0 ? Math.round((V_clamp * V_margin) / (E_leak * (currentFreqKhz * 1000))) : 0;
+            // Same RCD clamp model as bench_lab: Vclamp = ratio x Vref, dissipated energy = E_leak x Vclamp/(Vclamp-Vref)
+            const clampDsn = (lkCls === 'clamp')
+                ? LM.clampDesign({ LlkH: L_leak_est * 1e-6, Ipk: I_peak, fHz: currentFreqKhz * 1000, Vref: V_ref })
+                : null;
+            const V_clamp = clampDsn ? clampDsn.Vclamp : 0;
+            const E_leak = clampDsn ? clampDsn.E_clamp_J : 0.5 * (L_leak_est * 1e-6) * Math.pow(I_peak, 2);
+            const R_snub_est = clampDsn ? Math.round(clampDsn.R_ohm) : 0;
 
+            if (lkCls === 'recovered') {
+                html += `
+            <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
+                <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', LM.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2))))}</span></p>
+                <p style="font-size:12px; color:var(--text-muted); margin: 5px 0 0;">${sanitizeHTML(safeGetT('adv_leakage_recovered') || 'Llk enerjisi DC baraya döner. Kayıp kalemi değil.')}</p>
+            </div>`;
+            } else
             html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
-                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML(safeGetT('adv_leakage_base') || "(Primerin %2.5'i baz alınmıştır)")}</span></p>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', window.LeakageModel.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2))))}</span></p>
                 <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_energy') || 'Her anahtarlamada sönümlenmesi gereken enerji:')} <b style="color:#ef5350;">${(E_leak * 1000).toFixed(3)} mJ</b></p>
                 <div class="table-responsive" style="margin-top:10px;">
                     <table class="adv-table" style="margin-bottom:0;">
@@ -2236,8 +2295,8 @@ function renderAdvancedResults(res, skinDepthD, states) {
                             <tr>
                                 <td style="border-color: var(--border-color);">RCD Snubber / Active Clamp</td>
                                 <td style="border-color: var(--border-color); color:var(--color-green); font-weight:bold;">
-                                    R_snub ≈ ${R_snub_est} Ω<br>
-                                    <span style="font-size:10px; color:var(--text-muted); font-weight:normal;">(V_clamp ≈ ${Math.round(V_clamp)}V)</span>
+                                    R_snub ≈ ${R_snub_est > 0 ? R_snub_est + ' Ω' : '—'}<br>
+                                    <span style="font-size:10px; color:var(--text-muted); font-weight:normal;">${V_clamp > 0 ? '(V_clamp ≈ ' + Math.round(V_clamp) + 'V)' : ''}</span>
                                 </td>
                                 <td style="border-color: var(--border-color); color:#00AEEF;">Sandwich (P-S-P)</td>
                             </tr>
@@ -2253,7 +2312,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
         if (bestCore && bestCore.al_nH && bestCore.n1_calc) {
             L_primary_uH = Math.pow(bestCore.n1_calc, 2) * bestCore.al_nH * 1e-3;
         }
-        const L_leak_est = estimateLeakageInductance(L_primary_uH);
+        const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
         const L_required_uH = parseFloat(document.getElementById('lOutput')?.innerText) || parseFloat(document.getElementById('Lr')?.innerText) || 0;
         const al_val = bestCore?.al_nH?.toFixed(0) || '?';
         const advice_str = sanitizeHTML((safeGetT('adv_leakage_winding_advice') || "").replace('{0}', L_required_uH.toFixed(2)));

@@ -763,14 +763,14 @@ function openFalstadFlybackSimulation() {
     var I_center = I_in_avg / D_ccm;
     var Imax = (actualMode === "discontinuous") ? (vin_nom * duty_cycle / (l_henry * freq_hz)) : (I_center + 0.5 * delta_I);
 
-    var leakage_ratio = 0.025;
+    // Leakage ratio and RCD clamp come from leakage_model.js (shared with the optimizer and bench lab)
+    var leakage_ratio = window.LeakageModel.falstadFraction('flyback');
     var coupling = Math.sqrt(1 - leakage_ratio).toFixed(4);
     var L_leakage = leakage_ratio * l_henry;
 
-    var v_x = 0.2 * v_f;
-    var v_clamp = v_f + v_x;
-    var p_leak = 0.5 * L_leakage * Imax * Imax * freq_hz;
-    var r_snub = (v_clamp * v_clamp) / Math.max(p_leak * 2, 0.001);
+    var clampDsn = window.LeakageModel.clampDesign({ LlkH: L_leakage, Ipk: Imax, fHz: freq_hz, Vref: v_f });
+    var v_clamp = clampDsn ? clampDsn.Vclamp : window.LeakageModel.CLAMP_RATIO * v_f;
+    var r_snub = clampDsn ? clampDsn.R_ohm : 100000;
     if (r_snub > 100000) r_snub = 100000;
     if (r_snub < 10) r_snub = 10;
 

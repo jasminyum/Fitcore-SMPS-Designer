@@ -743,7 +743,7 @@ function openFalstadHalfSimulation() {
     var ratio = 1.0 / nOutput;
     var l_pri = 0.0005;
 
-    var leakage_fraction = 0.025;
+    var leakage_fraction = window.LeakageModel.falstadFraction('half-bridge');   // leakage_model.js
     var coupling = Math.sqrt(1 - leakage_fraction).toFixed(4);
     var l_leakage = l_pri * leakage_fraction;
     var c_snub = 2.5e-9;
