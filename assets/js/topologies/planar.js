@@ -29,7 +29,11 @@ const PLANAR_I18N_EXT = {
         planar_alert_pwm_vinmin: 'Min. giriş gerilimi uyarısı ({topo}): Vin,min = {vmin} V ve D_max = {dmax} ile mevcut N1:{n1}/N2:{n2} (n={n}) sarım oranı en fazla {vmax} V çıkış verebilir (Hedef: {vout} V). Regülasyon için n ≤ {nmax} olmalı veya rezonans kazançlı LLC topolojisi seçilmelidir.',
         planar_alert_fwd_duty: 'Forward görev oranı uyarısı: D_max = {dmax} > 0.50 seçildi; çekirdek sıfırlama (reset) doyumu yaşamamak için Active-Clamp veya uygun reset sargısı gereklidir.',
         planar_alert_llc_gain: 'LLC kazanç uyarısı: Vin,min = {vmin} V noktasında gereken rezonans tankı kazancı Mg,max = {mmax}× (> 1.50×). Bu kazanç için düşük Ln = Lm/Lr oranı ve hava boşluklu Lm gerekir.',
-        planar_alert_dab_lext: 'DAB seri endüktans notu: Vin,min = {vmin} V altında {pout} W güç için maks. seri endüktans {lmax} µH (önerilen L_ser ≈ {lopt} µH). Doğal L_lk = {llk} µH düşük olduğundan harici seri bobin eklenmelidir.'
+        planar_alert_dab_lext: 'DAB seri endüktans notu: Vin,min = {vmin} V altında {pout} W güç için maks. seri endüktans {lmax} µH (önerilen L_ser ≈ {lopt} µH). Doğal L_lk = {llk} µH düşük olduğundan harici seri bobin eklenmelidir.',
+        planar_gap_inline_warn: '⚠ Flyback için Air Gap > 0 girilmelidir (Önerilen ≈ {g} mm)',
+        planar_gap_ind_inline_warn: '⚠ Bobin için Air Gap > 0 girilmelidir (Önerilen ≈ {g} mm)',
+        planar_reason_flyback_no_gap: 'Flyback trafosunda enerji depolamak ve nüve doyumunu önlemek için hava boşluğu (Air Gap l_g > 0 mm) zorunludur; 0 mm bırakılamaz (bu çalışma noktası için önerilen l_g ≈ {g} mm)',
+        planar_reason_ind_no_gap: 'Ferrit nüveli planar bobinde doyumu önlemek için hava boşluğu (Air Gap l_g > 0 mm) girilmelidir (önerilen l_g ≈ {g} mm)'
     },
     en: {
         planar_ve_core_lbl: 'Ve (core)',
@@ -47,7 +51,11 @@ const PLANAR_I18N_EXT = {
         planar_alert_pwm_vinmin: 'Min. input voltage warning ({topo}): At Vin,min = {vmin} V and D_max = {dmax}, N1:{n1}/N2:{n2} (n={n}) delivers at most {vmax} V (Target: {vout} V). Reduce ratio to n ≤ {nmax} or select LLC resonant topology.',
         planar_alert_fwd_duty: 'Forward duty warning: D_max = {dmax} > 0.50 requires Active-Clamp or dedicated reset design to prevent core saturation.',
         planar_alert_llc_gain: 'LLC gain warning: Required tank gain at Vin,min = {vmin} V is Mg,max = {mmax}× (> 1.50×). Low Ln = Lm/Lr and gapped Lm are required.',
-        planar_alert_dab_lext: 'DAB series inductance note: Max total series L for {pout} W at Vin,min = {vmin} V is {lmax} µH (typical target ≈ {lopt} µH). Since natural L_lk is {llk} µH, include an external series inductor.'
+        planar_alert_dab_lext: 'DAB series inductance note: Max total series L for {pout} W at Vin,min = {vmin} V is {lmax} µH (typical target ≈ {lopt} µH). Since natural L_lk is {llk} µH, include an external series inductor.',
+        planar_gap_inline_warn: '⚠ Enter Air Gap > 0 for Flyback (Recommended ≈ {g} mm)',
+        planar_gap_ind_inline_warn: '⚠ Enter Air Gap > 0 for Planar Inductor (Recommended ≈ {g} mm)',
+        planar_reason_flyback_no_gap: 'Flyback transformers require an air gap (Air Gap l_g > 0 mm) for energy storage and to prevent core saturation; it cannot be left at 0 mm (recommended l_g ≈ {g} mm)',
+        planar_reason_ind_no_gap: 'Ferrite-core planar inductors require an air gap (Air Gap l_g > 0 mm) to prevent saturation (recommended l_g ≈ {g} mm)',
     },
     de: {
         planar_ve_core_lbl: 'Ve (Kern)',
@@ -65,7 +73,11 @@ const PLANAR_I18N_EXT = {
         planar_alert_pwm_vinmin: 'Min.-Eingangsspannungswarnung ({topo}): Bei Vin,min = {vmin} V und D_max = {dmax} liefert N1:{n1}/N2:{n2} (n={n}) maximal {vmax} V (Ziel: {vout} V). Übersetzung auf n ≤ {nmax} senken oder LLC-Topologie wählen.',
         planar_alert_fwd_duty: 'Forward-Tastgradwarnung: D_max = {dmax} > 0.50 erfordert Active-Clamp oder spezielle Entmagnetisierung gegen Kernsättigung.',
         planar_alert_llc_gain: 'LLC-Verstärkungswarnung: Erforderliche Tankverstärkung bei Vin,min = {vmin} V beträgt Mg,max = {mmax}× (> 1.50×). Kleines Ln = Lm/Lr und Luftspalt nötig.',
-        planar_alert_dab_lext: 'DAB-Serieninduktivität: Max. Gesamtinduktivität für {pout} W bei Vin,min = {vmin} V beträgt {lmax} µH (Ziel ≈ {lopt} µH). Da L_lk = {llk} µH klein ist, externe Seriendrossel vorsehen.'
+        planar_alert_dab_lext: 'DAB-Serieninduktivität: Max. Gesamtinduktivität für {pout} W bei Vin,min = {vmin} V beträgt {lmax} µH (Ziel ≈ {lopt} µH). Da L_lk = {llk} µH klein ist, externe Seriendrossel vorsehen.',
+        planar_gap_inline_warn: '⚠ Luftspalt > 0 für Flyback eingeben (Empfohlen ≈ {g} mm)',
+        planar_gap_ind_inline_warn: '⚠ Luftspalt > 0 für Planardrossel eingeben (Empfohlen ≈ {g} mm)',
+        planar_reason_flyback_no_gap: 'Flyback-Transformatoren benötigen zwingend einen Luftspalt (Air Gap l_g > 0 mm) zur Energiespeicherung und gegen Kernsättigung; 0 mm ist unzulässig (empfohlen l_g ≈ {g} mm)',
+        planar_reason_ind_no_gap: 'Planardrosseln mit Ferritkern benötigen einen Luftspalt (Air Gap l_g > 0 mm) gegen Sättigung (empfohlen l_g ≈ {g} mm)',
     }
 };
 
@@ -204,7 +216,6 @@ window.onPlanarModeChange = function () {
     document.getElementById('planarTopology').disabled = (isAir || isInd);
     document.getElementById('corePresetGroup').style.display = isAir ? 'none' : 'block';
     document.getElementById('airOuterBox').style.display = isAir ? 'block' : 'none';
-    document.getElementById('gapInputBox').style.display = isAir ? 'none' : 'block';
     document.getElementById('manualN2Col').style.display = isTrafo ? 'block' : 'none';
     document.getElementById('rfTargetFreqBox').style.display = isAir ? 'block' : 'none';
 
@@ -220,11 +231,13 @@ window.onPlanarModeChange = function () {
         document.getElementById('manual_N1').value = '5';
         document.getElementById('manual_W').value = '0.30';
         document.getElementById('traceSpacing').value = '0.20';
-    } else if (isInd && parseFloat(document.getElementById('airGapMm').value) === 0) {
+    } else if (isInd && (parseFloat(document.getElementById('airGapMm').value) || 0) <= 0) {
         document.getElementById('airGapMm').value = '0.35';
     } else if (isTrafo) {
         document.getElementById('airGapMm').value = '0.00';
     }
+
+    syncGapInputUI();
     hesapla(false);
 };
 
@@ -536,8 +549,32 @@ window.hesapla = function (scrollToAlert = false) {
     const Pin = Pout / eff;
     const Iin_avg = Pin / Math.max(vinNom, 1);
 
+    function syncGapInputUI() {
+        const compMode = document.getElementById('planarComponentMode')?.value || 'transformer';
+        const topo = document.getElementById('planarTopology')?.value || 'full_bridge';
+        const gapBox = document.getElementById('gapInputBox');
+        const gapInput = document.getElementById('airGapMm');
+        if (!gapBox || !gapInput) return { showGap: false };
+
+        const isAir = (compMode === 'air_spiral');
+        const isInd = (compMode === 'inductor_core');
+        const isFlybackTrafo = (compMode === 'transformer' && topo === 'flyback');
+        const showGap = !isAir && (isInd || isFlybackTrafo);
+
+        gapBox.style.display = showGap ? 'block' : 'none';
+
+        if (!showGap) {
+            gapInput.value = '0.00';
+            gapInput.classList.remove('border-danger', 'text-warning');
+            gapInput.classList.add('border-secondary', 'text-light');
+            const inlineWarn = document.getElementById('airGapInlineWarn');
+            if (inlineWarn) inlineWarn.style.display = 'none';
+        }
+        return { showGap, isFlybackTrafo, isInd };
+    }
+
     // ============================================================
-    // A) HAVA NÜVELİ PCB SPİRAL İNDÜKTÖR / ANTEN MODU
+    // A) antenna mode
     // ============================================================
     if (compMode === 'air_spiral') {
         const d_out_mm = parseFloat(document.getElementById('airDout').value) || 30.0;
@@ -639,8 +676,12 @@ window.hesapla = function (scrollToAlert = false) {
     const mat = PLANAR_MATERIALS[matKey] || PLANAR_MATERIALS.N97;
     const f_Hz = f_khz * 1000;
     const delta_m = Math.sqrt(rho_cu / (Math.PI * f_Hz * MU0));
-    let gap_mm = Math.max(0, parseFloat(document.getElementById('airGapMm').value) || 0);
-    let gapAuto = false;
+    const { showGap } = syncGapInputUI();
+    const rawGapInput = parseFloat(document.getElementById('airGapMm')?.value);
+    let gap_mm = (showGap && Number.isFinite(rawGapInput) && rawGapInput > 0) ? rawGapInput : 0;
+    let gapMissing = false;
+    let recGap_mm = 0;
+    let L_fly_req_uH = 0;
 
     const Ae_m2 = core.Ae * 1e-6;
     const alFromGap = (lgMm) => {
@@ -733,12 +774,15 @@ window.hesapla = function (scrollToAlert = false) {
             turnsRatio = N1 / N2;
         }
 
-        if (topo === 'flyback' && gap_mm <= 0) {
+        if (topo === 'flyback') {
             const L_fly_H = Math.pow(vinMin * D_max, 2) / (2 * Math.max(Pin, 0.1) * f_Hz);
-            const gap_m = (MU0 * N1 * N1 * Ae_m2) / Math.max(L_fly_H, 1e-9);
-            gap_mm = Math.max(0.02, gap_m * 1e3);
-            gapAuto = true;
-            AL_eff_nH = alFromGap(gap_mm);
+            L_fly_req_uH = L_fly_H * 1e6;
+            const R_core = 1 / (core.AL * 1e-9);
+            const R_target = (N1 * N1) / Math.max(L_fly_H, 1e-9);
+            recGap_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_target - R_core) * 1e3);
+            if (gap_mm <= 0) {
+                gapMissing = true;
+            }
         }
     } else {
         const L_target_H = (vout * (1 - Math.min(0.9, vout / Math.max(vinNom, vout + 1)))) / (0.3 * iout * f_Hz);
@@ -749,6 +793,12 @@ window.hesapla = function (scrollToAlert = false) {
         }
         N2 = 0;
         turnsRatio = 1;
+        if (gap_mm <= 0) {
+            gapMissing = true;
+            const R_core = 1 / (core.AL * 1e-9);
+            const R_target = (N1 * N1) / Math.max(L_target_H, 1e-9);
+            recGap_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_target - R_core) * 1e3);
+        }
     }
 
     // Topoloji voltaj kazancı & Vin,min regülasyon doğrulaması
@@ -1001,7 +1051,8 @@ window.hesapla = function (scrollToAlert = false) {
     const P_apparent_W = Pout * (1 + 1 / eff);
     const Ap_req_mm4 = (P_apparent_W / (Kf_topo * Ku_planar * Math.max(B_target_T, 0.03) * J_ref_A_m2 * f_Hz)) * 1e12;
     const VeOpt_mm3 = Math.max(500, Math.round(4.8 * Math.pow(Math.max(Ap_req_mm4, 100), 0.78)));
-    const Wmax_uWs = Math.max(5, Math.round(0.5 * Lm_uH * Math.pow(I_pri_rms * 1.4, 2)));
+    const L_energy_uH = (compMode === 'transformer' && topo === 'flyback' && gapMissing && L_fly_req_uH > 0) ? L_fly_req_uH : Lm_uH;
+    const Wmax_uWs = Math.max(5, Math.round(0.5 * L_energy_uH * Math.pow(I_pri_rms * 1.4, 2)));
 
     // RMS akım yoğunluğu J (A/mm²) ve tahmini doğal konveksiyon sıcaklık artışı ΔT (°C)
     const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
@@ -1061,7 +1112,8 @@ window.hesapla = function (scrollToAlert = false) {
         priConnType: priPlan.connType,
         secConnType: secPlan.connType,
         priParallelFactor, secParallelFactor,
-        W_pri_mm, W_sec_mm, S_mm, clearance_mm, t_cu_um, h_ins_mm, gap_mm, gapAuto,
+        W_pri_mm, W_sec_mm, S_mm, clearance_mm, t_cu_um, h_ins_mm,
+        gap_mm, gapMissing, recGap_mm, L_fly_req_uH,
         Dx_cut, Dy_cut, usableWindowWidth_mm, physicalBridgeWidth_mm, totalPcbThick_mm,
         L_uH: Lm_uH, L_lk_uH, C_ww_pF, volt_sec, D_max, vinMin, vinNom, vinMax, vout,
         traceLenPri_mm, traceLenSec_mm, rho_fill,
@@ -1314,7 +1366,31 @@ function updatePlanarUI(scrollToAlert = false) {
 
     syncAdvancedOptimizerDomFlags(s);
 
-    // Uyarı Bandı (Fiziksel pencere + Topoloji kazancı / Vin,min regülasyonu)
+    const gapBoxEl = document.getElementById('gapInputBox');
+    const gapInputEl = document.getElementById('airGapMm');
+    if (gapBoxEl && gapInputEl) {
+        let inlineWarn = document.getElementById('airGapInlineWarn');
+        if (!inlineWarn) {
+            inlineWarn = document.createElement('div');
+            inlineWarn.id = 'airGapInlineWarn';
+            inlineWarn.className = 'text-warning fw-semibold mt-1';
+            inlineWarn.style.cssText = 'font-size:11px; line-height:1.25;';
+            gapBoxEl.appendChild(inlineWarn);
+        }
+        if (s.mode !== 'air_spiral' && s.gapMissing) {
+            gapInputEl.classList.remove('border-secondary', 'text-light');
+            gapInputEl.classList.add('border-danger', 'text-warning');
+            const warnKey = s.mode === 'transformer' ? 'planar_gap_inline_warn' : 'planar_gap_ind_inline_warn';
+            inlineWarn.innerText = planarT(warnKey, '⚠ Enter Air Gap > 0 (Recommended ≈ {g} mm)')
+                .replace('{g}', (s.recGap_mm || 0.25).toFixed(2));
+            inlineWarn.style.display = 'block';
+        } else {
+            gapInputEl.classList.remove('border-danger', 'text-warning');
+            gapInputEl.classList.add('border-secondary', 'text-light');
+            inlineWarn.style.display = 'none';
+        }
+    }
+
     const alertDiv = document.getElementById('planarDesignAlert');
     if (s.mode === 'air_spiral') {
         if (s.windowExceeded) {
@@ -1324,22 +1400,28 @@ function updatePlanarUI(scrollToAlert = false) {
         } else {
             alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_spiral_ok_title', 'PCB spiral verified:')}</b> ${planarT('planar_alert_spiral_ok', 'Inner opening d_in = {din} mm. The two analytical models agree within {pct}%.').replace('{din}', s.d_in_mm.toFixed(2)).replace('{pct}', s.diffPct.toFixed(2))}</div>`;
         }
-    } else if (s.windowExceeded || s.saturated || (s.topoCheck && s.topoCheck.warnLevel === 'err')) {
+    } else if (s.gapMissing || s.windowExceeded || s.saturated || (s.topoCheck && s.topoCheck.warnLevel === 'err')) {
         let reasons = [];
+        if (s.gapMissing) {
+            const gapReasonKey = s.mode === 'transformer' ? 'planar_reason_flyback_no_gap' : 'planar_reason_ind_no_gap';
+            reasons.push(
+                planarT(gapReasonKey, 'Flyback transformers require an air gap (Air Gap l_g > 0 mm); it cannot be left at 0 mm (recommended l_g ≈ {g} mm)')
+                    .replace('{g}', (s.recGap_mm || 0.25).toFixed(2))
+            );
+        }
         if (s.widthExceeded) reasons.push(planarT('planar_reason_width', 'PCB traces exceed the core window width ({w} mm)').replace('{w}', s.physicalBridgeWidth_mm.toFixed(2)));
         if (s.heightExceeded) reasons.push(planarT('planar_reason_height', 'Total PCB thickness ({t} mm) exceeds the core window height ({h} mm)').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)));
         if (s.saturated) reasons.push(planarT('planar_reason_sat', 'Peak flux density ({b} mT) is close to ferrite saturation').replace('{b}', s.B_pk_mT.toFixed(0)));
         if (s.topoCheck && s.topoCheck.alertMsg) reasons.push(s.topoCheck.alertMsg);
-        const hint = (s.windowExceeded || s.saturated) ? ` ${planarT('planar_alert_phys_hint', 'Choose a larger planar core (e.g. ELP 43/10/28) or more PCB layers.')}` : '';
+
+        const showSizeHint = s.windowExceeded || (!s.gapMissing && s.saturated);
+        const hint = showSizeHint ? ` ${planarT('planar_alert_phys_hint', 'Choose a larger planar core (e.g. ELP 43/10/28) or more PCB layers.')}` : '';
         alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_phys_title', 'Physical / electrical warning:')}</b> ${reasons.join(' | ')}.${hint}</div>`;
     } else if (s.topoCheck && s.topoCheck.warnLevel === 'warn' && s.topoCheck.alertMsg) {
         alertDiv.innerHTML = `<div class="planar-badge-warn">${s.topoCheck.alertMsg}</div>`;
     } else {
-        const gapNote = s.gapAuto
-            ? ` ${planarT('planar_alert_gap', 'Flyback air gap set to {g} mm for Lprim = (Vin·D)²/(2·P·f).').replace('{g}', s.gap_mm.toFixed(2))}`
-            : '';
         const dabNote = (s.topoCheck && s.topoCheck.dabNote) ? ` ${s.topoCheck.dabNote}` : '';
-        alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${gapNote}${dabNote}</div>`;
+        alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${dabNote}</div>`;
     }
 
     const tbody = document.querySelector('#planarStackupTable tbody');
@@ -2673,7 +2755,7 @@ function installPlanarApiInterceptor() {
                 payload.veOpt = 0;
                 payload.hasWmax = true;
                 payload.wmax = s.Wmax_uWs || 50;
-                payload.L_H = (s.L_uH || 10) * 1e-6;
+                payload.L_H = ((s.gapMissing && s.L_fly_req_uH > 0) ? s.L_fly_req_uH : (s.L_uH || 10)) * 1e-6;
                 payload.trafoGapReq = "gapped_only";
                 payload.isFlyback = true;
                 payload.isCoilOnly = false;
