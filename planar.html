@@ -161,8 +161,11 @@
                                 </select>
                                 <label class="input-group-text" id="lbl_topo" data-i18n="planar_topology">Topology</label>
                                 <select id="planarTopology" class="form-select" onchange="hesapla()">
-                                    <option value="full_bridge" selected>Full-Bridge / LLC / DAB</option>
-                                    <option value="half_bridge">Half-Bridge</option>
+                                    <option value="full_bridge" selected>Full-Bridge (PWM)</option>
+                                    <option value="half_bridge">Half-Bridge (PWM)</option>
+                                    <option value="llc_fb">LLC Resonant (Full-Bridge)</option>
+                                    <option value="llc_hb">LLC Resonant (Half-Bridge)</option>
+                                    <option value="dab">Dual Active Bridge (DAB)</option>
                                     <option value="forward">Forward</option>
                                     <option value="flyback">Flyback</option>
                                 </select>
@@ -318,7 +321,7 @@
                                         <input type="number" id="manual_N1" class="form-control form-control-sm bg-dark text-warning border-warning" value="8" min="1" step="1" onchange="hesapla()">
                                     </div>
                                     <div class="col-12 col-md-4" id="manualN2Col">
-                                        <label class="small text-warning" data-i18n="planar_manual_n2">Secondary Turns (N2 - total)</label>
+                                        <label class="small text-warning" data-i18n="planar_manual_n2">Secondary Turns (N2 - total | worst case)</label>
                                         <input type="number" id="manual_N2" class="form-control form-control-sm bg-dark text-warning border-warning" value="2" min="1" step="1" onchange="hesapla()">
                                     </div>
                                     <div class="col-12 col-md-4">
@@ -364,20 +367,25 @@
                                     <div class="small text-muted" id="sub_L_models"><span data-i18n="planar_leakage">Leakage</span>: <span id="llkOutput">-</span> µH</div>
                                 </div>
                             </div>
+
                             <div class="col-6 col-md-3">
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_turns">Turns &amp; Layers</div>
                                     <div class="planar-kpi-val"><span id="turnsSummary">-</span></div>
                                     <div class="small text-muted"><span data-i18n="planar_ratio">Ratio (n)</span>: <span id="nOutput">-</span></div>
+                                    <div class="small fw-semibold mt-1" id="topoGainCheckOut"></div>
                                 </div>
                             </div>
+
                             <div class="col-6 col-md-3">
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_trace">PCB Trace Width / Length</div>
                                     <div class="planar-kpi-val"><span id="traceWidthOut">-</span> mm</div>
                                     <div class="small text-muted"><span data-i18n="planar_length">Length</span>: <span id="traceLenOut">-</span> mm | ρ: <span id="fillRatioOut">-</span>%</div>
+                                    <div class="small text-info mt-1" id="currentDensityOut"></div>
                                 </div>
                             </div>
+
                             <div class="col-6 col-md-3">
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_rac">DCR &amp; AC Resistance</div>
@@ -385,18 +393,24 @@
                                     <div class="small text-muted">R_DC: <span id="rdcOutput">-</span> mΩ (Fr: <span id="frOutput">-</span>x)</div>
                                 </div>
                             </div>
+
                             <div class="col-6 col-md-3">
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_b">Flux Density (B_pk / ΔB)</div>
                                     <div class="planar-kpi-val"><span id="bmaxOutput">-</span> mT</div>
-                                    <div class="small text-muted">Ve(opt): <span id="VeOpt">-</span> mm³</div>
+                                    <div class="small text-muted">
+                                        <span data-i18n="planar_ve_core_lbl">Ve (core)</span>: <span id="VeCoreOut">-</span> |
+                                        <span data-i18n="planar_ve_min_lbl">Ve(min)</span>: <span id="VeOpt">-</span> mm³
+                                    </div>
                                 </div>
                             </div>
+
                             <div class="col-6 col-md-3">
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_loss">Core &amp; Copper Loss</div>
                                     <div class="planar-kpi-val"><span id="ptotLossOut">-</span> W</div>
                                     <div class="small text-muted">P_fe: <span id="pfeOut">-</span>W | P_cu: <span id="pcuOut">-</span>W</div>
+                                    <div class="small fw-semibold mt-1" id="tempRiseOut"></div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
@@ -455,6 +469,7 @@
                             <div class="p-3 rounded planar-chart-card" style="background:#161a23; border:1px solid #2b3242;">
                                 <h6 class="text-success text-center mb-2" data-i18n="planar_chart3">Interleaving Comparison (L_lk &amp; P_cu)</h6>
                                 <canvas id="interleavingChart" height="270"></canvas>
+                                <div id="interleaveTradeoffNote" class="small text-muted text-center mt-2" style="font-size:11px;"></div>
                             </div>
                         </div>
                     </div>
@@ -506,7 +521,7 @@
     <script src="/assets/vendor/typed.js/typed.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-functions-compat.js"></script>
     <script src="/assets/js/common/lang-v6.js"></script>
     <script src="/assets/js/main.js?v5"></script>
     <script src="/assets/js/common/firebase_config.js"></script>

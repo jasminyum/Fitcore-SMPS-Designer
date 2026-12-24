@@ -7,11 +7,75 @@
 
 window._pageType = 'planar';
 
+function getPlanarLang() {
+    const l = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+    return (l === 'tr' || l === 'de') ? l : 'en';
+}
+
+const PLANAR_I18N_EXT = {
+    tr: {
+        planar_ve_core_lbl: 'Ve (nüve)',
+        planar_ve_min_lbl: 'Ve(min)',
+        planar_j_lbl: 'J (RMS)',
+        planar_dt_lbl: 'ΔT (tahmini)',
+        planar_chart_llk_nh: 'Kaçak L_lk (nH)',
+        planar_chart_cww_pf: 'Kapasitans C_ww (pF)',
+        planar_tradeoff_note: '{mode}: L_lk = {llk} nH | P_cu = {pcu} W | C_ww = {cww} pF (düşük L_lk ↔ yüksek dv/dt ortak-mod EMI ödünleşimi)',
+        planar_gain_pwm_ok: 'Vmax@{vmin}V: {vmax} V ✓',
+        planar_gain_pwm_low: 'Vmax@{vmin}V: {vmax} V < {vout} V ⚠',
+        planar_gain_llc_ok: 'LLC Mg: {mmin}–{mmax}× ✓',
+        planar_gain_llc_high: 'LLC Mg,max@{vmin}V: {mmax}× (>1.5×) ⚠',
+        planar_gain_dab_info: 'DAB M_nom: {mnom}× · L_ser,max: {lmax} µH',
+        planar_alert_pwm_vinmin: 'Min. giriş gerilimi uyarısı ({topo}): Vin,min = {vmin} V ve D_max = {dmax} ile mevcut N1:{n1}/N2:{n2} (n={n}) sarım oranı en fazla {vmax} V çıkış verebilir (Hedef: {vout} V). Regülasyon için n ≤ {nmax} olmalı veya rezonans kazançlı LLC topolojisi seçilmelidir.',
+        planar_alert_fwd_duty: 'Forward görev oranı uyarısı: D_max = {dmax} > 0.50 seçildi; çekirdek sıfırlama (reset) doyumu yaşamamak için Active-Clamp veya uygun reset sargısı gereklidir.',
+        planar_alert_llc_gain: 'LLC kazanç uyarısı: Vin,min = {vmin} V noktasında gereken rezonans tankı kazancı Mg,max = {mmax}× (> 1.50×). Bu kazanç için düşük Ln = Lm/Lr oranı ve hava boşluklu Lm gerekir.',
+        planar_alert_dab_lext: 'DAB seri endüktans notu: Vin,min = {vmin} V altında {pout} W güç için maks. seri endüktans {lmax} µH (önerilen L_ser ≈ {lopt} µH). Doğal L_lk = {llk} µH düşük olduğundan harici seri bobin eklenmelidir.'
+    },
+    en: {
+        planar_ve_core_lbl: 'Ve (core)',
+        planar_ve_min_lbl: 'Ve(min)',
+        planar_j_lbl: 'J (RMS)',
+        planar_dt_lbl: 'ΔT (est.)',
+        planar_chart_llk_nh: 'Leakage L_lk (nH)',
+        planar_chart_cww_pf: 'Capacitance C_ww (pF)',
+        planar_tradeoff_note: '{mode}: L_lk = {llk} nH | P_cu = {pcu} W | C_ww = {cww} pF (low L_lk ↔ high dv/dt common-mode EMI trade-off)',
+        planar_gain_pwm_ok: 'Vmax@{vmin}V: {vmax} V ✓',
+        planar_gain_pwm_low: 'Vmax@{vmin}V: {vmax} V < {vout} V ⚠',
+        planar_gain_llc_ok: 'LLC Mg: {mmin}–{mmax}× ✓',
+        planar_gain_llc_high: 'LLC Mg,max@{vmin}V: {mmax}× (>1.5×) ⚠',
+        planar_gain_dab_info: 'DAB M_nom: {mnom}× · L_ser,max: {lmax} µH',
+        planar_alert_pwm_vinmin: 'Min. input voltage warning ({topo}): At Vin,min = {vmin} V and D_max = {dmax}, N1:{n1}/N2:{n2} (n={n}) delivers at most {vmax} V (Target: {vout} V). Reduce ratio to n ≤ {nmax} or select LLC resonant topology.',
+        planar_alert_fwd_duty: 'Forward duty warning: D_max = {dmax} > 0.50 requires Active-Clamp or dedicated reset design to prevent core saturation.',
+        planar_alert_llc_gain: 'LLC gain warning: Required tank gain at Vin,min = {vmin} V is Mg,max = {mmax}× (> 1.50×). Low Ln = Lm/Lr and gapped Lm are required.',
+        planar_alert_dab_lext: 'DAB series inductance note: Max total series L for {pout} W at Vin,min = {vmin} V is {lmax} µH (typical target ≈ {lopt} µH). Since natural L_lk is {llk} µH, include an external series inductor.'
+    },
+    de: {
+        planar_ve_core_lbl: 'Ve (Kern)',
+        planar_ve_min_lbl: 'Ve(min)',
+        planar_j_lbl: 'J (RMS)',
+        planar_dt_lbl: 'ΔT (gesch.)',
+        planar_chart_llk_nh: 'Streuung L_lk (nH)',
+        planar_chart_cww_pf: 'Kapazität C_ww (pF)',
+        planar_tradeoff_note: '{mode}: L_lk = {llk} nH | P_cu = {pcu} W | C_ww = {cww} pF (kleines L_lk ↔ höhere dv/dt-Gleichtakt-EMI)',
+        planar_gain_pwm_ok: 'Vmax@{vmin}V: {vmax} V ✓',
+        planar_gain_pwm_low: 'Vmax@{vmin}V: {vmax} V < {vout} V ⚠',
+        planar_gain_llc_ok: 'LLC Mg: {mmin}–{mmax}× ✓',
+        planar_gain_llc_high: 'LLC Mg,max@{vmin}V: {mmax}× (>1.5×) ⚠',
+        planar_gain_dab_info: 'DAB M_nom: {mnom}× · L_ser,max: {lmax} µH',
+        planar_alert_pwm_vinmin: 'Min.-Eingangsspannungswarnung ({topo}): Bei Vin,min = {vmin} V und D_max = {dmax} liefert N1:{n1}/N2:{n2} (n={n}) maximal {vmax} V (Ziel: {vout} V). Übersetzung auf n ≤ {nmax} senken oder LLC-Topologie wählen.',
+        planar_alert_fwd_duty: 'Forward-Tastgradwarnung: D_max = {dmax} > 0.50 erfordert Active-Clamp oder spezielle Entmagnetisierung gegen Kernsättigung.',
+        planar_alert_llc_gain: 'LLC-Verstärkungswarnung: Erforderliche Tankverstärkung bei Vin,min = {vmin} V beträgt Mg,max = {mmax}× (> 1.50×). Kleines Ln = Lm/Lr und Luftspalt nötig.',
+        planar_alert_dab_lext: 'DAB-Serieninduktivität: Max. Gesamtinduktivität für {pout} W bei Vin,min = {vmin} V beträgt {lmax} µH (Ziel ≈ {lopt} µH). Da L_lk = {llk} µH klein ist, externe Seriendrossel vorsehen.'
+    }
+};
+
 function planarT(key, fallback) {
     if (typeof window.getT === 'function') {
         const v = window.getT(key);
         if (v && v !== key) return v;
     }
+    const langDict = PLANAR_I18N_EXT[getPlanarLang()];
+    if (langDict && langDict[key]) return langDict[key];
     return fallback;
 }
 
@@ -77,13 +141,15 @@ let p3dParts = { topCore: null, botCore: null, pcbGroup: null, coreMats: [] };
 document.addEventListener('DOMContentLoaded', () => {
     cachedVeOptEl = document.getElementById('VeOpt');
     cachedNOutEl = document.getElementById('nOutput');
+    document.querySelectorAll('#elecInputsGroup input').forEach(inp => {
+        inp.addEventListener('change', () => hesapla(false));
+    });
     ensureSecConnectionControl();
     populateCorePresets();
     installPlanarApiInterceptor();
     hesapla(false);
 });
 
-// HTML tarafında henüz #secConnectionMode eklenmemişse otomatik oluşturur
 function ensureSecConnectionControl() {
     if (document.getElementById('secConnectionMode')) return;
     const interleaveEl = document.getElementById('interleavingMode');
@@ -95,8 +161,9 @@ function ensureSecConnectionControl() {
     wrapper.innerHTML = `
         <label class="small text-info" data-i18n="planar_sec_conn">${planarT('planar_sec_conn', 'Secondary Connection')}</label>
         <select id="secConnectionMode" class="form-select form-select-sm bg-dark text-light border-info" onchange="hesapla()">
-            <option value="series" selected data-i18n="planar_sec_series">${planarT('planar_sec_series', 'Series (Split Across Layers)')}</option>
-            <option value="parallel" data-i18n="planar_sec_parallel">${planarT('planar_sec_parallel', 'Parallel (Common Bus Via ||)')}</option>
+            <option value="parallel" selected data-i18n="planar_sec_parallel">${planarT('planar_sec_parallel', 'Parallel (High Current ||)')}</option>
+            <option value="series" data-i18n="planar_sec_series">${planarT('planar_sec_series', 'Series (Split Turns)')}</option>
+            <option value="series_parallel" data-i18n="planar_sec_ser_par">${planarT('planar_sec_ser_par', 'Series-Parallel (Auto Bank)')}</option>
         </select>
     `;
     interleaveEl.parentElement.insertAdjacentElement('afterend', wrapper);
@@ -141,7 +208,7 @@ window.onPlanarModeChange = function () {
     document.getElementById('manualN2Col').style.display = isTrafo ? 'block' : 'none';
     document.getElementById('rfTargetFreqBox').style.display = isAir ? 'block' : 'none';
 
-    const secConnBox = document.getElementById('secConnectionBox');
+    const secConnBox = document.getElementById('secConnectionBox') || document.getElementById('secConnBox');
     if (secConnBox) secConnBox.style.display = isTrafo ? 'block' : 'none';
 
     if (isAir) {
@@ -456,7 +523,7 @@ window.hesapla = function (scrollToAlert = false) {
     const copperOz = parseFloat(document.getElementById('copperOz').value) || 2;
     const pcbLayers = parseInt(document.getElementById('pcbLayers').value) || 4;
     const interleaving = document.getElementById('interleavingMode').value;
-    const secConnMode = document.getElementById('secConnectionMode')?.value || 'series';
+    const secConnMode = document.getElementById('secConnectionMode')?.value || 'parallel';
     const S_mm = Math.max(0.08, parseFloat(document.getElementById('traceSpacing').value) || 0.25);
     const clearance_mm = Math.max(0.1, parseFloat(document.getElementById('coreClearance').value) || 0.45);
     const h_ins_mm = Math.max(0.05, parseFloat(document.getElementById('prepregThickness').value) || 0.20);
@@ -493,12 +560,18 @@ window.hesapla = function (scrollToAlert = false) {
 
         const maxTurnsFit = Math.max(1, Math.floor((d_out_mm / 2 - 0.5) / (W_mm + S_mm)));
         const d_in_safe = Math.max(1.2, spiral.valid ? spiral.d_in_mm : 2.0);
+        const A_cu_air_mm2 = Math.max(1e-4, W_mm * (t_cu_um / 1000));
+        const J_air = 1.0 / A_cu_air_mm2;
+        const A_surf_cm2 = Math.max(2.0, 2.0 * Math.pow(d_out_mm / 10, 2));
+        const Rth_air = 1 / (0.0012 * A_surf_cm2);
+        const P_cu_air = 1.0 * R_ac;
 
         lastPlanarState = {
             mode: 'air_spiral',
             spiralShape,
             interleaving: interleaving || 'single',
             secConnMode: 'none',
+            T_c, rho_cu, m_eff_pri: 1.0,
             totalPcbThick_mm: 1.6,
             d_out_mm,
             d_in_mm: spiral.d_in_mm,
@@ -514,14 +587,16 @@ window.hesapla = function (scrollToAlert = false) {
             R_dc_mOhm: R_dc * 1000, R_dc_pri_mOhm: R_dc * 1000, R_dc_sec_mOhm: 0,
             R_ac_mOhm: R_ac * 1000, Fr: R_dc > 0 ? R_ac / R_dc : 1,
             Q_est, C_tune_pF, f_Hz, delta_um: delta_m * 1e6,
-            B_pk_mT: 0, P_fe_W: 0, P_cu_W: 0, maxTurnsFit, windowExceeded: !spiral.valid,
+            B_pk_mT: 0, P_fe_W: 0, P_cu_W: P_cu_air,
+            J_pri_A_mm2: J_air, J_sec_A_mm2: 0, Rth_est_C_W: Rth_air, deltaT_est_C: P_cu_air * Rth_air,
+            maxTurnsFit, windowExceeded: !spiral.valid,
             Wmax_uWs: Math.max(10, Math.round(0.5 * spiral.L_uH * 4)),
             I_pri_rms: 1.0, Iin_avg: 1.0,
             core: {
                 name: "Air-Core PCB", family: "CustomAir",
                 A: d_out_mm + 4, C: d_out_mm + 4,
                 Dx: d_in_safe, Dy: d_in_safe, E: d_out_mm,
-                B_set: 1.6, F_win: 1.6,
+                B_set: 1.6, F_win: 1.6, Ve: 0,
                 centerShape: spiralShape === 'circular' ? 'round' : 'rect'
             },
             layersList: [
@@ -580,33 +655,81 @@ window.hesapla = function (scrollToAlert = false) {
     const physicalBridgeWidth_mm = Math.max(0.6, rawWindowHalf_mm - 2 * PCB_SLOT_TOL);
     const usableWindowWidth_mm = Math.max(0.4, physicalBridgeWidth_mm - 2 * clearance_mm);
 
-    let v_pri_eff = vinNom;
-    if (topo === 'half_bridge') v_pri_eff = vinNom / 2;
-    const isBipolar = (topo === 'full_bridge' || topo === 'half_bridge');
-    const v_turns = (topo === 'flyback' || topo === 'forward') ? vinMin : v_pri_eff;
+    const isHalfBridgeLike = (topo === 'half_bridge' || topo === 'llc_hb');
+    const isResonantLLC = (topo === 'llc_fb' || topo === 'llc_hb');
+    const isDAB = (topo === 'dab');
+    const isPwmBridge = (topo === 'full_bridge' || topo === 'half_bridge');
+    const isBipolar = (isPwmBridge || isResonantLLC || isDAB);
+
+    const Vd_drop = (topo === 'flyback') ? 0.5 : (isDAB ? 0.0 : 0.4);
+    const v_pri_nom = isHalfBridgeLike ? (vinNom / 2) : vinNom;
+    const v_pri_min = isHalfBridgeLike ? (vinMin / 2) : vinMin;
+    const v_pri_max = isHalfBridgeLike ? (vinMax / 2) : vinMax;
+
+    // Köprü PWM topolojilerinde D_max <= 0.50 ise kol görev oranı kabul edilir (sekonder efektif D = 2*D_max)
+    const D_bridge_eff = Math.min(0.98, D_max <= 0.50 ? (2 * D_max) : D_max);
     const B_target_T = Math.min(mat.Bsat * 0.65, 0.22 * Math.pow(100 / Math.max(f_khz, 50), 0.35));
 
     let turnsRatio = 1.0;
+    let n_max_reg = null;
     let N1 = 6, N2 = 2;
 
     if (compMode === 'transformer') {
         if (topo === 'flyback') {
-            turnsRatio = (vinMin * D_max) / ((vout + 0.5) * (1 - D_max));
+            n_max_reg = (vinMin * D_max) / ((vout + Vd_drop) * Math.max(0.05, 1 - D_max));
+            turnsRatio = n_max_reg;
         } else if (topo === 'forward') {
-            turnsRatio = (vinMin * D_max) / (vout + 0.4);
-        } else {
-            turnsRatio = (v_pri_eff * (isBipolar ? 2 * D_max : D_max)) / (vout + 0.4);
+            n_max_reg = (vinMin * D_max) / (vout + Vd_drop);
+            turnsRatio = n_max_reg;
+        } else if (isPwmBridge) {
+            // Klasik PWM Full-Bridge / Half-Bridge: Vin,min noktasında çıkışı regüle edecek maksimum sarım oranı
+            n_max_reg = (v_pri_min * D_bridge_eff) / (vout + Vd_drop);
+            turnsRatio = n_max_reg;
+        } else if (isResonantLLC) {
+            // LLC Rezonans: Vin,nom noktasında birlik tank kazancı (Mg = 1.0) hedefi
+            turnsRatio = v_pri_nom / (vout + Vd_drop);
+        } else if (isDAB) {
+            // DAB: Nominal birim gerilim dönüşüm oranı (M_nom = n*Vout/Vin,nom = 1.0)
+            turnsRatio = v_pri_nom / Math.max(vout, 0.1);
         }
-        turnsRatio = Math.max(0.2, turnsRatio);
+        turnsRatio = Math.max(0.15, turnsRatio);
 
         if (isManual) {
             N1 = Math.max(1, parseInt(document.getElementById('manual_N1').value) || 8);
             N2 = Math.max(1, parseInt(document.getElementById('manual_N2').value) || 2);
             turnsRatio = N1 / N2;
         } else {
-            const N1_raw = Math.max(1, Math.ceil((v_turns * D_max) / (2 * f_Hz * B_target_T * Ae_m2)));
-            N2 = Math.max(1, Math.ceil(N1_raw / turnsRatio));
-            N1 = Math.max(N1_raw, Math.round(N2 * turnsRatio));
+            // Akı doyumu sınırı için volt-saniye bazlı minimum primer sarımı
+            let volt_sec_design;
+            if (isResonantLLC || isDAB) {
+                volt_sec_design = v_pri_nom * (0.5 / f_Hz);
+            } else if (isPwmBridge) {
+                volt_sec_design = v_pri_min * ((D_bridge_eff / 2) / f_Hz);
+            } else {
+                volt_sec_design = vinMin * (D_max / f_Hz);
+            }
+
+            const fluxSwingDiv = isBipolar ? (2 * B_target_T * Ae_m2) : (B_target_T * Ae_m2);
+            const N1_raw = Math.max(1, Math.ceil(volt_sec_design / Math.max(fluxSwingDiv, 1e-12)));
+
+            if (n_max_reg !== null && topo !== 'flyback') {
+                // PWM modlarında hem N1 >= N1_raw hem de N1/N2 <= n_max_reg (Vin,min regülasyonu) sağlansın
+                N2 = Math.max(1, Math.ceil(N1_raw / Math.max(0.15, n_max_reg)));
+                let N1_cand = Math.floor(N2 * n_max_reg);
+                // N2=1 ile tam sayı yuvarlaması n_max_reg'in %82'sinden fazla kaybettiriyorsa N2+1 ile daha hassas oran yakala
+                if (N1_cand < N1_raw || (N2 === 1 && (N1_cand / n_max_reg) < 0.82 && pcbLayers >= 4)) {
+                    const N2_alt = N2 + 1;
+                    const N1_alt = Math.floor(N2_alt * n_max_reg);
+                    if (N1_alt >= N1_raw) {
+                        N2 = N2_alt;
+                        N1_cand = N1_alt;
+                    }
+                }
+                N1 = Math.max(1, N1_cand);
+            } else {
+                N2 = Math.max(1, Math.round(N1_raw / turnsRatio));
+                N1 = Math.max(N1_raw, Math.round(N2 * turnsRatio));
+            }
             turnsRatio = N1 / N2;
         }
 
@@ -628,13 +751,93 @@ window.hesapla = function (scrollToAlert = false) {
         turnsRatio = 1;
     }
 
-    // Katman ve sarım planı: Tablodaki etkin sarımlar her zaman N1 ve N2'ye tam eşittir
+    // Topoloji voltaj kazancı & Vin,min regülasyon doğrulaması
+    let topoCheck = { ok: true, badgeText: '', alertMsg: '', warnLevel: 'none' };
+    if (compMode === 'transformer') {
+        const topoLabelMap = {
+            full_bridge: 'Full-Bridge PWM',
+            half_bridge: 'Half-Bridge PWM',
+            llc_fb: 'LLC (FB)',
+            llc_hb: 'LLC (HB)',
+            dab: 'DAB',
+            forward: 'Forward',
+            flyback: 'Flyback'
+        };
+        const topoLabel = topoLabelMap[topo] || topo;
+
+        if (isPwmBridge || topo === 'forward' || topo === 'flyback') {
+            let voutMaxAtVinMin = 0;
+            let nAllowedMax = turnsRatio;
+            if (isPwmBridge) {
+                voutMaxAtVinMin = (v_pri_min * D_bridge_eff) / turnsRatio - Vd_drop;
+                nAllowedMax = (v_pri_min * D_bridge_eff) / (vout + Vd_drop);
+            } else if (topo === 'forward') {
+                voutMaxAtVinMin = (vinMin * D_max) / turnsRatio - Vd_drop;
+                nAllowedMax = (vinMin * D_max) / (vout + Vd_drop);
+            } else {
+                voutMaxAtVinMin = ((vinMin * D_max) / (turnsRatio * Math.max(0.05, 1 - D_max))) - Vd_drop;
+                nAllowedMax = (vinMin * D_max) / ((vout + Vd_drop) * Math.max(0.05, 1 - D_max));
+            }
+            voutMaxAtVinMin = Math.max(0, voutMaxAtVinMin);
+
+            if (voutMaxAtVinMin + 0.05 < vout) {
+                topoCheck.ok = false;
+                topoCheck.warnLevel = 'err';
+                topoCheck.badgeText = planarT('planar_gain_pwm_low', 'Vmax@{vmin}V: {vmax} V < {vout} V ⚠')
+                    .replace('{vmin}', vinMin.toFixed(0))
+                    .replace('{vmax}', voutMaxAtVinMin.toFixed(1))
+                    .replace('{vout}', vout.toFixed(1));
+                topoCheck.alertMsg = planarT('planar_alert_pwm_vinmin', '')
+                    .replace('{topo}', topoLabel)
+                    .replace('{vmin}', vinMin.toFixed(0))
+                    .replace('{dmax}', D_max.toFixed(2))
+                    .replace('{n1}', N1)
+                    .replace('{n2}', N2)
+                    .replace('{n}', turnsRatio.toFixed(2))
+                    .replace('{vmax}', voutMaxAtVinMin.toFixed(2))
+                    .replace('{vout}', vout.toFixed(1))
+                    .replace('{nmax}', nAllowedMax.toFixed(2));
+            } else {
+                topoCheck.badgeText = planarT('planar_gain_pwm_ok', 'Vmax@{vmin}V: {vmax} V ✓')
+                    .replace('{vmin}', vinMin.toFixed(0))
+                    .replace('{vmax}', voutMaxAtVinMin.toFixed(1));
+                if (topo === 'forward' && D_max > 0.50) {
+                    topoCheck.warnLevel = 'warn';
+                    topoCheck.alertMsg = planarT('planar_alert_fwd_duty', '').replace('{dmax}', D_max.toFixed(2));
+                }
+            }
+        } else if (isResonantLLC) {
+            const Mg_min = (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_max, 0.1);
+            const Mg_max = (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_min, 0.1);
+            if (Mg_max > 1.50) {
+                topoCheck.ok = false;
+                topoCheck.warnLevel = 'warn';
+                topoCheck.badgeText = planarT('planar_gain_llc_high', 'LLC Mg,max@{vmin}V: {mmax}× (>1.5×) ⚠')
+                    .replace('{vmin}', vinMin.toFixed(0))
+                    .replace('{mmax}', Mg_max.toFixed(2));
+                topoCheck.alertMsg = planarT('planar_alert_llc_gain', '')
+                    .replace('{vmin}', vinMin.toFixed(0))
+                    .replace('{mmax}', Mg_max.toFixed(2));
+            } else {
+                topoCheck.badgeText = planarT('planar_gain_llc_ok', 'LLC Mg: {mmin}–{mmax}× ✓')
+                    .replace('{mmin}', Mg_min.toFixed(2))
+                    .replace('{mmax}', Mg_max.toFixed(2));
+            }
+        } else if (isDAB) {
+            const M_nom = (turnsRatio * vout) / Math.max(v_pri_nom, 0.1);
+            const L_dab_max_uH = ((turnsRatio * v_pri_min * vout) / (8 * f_Hz * Math.max(Pout, 1))) * 1e6;
+            topoCheck.badgeText = planarT('planar_gain_dab_info', 'DAB M_nom: {mnom}× · L_ser,max: {lmax} µH')
+                .replace('{mnom}', M_nom.toFixed(2))
+                .replace('{lmax}', L_dab_max_uH.toFixed(2));
+            topoCheck.L_dab_max_uH = L_dab_max_uH;
+        }
+    }
+
     const windingPlan = planPlanarWindings(compMode, pcbLayers, N1, N2, secConnMode);
     const { priLayers, secLayers, priPlan, secPlan } = windingPlan;
     const priParallelFactor = priPlan.parallelBranches;
     const secParallelFactor = secPlan.parallelBranches;
 
-    // En yoğun katmandaki tur sayısına göre pencereye sığan maksimum iz genişliği W
     const maxTurnsPriLayer = Math.max(...priPlan.turnsList);
     const maxTurnsSecLayer = compMode === 'transformer' ? Math.max(...secPlan.turnsList) : 0;
 
@@ -661,7 +864,6 @@ window.hesapla = function (scrollToAlert = false) {
     const Dx_cut = core.Dx + 2 * PCB_SLOT_TOL;
     const Dy_cut = (core.centerShape === 'round' ? core.Dx : core.C) + 2 * PCB_SLOT_TOL;
 
-    // Her farklı tur sayısı için kesin spiral iz uzunluğu önbelleği
     const priLenCache = {};
     const getPriTurnLen = (t) => {
         if (!priLenCache[t]) {
@@ -678,7 +880,6 @@ window.hesapla = function (scrollToAlert = false) {
         return secLenCache[t];
     };
 
-    // Bir seri kolun toplam iz uzunluğu (N1 etkin turun uçtan uca toplam boyu) ve etkin DC direnç
     const traceLenPri_mm = priPlan.branchTurns.reduce((acc, t) => acc + getPriTurnLen(t), 0);
     const R_branch_pri = (rho_cu * (traceLenPri_mm * 1e-3)) / ((W_pri_mm * 1e-3) * t_cu_m);
     const R_dc_pri = R_branch_pri / priParallelFactor;
@@ -690,7 +891,6 @@ window.hesapla = function (scrollToAlert = false) {
         R_dc_sec = R_branch_sec / secParallelFactor;
     }
 
-    // Gerçek katman dizilimi ve kümülatif MMF bazlı Dowell faktörü
     const roles = buildRoleSequence(priLayers, secLayers, interleaving, compMode);
     const { m_eff_pri, m_eff_sec, p_int } = computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode);
 
@@ -710,6 +910,15 @@ window.hesapla = function (scrollToAlert = false) {
         : 0;
     const L_lk_uH = L_lk_H * 1e6;
 
+    if (compMode === 'transformer' && isDAB && topoCheck.L_dab_max_uH && L_lk_uH < topoCheck.L_dab_max_uH * 0.25) {
+        topoCheck.dabNote = planarT('planar_alert_dab_lext', '')
+            .replace('{vmin}', vinMin.toFixed(0))
+            .replace('{pout}', Pout.toFixed(0))
+            .replace('{lmax}', topoCheck.L_dab_max_uH.toFixed(2))
+            .replace('{lopt}', (topoCheck.L_dab_max_uH * 0.68).toFixed(2))
+            .replace('{llk}', L_lk_uH.toFixed(3));
+    }
+
     const avgTurnsPriLayer = N1 / Math.max(1, priPlan.seriesPerBranch);
     const avgTurnsSecLayer = compMode === 'transformer' ? (N2 / Math.max(1, secPlan.seriesPerBranch)) : 0;
     const areaPri_m2 = (W_pri_mm * 1e-3) * MLT_m * avgTurnsPriLayer;
@@ -726,24 +935,54 @@ window.hesapla = function (scrollToAlert = false) {
     if (compMode !== 'transformer') {
         I_pri_rms = Math.sqrt(iout * iout + Math.pow(0.3 * iout, 2) / 12);
     } else if (topo === 'flyback') {
-        I_sec_rms = (Pout / Math.max(vout, 0.1)) * Math.sqrt(4 / (3 * Math.max(D_max, 0.05)));
-        I_pri_rms = (vinMin * D_max / (f_Hz * Math.max(Lm_H_now, 1e-9))) * Math.sqrt(D_max / 3);
+        I_sec_rms = (Pout / Math.max(vout, 0.1)) * Math.sqrt(4 / (3 * Math.max(1 - D_max, 0.05)));
+        I_pri_rms = (vinMin * D_max / (f_Hz * Math.max(Lm_H_now, 1e-9))) * Math.sqrt(D_max / 3) + (Iin_avg / Math.sqrt(Math.max(D_max, 0.05)));
     } else if (topo === 'forward') {
-        I_sec_rms = (Pout / Math.max(vout, 0.1)) / Math.sqrt(Math.max(D_max, 0.05));
-        const Imag = (vinMin * D_max) / (f_Hz * Math.max(Lm_H_now, 1e-9));
-        I_pri_rms = Math.sqrt(Math.pow(I_sec_rms / Math.max(turnsRatio, 0.2), 2) * D_max + (Imag * Imag) / 3);
+        const D_fwd_nom = Math.min(D_max, (turnsRatio * (vout + Vd_drop)) / Math.max(vinNom, 1));
+        I_sec_rms = iout * Math.sqrt(Math.max(D_fwd_nom, 0.05));
+        const Imag = (vinNom * D_fwd_nom) / (f_Hz * Math.max(Lm_H_now, 1e-9));
+        I_pri_rms = Math.sqrt(Math.pow(iout / Math.max(turnsRatio, 0.15), 2) * Math.max(D_fwd_nom, 0.05) + (Imag * Imag) / 3);
+    } else if (isResonantLLC) {
+        const kSin = Math.PI / (2 * Math.SQRT2); // ≈ 1.111 sinüzoidal şekil faktörü
+        const Imag_pk = (v_pri_nom * 0.5) / (2 * f_Hz * Math.max(Lm_H_now, 1e-9));
+        I_sec_rms = iout * kSin;
+        const I_pri_load = (iout / Math.max(turnsRatio, 0.15)) * kSin;
+        I_pri_rms = Math.sqrt(I_pri_load * I_pri_load + (Imag_pk * Imag_pk) / 3);
+    } else if (isDAB) {
+        I_sec_rms = iout * 1.15;
+        I_pri_rms = (I_sec_rms / Math.max(turnsRatio, 0.15));
     } else {
-        const dutySpan = Math.min(0.98, Math.max(0.10, 2 * D_max));
-        I_pri_rms = Iin_avg / Math.sqrt(dutySpan);
-        I_sec_rms = iout;
+        const D_nom_eff = Math.min(D_bridge_eff, Math.max(0.10, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1)));
+        I_sec_rms = iout * Math.sqrt(D_nom_eff);
+        const Imag_rms = ((v_pri_nom * (D_nom_eff / 2)) / (f_Hz * Math.max(Lm_H_now, 1e-9))) / Math.sqrt(3);
+        const I_pri_reflected = I_sec_rms / Math.max(turnsRatio, 0.15);
+        I_pri_rms = Math.sqrt(I_pri_reflected * I_pri_reflected + Imag_rms * Imag_rms);
     }
 
     let B_pk_T = 0;
     let deltaB_T = 0;
-    const volt_sec = v_turns * (D_max / f_Hz);
+    let volt_sec = 0;
     if (compMode === 'transformer') {
-        deltaB_T = volt_sec / (N1 * Ae_m2);
-        B_pk_T = deltaB_T / 2;
+        if (isResonantLLC || isDAB) {
+            volt_sec = v_pri_nom * (0.5 / f_Hz);
+            deltaB_T = volt_sec / (N1 * Ae_m2);
+            B_pk_T = deltaB_T / 2;
+        } else if (isPwmBridge) {
+            const D_nom_eff = Math.min(D_bridge_eff, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1));
+            volt_sec = v_pri_nom * ((D_nom_eff / 2) / f_Hz);
+            deltaB_T = volt_sec / (N1 * Ae_m2);
+            B_pk_T = deltaB_T / 2;
+        } else if (topo === 'forward') {
+            const D_fwd_nom = Math.min(D_max, (turnsRatio * (vout + Vd_drop)) / Math.max(vinNom, 1));
+            volt_sec = vinNom * (D_fwd_nom / f_Hz);
+            deltaB_T = volt_sec / (N1 * Ae_m2);
+            B_pk_T = deltaB_T;
+        } else {
+            volt_sec = vinMin * (D_max / f_Hz);
+            deltaB_T = volt_sec / (N1 * Ae_m2);
+            const I_pk_fly = I_pri_rms * 1.65;
+            B_pk_T = Math.max(deltaB_T, (Lm_H_now * I_pk_fly) / (N1 * Ae_m2));
+        }
     } else {
         const I_pk = iout * 1.15;
         B_pk_T = ((Lm_uH * 1e-6) * I_pk) / (N1 * Ae_m2);
@@ -755,8 +994,46 @@ window.hesapla = function (scrollToAlert = false) {
     const P_fe_W = Pv_W_m3 * (core.Ve * 1e-9);
     const P_cu_W = (I_pri_rms * I_pri_rms * R_ac_pri) + (I_sec_rms * I_sec_rms * R_ac_sec);
 
-    const VeOpt_mm3 = Math.max(400, Math.round((Pout / Math.max(f_khz, 20)) * 850));
+    // Alan çarpımı (Ap = Ae * Aw) tabanlı minimum gerekli efektif nüve hacmi (planar Ku ≈ 0.25, J_ref = 5 A/mm²)
+    const Ku_planar = 0.25;
+    const J_ref_A_m2 = 5.0e6;
+    const Kf_topo = (topo === 'forward' || topo === 'flyback') ? 2.22 : 4.0;
+    const P_apparent_W = Pout * (1 + 1 / eff);
+    const Ap_req_mm4 = (P_apparent_W / (Kf_topo * Ku_planar * Math.max(B_target_T, 0.03) * J_ref_A_m2 * f_Hz)) * 1e12;
+    const VeOpt_mm3 = Math.max(500, Math.round(4.8 * Math.pow(Math.max(Ap_req_mm4, 100), 0.78)));
     const Wmax_uWs = Math.max(5, Math.round(0.5 * Lm_uH * Math.pow(I_pri_rms * 1.4, 2)));
+
+    // RMS akım yoğunluğu J (A/mm²) ve tahmini doğal konveksiyon sıcaklık artışı ΔT (°C)
+    const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
+    const A_cu_sec_mm2 = compMode === 'transformer' ? Math.max(1e-4, W_sec_mm * (t_cu_um / 1000) * secParallelFactor) : 0;
+    const J_pri_A_mm2 = I_pri_rms / A_cu_pri_mm2;
+    const J_sec_A_mm2 = compMode === 'transformer' ? (I_sec_rms / A_cu_sec_mm2) : 0;
+
+    const Ve_cm3 = Math.max(0.3, (core.Ve || 1000) / 1000);
+    const Rth_est_C_W = 48.0 * Math.pow(Ve_cm3, -0.54);
+    const deltaT_est_C = (P_fe_W + P_cu_W) * Rth_est_C_W;
+
+    // Interleaving karşılaştırma grafiği için 3 dizilimin gerçek fiziksel metrikleri
+    const calcModeMetrics = (modeKey) => {
+        const rSeq = buildRoleSequence(priLayers, secLayers, modeKey, compMode);
+        const { m_eff_pri: mp, m_eff_sec: ms, p_int: pint } = computeStackupDowellMeff(rSeq, priPlan, N1, secPlan, N2, compMode);
+        const frP = calcPlanarDowellFr(t_cu_m, delta_m, eta_pri, mp);
+        const frS = compMode === 'transformer' ? calcPlanarDowellFr(t_cu_m, delta_m, eta_sec, ms) : 1;
+        const pcuM = (I_pri_rms * I_pri_rms * R_dc_pri * frP) + (I_sec_rms * I_sec_rms * R_dc_sec * frS);
+        const llkM_nH = compMode === 'transformer'
+            ? (MU0 * N1 * N1 * (MLT_m / bw_m) * (1 / (pint * pint)) * ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * h_ins_mm * 1e-3))) * 1e9
+            : 0;
+        const cwwM_pF = compMode === 'transformer'
+            ? (EPS0 * 4.4 * (overlapArea_m2 / (h_ins_mm * 1e-3)) * pint) * 1e12
+            : 0;
+        return { llk_nH: llkM_nH, pcu_W: pcuM, cww_pF: cwwM_pF };
+    };
+
+    const interleavingCompare = {
+        non_interleaved: calcModeMetrics('non_interleaved'),
+        sandwich: calcModeMetrics('sandwich'),
+        interleaved: calcModeMetrics('interleaved')
+    };
 
     window.il_rms = I_pri_rms;
     window.A1_req = I_pri_rms / 5.0;
@@ -776,6 +1053,7 @@ window.hesapla = function (scrollToAlert = false) {
 
     lastPlanarState = {
         mode: compMode, topo, core, mat, spiralShape, interleaving, secConnMode,
+        T_c, rho_cu, m_eff_pri, m_eff_sec,
         N1, N2, turnsRatio, pcbLayers, priLayers, secLayers,
         turnsPerPriLayer: maxTurnsPriLayer,
         turnsPerSecLayer: maxTurnsSecLayer,
@@ -793,7 +1071,9 @@ window.hesapla = function (scrollToAlert = false) {
         Fr: Fr_pri, Fr_sec, delta_um: delta_m * 1e6, f_Hz,
         B_pk_mT: B_pk_T * 1000, deltaB_mT: deltaB_T * 1000,
         P_fe_W, P_cu_W, I_pri_rms, I_sec_rms, Iin_avg,
-        VeOpt_mm3, Wmax_uWs, maxTurnsFit,
+        J_pri_A_mm2, J_sec_A_mm2, Rth_est_C_W, deltaT_est_C,
+        VeOpt_mm3, VeCore_mm3: Math.round(core.Ve || 0), Wmax_uWs, maxTurnsFit,
+        topoCheck, interleavingCompare,
         windowExceeded, widthExceeded, heightExceeded,
         saturated: B_pk_T > mat.Bsat * 0.92,
         layersList
@@ -919,14 +1199,18 @@ function formatPlanSummaryTag(label, N_eff, plan) {
     return `${label}: ${plan.branchTurns.join('+')}=${N_eff}T (${spTag})`;
 }
 
-function updatePlanarUI() {
+function updatePlanarUI(scrollToAlert = false) {
     const s = lastPlanarState;
     if (!s) return;
 
     if (!cachedVeOptEl) cachedVeOptEl = document.getElementById('VeOpt') || document.getElementById('VeOpt_planar');
     if (!cachedNOutEl) cachedNOutEl = document.getElementById('nOutput') || document.getElementById('nOutput_planar');
     const veEl = cachedVeOptEl;
+    const veCoreEl = document.getElementById('VeCoreOut');
     const nEl = cachedNOutEl;
+    const topoGainEl = document.getElementById('topoGainCheckOut');
+    const jOutEl = document.getElementById('currentDensityOut');
+    const dtOutEl = document.getElementById('tempRiseOut');
 
     const lOutEl = document.getElementById('lOutput');
     if (lOutEl) lOutEl.innerText = s.L_uH.toFixed(2);
@@ -939,17 +1223,21 @@ function updatePlanarUI() {
         document.getElementById('sub_L_models').innerHTML = `Wheeler: ${s.L_mw_uH.toFixed(2)} | Sheet: ${s.L_cs_uH.toFixed(2)} µH`;
         document.getElementById('turnsSummary').innerText = `${s.N1} ${planarT('planar_turns_air', 'turns (air)')}`;
         if (nEl) nEl.innerText = "1.00";
+        if (topoGainEl) topoGainEl.innerText = '';
         document.getElementById('traceWidthOut').innerText = s.W_pri_mm.toFixed(2);
         document.getElementById('traceLenOut').innerText = s.traceLenPri_mm.toFixed(0);
         document.getElementById('fillRatioOut').innerText = (s.rho_fill * 100).toFixed(1);
+        if (jOutEl) jOutEl.innerText = `${planarT('planar_j_lbl', 'J (RMS)')}: ${(s.J_pri_A_mm2 || 0).toFixed(1)} A/mm²`;
         document.getElementById('racOutput').innerText = s.R_ac_mOhm.toFixed(0);
         document.getElementById('rdcOutput').innerText = s.R_dc_mOhm.toFixed(0);
         document.getElementById('frOutput').innerText = s.Fr.toFixed(2);
         document.getElementById('bmaxOutput').innerText = planarT('planar_air_core', 'Air core');
+        if (veCoreEl) veCoreEl.innerText = "0";
         if (veEl) veEl.innerText = "0";
-        document.getElementById('ptotLossOut').innerText = "0.00";
+        document.getElementById('ptotLossOut').innerText = (s.P_cu_W || 0).toFixed(2);
         document.getElementById('pfeOut').innerText = "0";
-        document.getElementById('pcuOut').innerText = "0";
+        document.getElementById('pcuOut').innerText = (s.P_cu_W || 0).toFixed(2);
+        if (dtOutEl) dtOutEl.innerText = `${planarT('planar_dt_lbl', 'ΔT (est.)')}: +${(s.deltaT_est_C || 0).toFixed(1)} °C`;
         document.getElementById('footprintAreaOut').innerText = `${s.d_out_mm.toFixed(1)}×${s.d_out_mm.toFixed(1)}`;
         document.getElementById('totalHeightOut').innerText = "1.6";
         document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_q', 'Q Factor & C_tune');
@@ -957,8 +1245,11 @@ function updatePlanarUI() {
         document.getElementById('skinDepthOut').innerText = s.delta_um.toFixed(1);
     } else {
         const body = coreBodySize(s.core);
-        document.getElementById('lbl_kpi_L').innerText = s.mode === 'transformer' ? planarT('planar_kpi_Lm', 'Magnetizing Ind. (Lm)') : planarT('planar_kpi_L_coil', 'Planar Coil Ind. (L)');
-        document.getElementById('sub_L_models').innerHTML = `${planarT('planar_leakage', 'Leakage (L_lk)')}: <span id="llkOutput">${s.L_lk_uH.toFixed(3)}</span> µH`;
+        const llkNhText = s.mode === 'transformer' ? ` (${(s.L_lk_uH * 1000).toFixed(1)} nH)` : '';
+        document.getElementById('lbl_kpi_L').innerText = s.mode === 'transformer'
+            ? planarT('planar_kpi_Lm', 'Magnetizing Ind. (Lm)')
+            : planarT('planar_kpi_L_coil', 'Planar Coil Ind. (L)');
+        document.getElementById('sub_L_models').innerHTML = `${planarT('planar_leakage', 'Leakage (L_lk)')}: <span id="llkOutput">${s.L_lk_uH.toFixed(3)}</span> µH${llkNhText}`;
 
         const secParBadge = (s.mode === 'transformer' && s.secParallelFactor > 1) ? ` · ${s.secParallelFactor}P` : '';
         document.getElementById('turnsSummary').innerText = s.mode === 'transformer'
@@ -966,21 +1257,54 @@ function updatePlanarUI() {
             : `N:${s.N1} (${s.pcbLayers}L${s.priParallelFactor > 1 ? ` · ${s.priParallelFactor}P` : ''})`;
 
         if (nEl) nEl.innerText = s.turnsRatio.toFixed(2);
+        if (topoGainEl) {
+            if (s.mode === 'transformer' && s.topoCheck && s.topoCheck.badgeText) {
+                const col = s.topoCheck.warnLevel === 'err' ? '#ef5350' : (s.topoCheck.warnLevel === 'warn' ? '#ffb74d' : '#81c784');
+                topoGainEl.style.color = col;
+                topoGainEl.innerText = s.topoCheck.badgeText;
+            } else {
+                topoGainEl.innerText = '';
+            }
+        }
+
         document.getElementById('traceWidthOut').innerText = s.mode === 'transformer'
             ? `P:${s.W_pri_mm.toFixed(2)} / S:${s.W_sec_mm.toFixed(2)}`
             : s.W_pri_mm.toFixed(2);
-        document.getElementById('traceLenOut').innerText = s.traceLenPri_mm.toFixed(0);
+        document.getElementById('traceLenOut').innerText = s.mode === 'transformer'
+            ? `P:${s.traceLenPri_mm.toFixed(0)} / S:${s.traceLenSec_mm.toFixed(0)}`
+            : s.traceLenPri_mm.toFixed(0);
         document.getElementById('fillRatioOut').innerText = (s.rho_fill * 100).toFixed(1);
+
+        if (jOutEl) {
+            jOutEl.innerText = s.mode === 'transformer'
+                ? `${planarT('planar_j_lbl', 'J (RMS)')}: P ${s.J_pri_A_mm2.toFixed(1)} / S ${s.J_sec_A_mm2.toFixed(1)} A/mm²`
+                : `${planarT('planar_j_lbl', 'J (RMS)')}: ${s.J_pri_A_mm2.toFixed(1)} A/mm²`;
+        }
+
         document.getElementById('racOutput').innerText = s.R_ac_mOhm.toFixed(1);
+        const racTitleEl = document.getElementById('racOutput')?.closest('.card, .kpi-card, div')?.querySelector('.small, h6, .kpi-label');
+        if (racTitleEl && s.mode === 'transformer' && !racTitleEl.dataset.patched) {
+            racTitleEl.dataset.patched = '1';
+            racTitleEl.innerText = planarT('planar_kpi_rac_pri', 'DCR & R_AC (Pri)');
+        }
         document.getElementById('rdcOutput').innerText = s.mode === 'transformer'
             ? `${s.R_dc_pri_mOhm.toFixed(1)} / ${s.R_dc_sec_mOhm.toFixed(1)}`
             : s.R_dc_pri_mOhm.toFixed(1);
         document.getElementById('frOutput').innerText = s.Fr.toFixed(2);
         document.getElementById('bmaxOutput').innerText = `${s.B_pk_mT.toFixed(0)} / Δ${s.deltaB_mT.toFixed(0)}`;
+        if (veCoreEl) veCoreEl.innerText = (s.VeCore_mm3 || Math.round(s.core.Ve || 0)).toFixed(0);
         if (veEl) veEl.innerText = s.VeOpt_mm3.toFixed(0);
+
         document.getElementById('ptotLossOut').innerText = (s.P_fe_W + s.P_cu_W).toFixed(2);
         document.getElementById('pfeOut').innerText = s.P_fe_W.toFixed(2);
         document.getElementById('pcuOut').innerText = s.P_cu_W.toFixed(2);
+        if (dtOutEl) {
+            const T_est_total = (s.T_c || 85) + s.deltaT_est_C;
+            const dtCol = (s.deltaT_est_C > 45 || T_est_total > 125) ? '#ef5350' : (s.deltaT_est_C > 30 ? '#ffb74d' : '#81c784');
+            dtOutEl.style.color = dtCol;
+            dtOutEl.innerText = `${planarT('planar_dt_lbl', 'ΔT (est.)')}: +${s.deltaT_est_C.toFixed(1)} °C (~${Math.round(T_est_total)} °C · ${s.Rth_est_C_W.toFixed(1)} °C/W)`;
+        }
+
         document.getElementById('footprintAreaOut').innerText = `${body.w.toFixed(1)}×${body.h.toFixed(1)}`;
         document.getElementById('totalHeightOut').innerText = s.core.B_set.toFixed(1);
         document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_cww', 'Winding Capacitance (C_ww)');
@@ -990,7 +1314,7 @@ function updatePlanarUI() {
 
     syncAdvancedOptimizerDomFlags(s);
 
-    // Uyarı Bandı
+    // Uyarı Bandı (Fiziksel pencere + Topoloji kazancı / Vin,min regülasyonu)
     const alertDiv = document.getElementById('planarDesignAlert');
     if (s.mode === 'air_spiral') {
         if (s.windowExceeded) {
@@ -1000,20 +1324,24 @@ function updatePlanarUI() {
         } else {
             alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_spiral_ok_title', 'PCB spiral verified:')}</b> ${planarT('planar_alert_spiral_ok', 'Inner opening d_in = {din} mm. The two analytical models agree within {pct}%.').replace('{din}', s.d_in_mm.toFixed(2)).replace('{pct}', s.diffPct.toFixed(2))}</div>`;
         }
-    } else if (s.windowExceeded || s.saturated) {
+    } else if (s.windowExceeded || s.saturated || (s.topoCheck && s.topoCheck.warnLevel === 'err')) {
         let reasons = [];
         if (s.widthExceeded) reasons.push(planarT('planar_reason_width', 'PCB traces exceed the core window width ({w} mm)').replace('{w}', s.physicalBridgeWidth_mm.toFixed(2)));
         if (s.heightExceeded) reasons.push(planarT('planar_reason_height', 'Total PCB thickness ({t} mm) exceeds the core window height ({h} mm)').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)));
         if (s.saturated) reasons.push(planarT('planar_reason_sat', 'Peak flux density ({b} mT) is close to ferrite saturation').replace('{b}', s.B_pk_mT.toFixed(0)));
-        alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_phys_title', 'Physical / magnetic warning:')}</b> ${reasons.join(' | ')}. ${planarT('planar_alert_phys_hint', 'Choose a larger planar core (e.g. ELP 43/10/28) or more PCB layers.')}</div>`;
+        if (s.topoCheck && s.topoCheck.alertMsg) reasons.push(s.topoCheck.alertMsg);
+        const hint = (s.windowExceeded || s.saturated) ? ` ${planarT('planar_alert_phys_hint', 'Choose a larger planar core (e.g. ELP 43/10/28) or more PCB layers.')}` : '';
+        alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_phys_title', 'Physical / electrical warning:')}</b> ${reasons.join(' | ')}.${hint}</div>`;
+    } else if (s.topoCheck && s.topoCheck.warnLevel === 'warn' && s.topoCheck.alertMsg) {
+        alertDiv.innerHTML = `<div class="planar-badge-warn">${s.topoCheck.alertMsg}</div>`;
     } else {
         const gapNote = s.gapAuto
             ? ` ${planarT('planar_alert_gap', 'Flyback air gap set to {g} mm for Lprim = (Vin·D)²/(2·P·f).').replace('{g}', s.gap_mm.toFixed(2))}`
             : '';
-        alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${gapNote}</div>`;
+        const dabNote = (s.topoCheck && s.topoCheck.dabNote) ? ` ${s.topoCheck.dabNote}` : '';
+        alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${gapNote}${dabNote}</div>`;
     }
 
-    // Katman Tablosu + Özet Kartıyla Birebir Eşleşen Etkin Toplam Satırı
     const tbody = document.querySelector('#planarStackupTable tbody');
     let tableRowsHtml = s.layersList.map(l => {
         const parMarker = l.isParallelLayer
@@ -1058,10 +1386,35 @@ function updatePlanarUI() {
     }
     tbody.innerHTML = tableRowsHtml;
 
+    syncFootprintLayerDropdown(s);
     render2DFootprint();
     render2DStackup();
     if (currentPlanarView === '3d') render3DPlanarModel();
     updateCharts();
+
+    if (scrollToAlert && alertDiv) {
+        alertDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+function syncFootprintLayerDropdown(s) {
+    const sel = document.getElementById('viewLayerSelect');
+    if (!sel || !s || !Array.isArray(s.layersList)) return;
+    const prevVal = sel.value;
+    const opts = s.layersList.map((l, idx) => {
+        const shortRole = l.isPri !== false ? 'Pri' : 'Sec';
+        const parTag = l.isParallelLayer ? ' ||' : '';
+        return `<option value="layer_${idx}">L${idx + 1}: ${shortRole} (${l.turns}T${parTag})</option>`;
+    });
+    sel.innerHTML = opts.join('');
+    if (Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+    } else if (prevVal === 'sec') {
+        const firstSecIdx = s.layersList.findIndex(l => l.isPri === false);
+        sel.value = firstSecIdx >= 0 ? `layer_${firstSecIdx}` : 'layer_0';
+    } else {
+        sel.value = 'layer_0';
+    }
 }
 
 // ----------------------------------------------------------------
@@ -1267,133 +1620,272 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
     const isRoundCore = Boolean(core && core.centerShape === 'round' && core.family !== 'CustomAir');
     const usePolar = isRoundCore || shapeKey === 'circular' || shapeKey === 'octagonal' || shapeKey === 'hexagonal';
 
-    if (usePolar) {
+    const pushPt = (x, y) => {
+        if (pts.length === 0 || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - y) > 1e-5) {
+            pts.push([x, y]);
+        }
+    };
+    const pushLine = (x1, y1, x2, y2, segs = 8) => {
+        for (let s = 1; s <= segs; s++) {
+            const t = s / segs;
+            pushPt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+        }
+    };
+
+    // A) TEK TURLU SARGI (Örn. Sekonder 1T): X=0 eksenine göre %100 ayna simetrik çift çıkış kolu
+    if (Math.abs(safeTurns - 1.0) < 1e-3) {
+        if (usePolar) {
+            const baseR = Math.max(innerW, innerH) / 2;
+            const R = baseR + r0;
+            const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
+            const halfGap = Math.min(R * 0.58, Math.max(W / 2 + Math.max(S, 0.55) / 2, W * 0.60));
+            const gapAng = Math.asin(Math.min(0.84, halfGap / Math.max(R, 0.5)));
+            const aStart = Math.PI / 2 - gapAng;
+            const aEnd = -1.5 * Math.PI + gapAng;
+
+            const polarPt = (theta) => {
+                let R_eff = R;
+                if (nSides > 0 && !isRoundCore) {
+                    const sector = (2 * Math.PI) / nSides;
+                    let mod = (theta + Math.PI / nSides) % sector;
+                    if (mod < 0) mod += sector;
+                    const angLocal = mod - sector / 2;
+                    const polyScale = Math.cos(sector / 2) / Math.max(0.4, Math.cos(angLocal));
+                    R_eff = R * (0.14 + 0.86 * polyScale);
+                }
+                return [R_eff * Math.cos(theta), R_eff * Math.sin(theta)];
+            };
+
+            const pStartArc = polarPt(aStart);
+            const pEndArc = polarPt(aEnd);
+            const yStub = Math.max(pStartArc[1], R) + Math.max(1.3, Math.min(3.0, W * 0.30 + 0.9));
+
+            pushPt(pStartArc[0], yStub);
+            pushLine(pStartArc[0], yStub, pStartArc[0], pStartArc[1], 4);
+            const arcSteps = 160;
+            for (let i = 1; i <= arcSteps; i++) {
+                const theta = aStart + (aEnd - aStart) * (i / arcSteps);
+                const p = polarPt(theta);
+                pushPt(p[0], p[1]);
+            }
+            pushLine(pEndArc[0], pEndArc[1], pEndArc[0], yStub, 4);
+        } else {
+            const hx = innerW / 2;
+            const hy = innerH / 2;
+            const isSquare = (shapeKey === 'square');
+            const arcSteps = 24;
+            const cornerPt = (cx_c, cy_c, r, ang) => {
+                const ca = Math.cos(ang), sa = Math.sin(ang);
+                if (!isSquare) return [cx_c + r * ca, cy_c + r * sa];
+                const pExp = 6;
+                const norm = Math.pow(Math.pow(Math.abs(ca), pExp) + Math.pow(Math.abs(sa), pExp), 1 / pExp);
+                return [cx_c + (r * ca) / norm, cy_c + (r * sa) / norm];
+            };
+
+            const xChannel = hx + r0;
+            const minHalfGap = W / 2 + Math.max(S, 0.55) / 2;
+            let xTerm = Math.min(xChannel, Math.max(minHalfGap, hx * 0.55 + W * 0.22));
+            const yLoop = hy + r0;
+            const yStub = yLoop + Math.max(1.3, Math.min(3.0, W * 0.28 + 0.9));
+
+            let a0_br = Math.PI / 2;
+            let yJoin = yLoop;
+            if (xTerm >= hx) {
+                const cosA = Math.min(1.0, Math.max(0.0, (xTerm - hx) / Math.max(r0, 1e-4)));
+                a0_br = Math.acos(cosA);
+                const pJoin = cornerPt(hx, hy, r0, a0_br);
+                xTerm = pJoin[0];
+                yJoin = pJoin[1];
+            }
+
+            pushPt(xTerm, yStub);
+            pushLine(xTerm, yStub, xTerm, yJoin, 4);
+            if (xTerm < hx) pushLine(xTerm, yLoop, hx, yLoop, 4);
+
+            for (let s = 1; s <= arcSteps; s++) {
+                const p = cornerPt(hx, hy, r0, a0_br * (1 - s / arcSteps));
+                pushPt(p[0], p[1]);
+            }
+            pushLine(hx + r0, hy, hx + r0, -hy, 10);
+            for (let s = 1; s <= arcSteps; s++) {
+                const p = cornerPt(hx, -hy, r0, -(Math.PI / 2) * (s / arcSteps));
+                pushPt(p[0], p[1]);
+            }
+            pushLine(hx, -hy - r0, -hx, -hy - r0, 8);
+            for (let s = 1; s <= arcSteps; s++) {
+                const p = cornerPt(-hx, -hy, r0, -Math.PI / 2 - (Math.PI / 2) * (s / arcSteps));
+                pushPt(p[0], p[1]);
+            }
+            pushLine(-hx - r0, -hy, -hx - r0, hy, 10);
+
+            const aEnd_bl = Math.PI - a0_br;
+            for (let s = 1; s <= arcSteps; s++) {
+                const p = cornerPt(-hx, hy, r0, Math.PI - (Math.PI - aEnd_bl) * (s / arcSteps));
+                pushPt(p[0], p[1]);
+            }
+            if (xTerm < hx) pushLine(-hx, yLoop, -xTerm, yLoop, 4);
+            pushLine(-xTerm, yJoin, -xTerm, yStub, 4);
+        }
+    }
+    // B) ÇOK TURLU POLAR SPİRAL (Yuvarlak orta bacak / Dairesel / Çokgen) - Tam normal-offset DRC korumalı
+    else if (usePolar) {
         const baseR = Math.max(innerW, innerH) / 2;
         const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
-
-        let rampHalf = Math.PI * 0.22;
+        let rampHalf = Math.PI * 0.24;
         if (isRoundCore) {
             const rCav = (core.E || (baseR * 2 + 4)) / 2;
-            const xOpen = ((core.W_open || core.E_min || core.E * 0.7) / 2);
-            const openHalfAngle = Math.asin(Math.min(0.92, Math.max(0.35, xOpen / rCav)));
-            rampHalf = Math.max(0.38, openHalfAngle * 0.82);
+            const xOpen = ((core.W_open || core.E_min || core.E * 0.75) / 2);
+            const openHalfAngle = Math.asin(Math.min(0.92, Math.max(0.42, xOpen / rCav)));
+            rampHalf = Math.max(0.45, openHalfAngle * 0.85);
         }
 
         const stepsPerTurn = 180;
-        const totalSteps = Math.max(24, Math.round(safeTurns * stepsPerTurn));
         const rampFrac = (2 * rampHalf) / (2 * Math.PI);
         const nonRamp = 1 - rampFrac;
-        const thetaStart = Math.PI / 2 - rampHalf * 0.85;
+        const thetaStart = Math.PI / 2 - rampHalf;
 
-        for (let i = 0; i <= totalSteps; i++) {
-            const u = (i / totalSteps) * safeTurns;
-            const k = Math.floor(u);
-            const frac = u - k;
-
-            let rOff;
+        const baseTurnPts = [];
+        for (let m = 0; m <= stepsPerTurn; m++) {
+            const frac = m / stepsPerTurn;
+            let rBase;
             if (frac <= nonRamp) {
-                rOff = r0 + k * pitch;
+                rBase = baseR + r0;
             } else {
                 const t = (frac - nonRamp) / rampFrac;
                 const sVal = 0.5 * (1 - Math.cos(Math.PI * t));
-                rOff = r0 + (k + sVal) * pitch;
+                rBase = baseR + r0 + sVal * pitch;
             }
-
-            const theta = thetaStart - u * 2 * Math.PI;
-            const R = baseR + rOff;
-            let R_eff = R;
-
+            const theta = thetaStart - frac * 2 * Math.PI;
+            let R_eff = rBase;
             if (nSides > 0 && !isRoundCore) {
                 const sector = (2 * Math.PI) / nSides;
                 let mod = (theta + Math.PI / nSides) % sector;
                 if (mod < 0) mod += sector;
                 const angLocal = mod - sector / 2;
                 const polyScale = Math.cos(sector / 2) / Math.max(0.4, Math.cos(angLocal));
-                R_eff = R * (0.14 + 0.86 * polyScale);
+                R_eff = rBase * (0.14 + 0.86 * polyScale);
             }
-
-            pts.push([R_eff * Math.cos(theta), R_eff * Math.sin(theta)]);
+            baseTurnPts.push([R_eff * Math.cos(theta), R_eff * Math.sin(theta)]);
         }
 
-        const trimCount = Math.max(3, Math.round(stepsPerTurn * 0.045));
-        if (pts.length > trimCount + 10) {
-            pts.length -= trimCount;
+        const baseNormals = [];
+        for (let m = 0; m <= stepsPerTurn; m++) {
+            const pPrev = baseTurnPts[Math.max(0, m - 1)];
+            const pNext = baseTurnPts[Math.min(stepsPerTurn, m + 1)];
+            const dx = pNext[0] - pPrev[0];
+            const dy = pNext[1] - pPrev[1];
+            const L = Math.hypot(dx, dy) || 1;
+            baseNormals.push([-dy / L, dx / L]);
         }
-    } else {
+
+        const endLimitU = safeTurns >= 1.5 ? (safeTurns - rampFrac * 0.65) : safeTurns;
+        const endStepsTotal = Math.max(20, Math.round(endLimitU * stepsPerTurn));
+        for (let i = 0; i <= endStepsTotal; i++) {
+            const u = i / stepsPerTurn;
+            const k = Math.floor(u);
+            const m = Math.min(stepsPerTurn, i - k * stepsPerTurn);
+            const [bx, by] = baseTurnPts[m];
+            const [nx, ny] = baseNormals[m];
+            pushPt(bx + k * pitch * nx, by + k * pitch * ny);
+        }
+    }
+    // C) ÇOK TURLU KARE / DİKDÖRTGEN (45° Miter PCB İz Yönlendirme)
+    else if (shapeKey === 'square') {
         const hx = innerW / 2;
         const hy = innerH / 2;
-        const isSquare = (shapeKey === 'square');
         const fullTurns = Math.floor(safeTurns);
         const rem = safeTurns - fullTurns;
         const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
-        const arcSteps = 24;
+        const chamBase = Math.max(0.15, Math.min(W * 0.45, Math.min(hx, hy) * 0.35));
+        const t225 = Math.SQRT2 - 1;
+        const xStart = Math.min(hx * 0.50, Math.max(0.15, hx - 0.30));
 
-        const cornerPt = (cx_c, cy_c, r, ang) => {
-            const ca = Math.cos(ang), sa = Math.sin(ang);
-            if (!isSquare) {
-                return [cx_c + r * ca, cy_c + r * sa];
-            }
-            const pExp = 6;
-            const norm = Math.pow(Math.pow(Math.abs(ca), pExp) + Math.pow(Math.abs(sa), pExp), 1 / pExp);
-            return [cx_c + (r * ca) / norm, cy_c + (r * sa) / norm];
-        };
+        for (let k = 0; k < totalLoops; k++) {
+            const isLast = (k === totalLoops - 1);
+            const rk = r0 + k * pitch;
+            const fracLim = (isLast && rem > 1e-3) ? rem : 1.0;
+            const X = hx + rk;
+            const Y = hy + rk;
+            const c = Math.min(chamBase + k * pitch * t225, Math.min(X, Y) * 0.62);
 
-        const pushLine = (x1, y1, x2, y2, segs = 8) => {
-            for (let s = 1; s <= segs; s++) {
-                const t = s / segs;
-                pts.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
+            if (k === 0) {
+                pushPt(xStart, Y);
+                pushLine(xStart, Y, X - c, Y, 5);
+            } else {
+                pushLine(pts[pts.length - 1][0], Y, X - c, Y, 6);
             }
-        };
+            if (fracLim < 0.2) break;
+
+            pushLine(X - c, Y, X, Y - c, 3);
+            pushLine(X, Y - c, X, -Y + c, 8);
+            if (fracLim < 0.45) break;
+
+            pushLine(X, -Y + c, X - c, -Y, 3);
+            pushLine(X - c, -Y, -X + c, -Y, 6);
+            if (fracLim < 0.7) break;
+
+            pushLine(-X + c, -Y, -X, -Y + c, 3);
+            if (!isLast) {
+                pushLine(-X, -Y + c, -X, Y - c, 8);
+                pushLine(-X, Y - c, -X + c + pitch, Y + pitch, 5);
+            } else {
+                pushLine(-X, -Y + c, -X, Y + Math.max(1.0, W * 0.35), 9);
+            }
+        }
+    }
+    // D) ÇOK TURLU STADYUM (ELP / Dikdörtgen Orta Bacak) - Ayrık İç/Dış Via + Tam Normal-Offset
+    else {
+        const hx = innerW / 2;
+        const hy = innerH / 2;
+        const fullTurns = Math.floor(safeTurns);
+        const rem = safeTurns - fullTurns;
+        const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
+        const arcSteps = 28;
+        const xStart = Math.min(hx * 0.45, Math.max(0.0, hx - 0.35));
 
         for (let k = 0; k < totalLoops; k++) {
             const isLast = (k === totalLoops - 1);
             const rk = r0 + k * pitch;
             const fracLim = (isLast && rem > 1e-3) ? rem : 1.0;
 
-            const xStart = (k === 0) ? (-hx * 0.45) : (-hx);
-            if (k === 0) pts.push([xStart, hy + rk]);
-
-            pushLine(xStart, hy + rk, hx, hy + rk, 6);
+            if (k === 0) {
+                pushPt(xStart, hy + rk);
+                pushLine(xStart, hy + rk, hx, hy + rk, 5);
+            } else {
+                pushLine(-hx, hy + rk, hx, hy + rk, 8);
+            }
             if (fracLim < 0.2) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = (Math.PI / 2) * (1 - s / arcSteps);
-                pts.push(cornerPt(hx, hy, rk, a));
+                pushPt(hx + rk * Math.cos(a), hy + rk * Math.sin(a));
             }
-
             pushLine(hx + rk, hy, hx + rk, -hy, 10);
             if (fracLim < 0.45) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = -(Math.PI / 2) * (s / arcSteps);
-                pts.push(cornerPt(hx, -hy, rk, a));
+                pushPt(hx + rk * Math.cos(a), -hy + rk * Math.sin(a));
             }
-
-            pushLine(hx, -hy - rk, -hx, -hy - rk, 6);
+            pushLine(hx, -hy - rk, -hx, -hy - rk, 8);
             if (fracLim < 0.7) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = -Math.PI / 2 - (Math.PI / 2) * (s / arcSteps);
-                pts.push(cornerPt(-hx, -hy, rk, a));
+                pushPt(-hx + rk * Math.cos(a), -hy + rk * Math.sin(a));
             }
-
             pushLine(-hx - rk, -hy, -hx - rk, hy, 10);
 
-            const endStep = isLast ? Math.round(arcSteps * 0.84) : arcSteps;
+            const endStep = isLast ? Math.round(arcSteps * 0.56) : arcSteps;
             for (let s = 1; s <= endStep; s++) {
                 const alpha = (Math.PI / 2) * (s / arcSteps);
                 const ca = Math.cos(alpha), sa = Math.sin(alpha);
-                if (!isSquare) {
-                    const x0 = -r0 * ca;
-                    const y0 = (r0 + pitch) * sa;
-                    const nx = -(r0 + pitch) * ca;
-                    const ny = r0 * sa;
-                    const nlen = Math.hypot(nx, ny) || 1;
-                    pts.push([-hx + x0 + k * pitch * (nx / nlen), hy + y0 + k * pitch * (ny / nlen)]);
-                } else {
-                    const rStep = rk + pitch * (sa * sa);
-                    pts.push(cornerPt(-hx, hy, rStep, Math.PI - alpha));
-                }
+                const x0 = -r0 * ca;
+                const y0 = (r0 + pitch) * sa;
+                const nx = -(r0 + pitch) * ca;
+                const ny = r0 * sa;
+                const nlen = Math.hypot(nx, ny) || 1;
+                pushPt(-hx + x0 + k * pitch * (nx / nlen), hy + y0 + k * pitch * (ny / nlen));
             }
         }
     }
@@ -1482,12 +1974,18 @@ window.render2DFootprint = function () {
     const container = document.getElementById('footprintSvgContainer');
     if (!container || !lastPlanarState) return;
     const s = lastPlanarState;
-    const viewLayer = document.getElementById('viewLayerSelect')?.value || 'pri';
     const showDims = document.getElementById('showDimsCheck')?.checked ?? true;
-
-    const isSec = (viewLayer === 'sec' && s.mode === 'transformer');
-    const turns = isSec ? s.turnsPerSecLayer : s.turnsPerPriLayer;
-    const W = isSec ? s.W_sec_mm : s.W_pri_mm;
+    const viewLayer = document.getElementById('viewLayerSelect')?.value || 'layer_0';
+    let layerObj = s.layersList[0];
+    if (viewLayer.startsWith('layer_')) {
+        const lIdx = parseInt(viewLayer.split('_')[1]) || 0;
+        layerObj = s.layersList[lIdx] || s.layersList[0];
+    } else if (viewLayer === 'sec' && s.mode === 'transformer') {
+        layerObj = s.layersList.find(l => l.isPri === false) || s.layersList[0];
+    }
+    const isSec = (layerObj.isPri === false && s.mode === 'transformer');
+    const turns = layerObj.turns;
+    const W = layerObj.W;
     const S = s.S_mm;
     const traceColor = isSec ? '#2979ff' : '#c9332e';
 
@@ -1514,7 +2012,8 @@ window.render2DFootprint = function () {
     const totalSpanX = Math.max(8, maxX - minX);
     const totalSpanY = Math.max(8, maxY - minY);
     const strokeSilk = Math.max(0.13, Math.min(totalSpanX, totalSpanY) * 0.0055);
-    const fontSize = Math.max(1.15, Math.min(innerW * 0.30, totalSpanX * 0.048));
+    const fontSizeHoriz = Math.max(0.95, Math.min(innerW * 0.185, totalSpanX * 0.038));
+    const fontSizeVert = Math.max(1.05, Math.min(innerH * 0.16, innerW * 0.24, totalSpanX * 0.042));
 
     let cutoutsSvg = '';
     if (s.mode !== 'air_spiral') {
@@ -1527,21 +2026,21 @@ window.render2DFootprint = function () {
 
     let dimsSvg = '';
     if (showDims) {
-        const aw = Math.min(innerW, innerH) * 0.15;
+        const aw = Math.min(innerW, innerH) * 0.14;
         const isCircleCut = (s.mode !== 'air_spiral' && s.core.centerShape === 'round') || (s.mode === 'air_spiral' && s.spiralShape === 'circular');
         if (isCircleCut) {
-            const dStr = `⌀${planarDecimal(innerW, 1)}`;
+            const dStr = `⌀${planarDecimal(innerW, 1)} mm`;
             dimsSvg = `
             <g stroke="#dcdca0" stroke-width="${strokeSilk}" fill="none">
                 <line x1="${(-innerW / 2 + strokeSilk).toFixed(2)}" y1="0" x2="${(innerW / 2 - strokeSilk).toFixed(2)}" y2="0"/>
                 <polyline points="${(-innerW / 2 + aw).toFixed(2)},${(-aw * 0.6).toFixed(2)} ${(-innerW / 2 + strokeSilk).toFixed(2)},0 ${(-innerW / 2 + aw).toFixed(2)},${(aw * 0.6).toFixed(2)}"/>
                 <polyline points="${(innerW / 2 - aw).toFixed(2)},${(-aw * 0.6).toFixed(2)} ${(innerW / 2 - strokeSilk).toFixed(2)},0 ${(innerW / 2 - aw).toFixed(2)},${(aw * 0.6).toFixed(2)}"/>
             </g>
-            <text x="0" y="${(-fontSize * 0.42).toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSize.toFixed(2)}" text-anchor="middle">${dStr}</text>`;
+            <text x="0" y="${(-fontSizeHoriz * 0.45).toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSizeHoriz.toFixed(2)}" text-anchor="middle">${dStr}</text>`;
         } else {
-            const wStr = planarDecimal(innerW, 1);
-            const hStr = planarDecimal(innerH, 1);
-            const yHoriz = -innerH * 0.14;
+            const wStr = `${planarDecimal(innerW, 1)} mm`;
+            const hStr = `${planarDecimal(innerH, 1)} mm`;
+            const yHoriz = -innerH * 0.15;
             const yVertText = innerH * 0.22;
             dimsSvg = `
             <g stroke="#dcdca0" stroke-width="${strokeSilk}" fill="none">
@@ -1552,8 +2051,8 @@ window.render2DFootprint = function () {
                 <polyline points="${(-aw * 0.6).toFixed(2)},${(-innerH / 2 + aw).toFixed(2)} 0,${(-innerH / 2 + strokeSilk).toFixed(2)} ${(aw * 0.6).toFixed(2)},${(-innerH / 2 + aw).toFixed(2)}"/>
                 <polyline points="${(-aw * 0.6).toFixed(2)},${(innerH / 2 - aw).toFixed(2)} 0,${(innerH / 2 - strokeSilk).toFixed(2)} ${(aw * 0.6).toFixed(2)},${(innerH / 2 - aw).toFixed(2)}"/>
             </g>
-            <text x="0" y="${(yHoriz - fontSize * 0.35).toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSize.toFixed(2)}" text-anchor="middle">${wStr}</text>
-            <text x="${(-fontSize * 0.48).toFixed(2)}" y="${yVertText.toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSize.toFixed(2)}" text-anchor="middle" transform="rotate(-90, ${(-fontSize * 0.48).toFixed(2)}, ${yVertText.toFixed(2)})">${hStr}</text>`;
+            <text x="0" y="${(yHoriz - fontSizeHoriz * 0.40).toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSizeHoriz.toFixed(2)}" text-anchor="middle">${wStr}</text>
+            <text x="${(-fontSizeVert * 0.52).toFixed(2)}" y="${yVertText.toFixed(2)}" fill="#dcdca0" font-family="Consolas, monospace" font-size="${fontSizeVert.toFixed(2)}" text-anchor="middle" transform="rotate(-90, ${(-fontSizeVert * 0.52).toFixed(2)}, ${yVertText.toFixed(2)})">${hStr}</text>`;
         }
     }
 
@@ -1891,6 +2390,7 @@ function updateCharts() {
     const s = lastPlanarState;
     if (!s || typeof Chart === 'undefined') return;
 
+    const rhoUsed = s.rho_cu || RHO_CU_20;
     const labelsN = [], dataL = [], dataR = [];
     const maxN = Math.min(35, Math.max(8, s.maxTurnsFit));
     for (let n = 1; n <= maxN; n++) {
@@ -1899,7 +2399,7 @@ function updateCharts() {
             if (!sp.valid) break;
             labelsN.push(n);
             dataL.push(Number(sp.L_uH.toFixed(3)));
-            const rdc = (RHO_CU_20 * (sp.length_mm * 1e-3)) / ((s.W_pri_mm * 1e-3) * (s.t_cu_um * 1e-6));
+            const rdc = (rhoUsed * (sp.length_mm * 1e-3)) / ((s.W_pri_mm * 1e-3) * (s.t_cu_um * 1e-6));
             dataR.push(Number(rdc.toFixed(3)));
         } else {
             labelsN.push(n);
@@ -1932,12 +2432,18 @@ function updateCharts() {
     });
 
     const freqs = [25, 50, 100, 250, 500, 1000, 2000, 5000];
+    const mEffUsed = s.m_eff_pri || (s.interleaving === 'interleaved' ? 1 : 2);
     const racCurve = freqs.map(fk => {
         const f = fk * 1000;
-        const delta = Math.sqrt(RHO_CU_20 / (Math.PI * f * MU0));
-        const fr = calcPlanarDowellFr(s.t_cu_um * 1e-6, delta, s.W_pri_mm / (s.W_pri_mm + s.S_mm), s.interleaving === 'interleaved' ? 1 : 2);
-        const baseR = s.mode === 'air_spiral' ? s.R_dc_mOhm : s.R_dc_pri_mOhm;
-        return Number((baseR * fr).toFixed(2));
+        const delta = Math.sqrt(rhoUsed / (Math.PI * f * MU0));
+        if (s.mode === 'air_spiral') {
+            const l_m = (s.traceLenPri_mm || 10) * 1e-3;
+            const W_m = (s.W_pri_mm || 0.3) * 1e-3;
+            const rac = (rhoUsed * l_m) / (W_m * delta * (1 - Math.exp(-(s.t_cu_um * 1e-6) / delta)));
+            return Number((rac * 1000).toFixed(2));
+        }
+        const fr = calcPlanarDowellFr(s.t_cu_um * 1e-6, delta, s.W_pri_mm / (s.W_pri_mm + s.S_mm), mEffUsed);
+        return Number((s.R_dc_pri_mOhm * fr).toFixed(2));
     });
 
     if (chartFreq) chartFreq.destroy();
@@ -1945,7 +2451,7 @@ function updateCharts() {
         type: 'line',
         data: {
             labels: freqs.map(f => f >= 1000 ? `${f / 1000}M` : `${f}k`),
-            datasets: [{ label: 'R_AC (mΩ)', data: racCurve, borderColor: '#ffb74d', backgroundColor: 'rgba(255,183,77,0.15)', fill: true, tension: 0.3 }]
+            datasets: [{ label: `R_AC @ ${s.T_c || 85}°C (mΩ)`, data: racCurve, borderColor: '#ffb74d', backgroundColor: 'rgba(255,183,77,0.15)', fill: true, tension: 0.3 }]
         },
         options: {
             responsive: true,
@@ -1957,29 +2463,156 @@ function updateCharts() {
         }
     });
 
-    const baseLlk = Math.max(0.02, s.L_lk_uH * (s.interleaving === 'interleaved' ? 4 : (s.interleaving === 'sandwich' ? 1.8 : 1)));
-    const basePcu = Math.max(0.05, s.P_cu_W * (s.interleaving === 'interleaved' ? 2.4 : (s.interleaving === 'sandwich' ? 1.4 : 1)));
+    const cmp = s.interleavingCompare || {
+        non_interleaved: { llk_nH: (s.L_lk_uH || 0) * 4000, pcu_W: (s.P_cu_W || 0) * 2.2, cww_pF: (s.C_ww_pF || 0) * 0.33 },
+        sandwich: { llk_nH: (s.L_lk_uH || 0) * 1800, pcu_W: (s.P_cu_W || 0) * 1.4, cww_pF: (s.C_ww_pF || 0) * 0.67 },
+        interleaved: { llk_nH: (s.L_lk_uH || 0) * 1000, pcu_W: (s.P_cu_W || 0), cww_pF: (s.C_ww_pF || 0) }
+    };
 
-    if (chartInterleave) chartInterleave.destroy();
-    chartInterleave = new Chart(document.getElementById('interleavingChart'), {
-        type: 'bar',
-        data: {
-            labels: [planarT('planar_chart_sep', 'Separated (P-P-S-S)'), planarT('planar_chart_sand', 'Sandwich (P-S-S-P)'), planarT('planar_chart_int', 'Interleaved (P-S-P-S)')],
-            datasets: [
-                { label: planarT('planar_chart_llk', 'Leakage L (µH)'), data: [baseLlk.toFixed(3), (baseLlk * 0.45).toFixed(3), (baseLlk * 0.22).toFixed(3)], backgroundColor: '#4fc3f7' },
-                { label: planarT('planar_chart_pcu', 'Copper loss (W)'), data: [basePcu.toFixed(2), (basePcu * 0.62).toFixed(2), (basePcu * 0.41).toFixed(2)], backgroundColor: '#81c784' }
-            ]
+    const pcuData = [cmp.non_interleaved.pcu_W, cmp.sandwich.pcu_W, cmp.interleaved.pcu_W].map(v => Number(v.toFixed(3)));
+    const llkDataNh = [cmp.non_interleaved.llk_nH, cmp.sandwich.llk_nH, cmp.interleaved.llk_nH].map(v => Number(v.toFixed(1)));
+    const cwwDataPf = [cmp.non_interleaved.cww_pF, cmp.sandwich.cww_pF, cmp.interleaved.cww_pF].map(v => Number(v.toFixed(1)));
+
+    const datasetsInterleave = [
+        {
+            type: 'bar',
+            label: planarT('planar_chart_pcu', 'Copper loss (W)'),
+            data: pcuData,
+            backgroundColor: 'rgba(129, 199, 132, 0.85)',
+            yAxisID: 'y',
+            order: 2
         },
-        options: {
-            responsive: true,
-            plugins: { legend: { labels: { color: '#e0e0e0' } } },
-            scales: {
-                x: { ticks: { color: '#aaa' } },
-                y: { ticks: { color: '#e0e0e0' } }
+        {
+            type: 'bar',
+            label: planarT('planar_chart_llk_nh', 'Leakage L_lk (nH)'),
+            data: llkDataNh,
+            backgroundColor: 'rgba(79, 195, 247, 0.88)',
+            yAxisID: 'y1',
+            order: 3
+        }
+    ];
+
+    const scalesInterleave = {
+        x: { ticks: { color: '#aaa', font: { size: 10 } } },
+        y: {
+            type: 'linear',
+            position: 'left',
+            beginAtZero: true,
+            ticks: { color: '#81c784' },
+            title: {
+                display: true,
+                text: planarT('planar_axis_pcu', 'P_cu (W)'),
+                color: '#81c784',
+                font: { size: 10 }
+            }
+        },
+        y1: {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            ticks: { color: '#4fc3f7' },
+            grid: { drawOnChartArea: false },
+            title: {
+                display: true,
+                text: planarT('planar_axis_llk', 'L_lk (nH)'),
+                color: '#4fc3f7',
+                font: { size: 10 }
             }
         }
-    });
+    };
+
+    const showCww = s.mode === 'transformer' || cwwDataPf.some(v => v > 0);
+    if (showCww) {
+        datasetsInterleave.push({
+            type: 'line',
+            label: planarT('planar_chart_cww_pf', 'Interwinding C_ww (pF)'),
+            data: cwwDataPf,
+            borderColor: '#ce93d8',
+            backgroundColor: 'rgba(206, 147, 216, 0.2)',
+            pointBackgroundColor: '#ce93d8',
+            pointRadius: 4,
+            borderWidth: 2,
+            tension: 0.25,
+            yAxisID: 'y2',
+            order: 1
+        });
+        scalesInterleave.y2 = {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            ticks: { color: '#ce93d8' },
+            grid: { drawOnChartArea: false },
+            title: {
+                display: true,
+                text: planarT('planar_axis_cww', 'C_ww (pF)'),
+                color: '#ce93d8',
+                font: { size: 10 }
+            }
+        };
+    }
+
+
+    const interleaveCanvas =
+        document.getElementById('interleaveChart') ||
+        document.getElementById('interleavingChart') ||
+        document.getElementById('interleaveCompChart') ||
+        document.getElementById('planarInterleaveChart');
+
+    const activeKey = s.interleaving in cmp ? s.interleaving : 'interleaved';
+    const activeMetrics = cmp[activeKey];
+    const modeLabelMap = {
+        non_interleaved: planarT('planar_ilv_none', 'Non-Interleaved (P-S)'),
+        sandwich: planarT('planar_ilv_sandwich', 'Sandwich (P-S-P)'),
+        interleaved: planarT('planar_ilv_full', 'Interleaved (P-S-P-S)')
+    };
+    const tradeoffText = planarT(
+        'planar_tradeoff_note',
+        '{mode}: L_lk = {llk} nH | P_cu = {pcu} W | C_ww = {cww} pF'
+    )
+        .replace('{mode}', modeLabelMap[activeKey] || activeKey)
+        .replace('{llk}', activeMetrics.llk_nH.toFixed(1))
+        .replace('{pcu}', activeMetrics.pcu_W.toFixed(2))
+        .replace('{cww}', activeMetrics.cww_pF.toFixed(1));
+
+    const tradeoffNoteEl =
+        document.getElementById('interleaveTradeoffNote') ||
+        document.getElementById('planarTradeoffNote');
+    if (tradeoffNoteEl) {
+        tradeoffNoteEl.innerText = tradeoffText;
+    }
+
+    if (interleaveCanvas) {
+        if (chartInterleave) chartInterleave.destroy();
+        chartInterleave = new Chart(interleaveCanvas, {
+            type: 'bar',
+            data: {
+                labels: [
+                    modeLabelMap.non_interleaved,
+                    modeLabelMap.sandwich,
+                    modeLabelMap.interleaved
+                ],
+                datasets: datasetsInterleave
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#e0e0e0', boxWidth: 12, font: { size: 11 } }
+                    },
+                    subtitle: {
+                        display: !tradeoffNoteEl,
+                        text: tradeoffText,
+                        color: '#b0bec5',
+                        font: { size: 10 }
+                    }
+                },
+                scales: scalesInterleave
+            }
+        });
+    }
 }
+
 
 // ----------------------------------------------------------------
 // 10. STANDART MOD TABLOSU & FIREBASE ADVANCED AI ENTEGRASYONU
@@ -2011,7 +2644,7 @@ function installPlanarApiInterceptor() {
             if (isIsolatedPlanarTrafo) {
                 payload.topology = (s.topo === 'forward') ? 'forward' : 'bridge';
                 payload.D_switch = (s.topo === 'forward') ? D_used : 0.5;
-                payload.volt_sec = (s.topo === 'half_bridge')
+                payload.volt_sec = (s.topo === 'half_bridge' || s.topo === 'llc_hb')
                     ? ((vinNom / 2) * (D_used / f_sw_hz))
                     : ((s.topo === 'forward' ? vinMin : vinNom) * (D_used / f_sw_hz));
                 payload.turnsRatio = s.turnsRatio || 1;

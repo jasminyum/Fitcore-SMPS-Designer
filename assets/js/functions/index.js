@@ -188,7 +188,7 @@ function getCurrentDensity(fsw_khz) {
 function getCopperResistivity(T_C) {
     const rho20 = 1.68e-8;
     const alpha = 0.00393;
-    const T_safe = (Number.isFinite(T_C) && T_C > 0) ? T_C : 80;
+    const T_safe = (Number.isFinite(T_C) && T_C > 0) ? T_C : 85;
     return rho20 * (1 + alpha * (T_safe - 20));
 }
 
@@ -330,7 +330,7 @@ function optimizeWires(
     targetCMA,
     wiresData,
     f_sw_hz = 0,
-    T_op = 80,
+    T_op = 85,
     insulationData = []
 ) {
     const candidates = [];
@@ -2205,7 +2205,7 @@ function isPlanarCoreRecord(core, coreShapes) {
     return false;
 }
 
-function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op = 80, planarConfig = {}) {
+function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op = 85, planarConfig = {}) {
     const candidates = [];
     if (!Number.isFinite(Irms) || Irms <= 0) return candidates;
 
