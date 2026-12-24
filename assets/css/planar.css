@@ -1,0 +1,199 @@
+.planar-page #container {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.planar-page .row > [class*="col-"] {
+    min-width: 0;
+}
+
+.planar-page #inputs,
+.planar-page #inputs h2,
+.planar-page .breadcrumbs h2 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.planar-viewer-card {
+    background: #141821;
+    border: 1px solid #2d3446;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    max-width: 100%;
+}
+
+.planar-view-tabs {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.planar-view-tabs .btn {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.planar-canvas-stage {
+    width: 100%;
+    min-height: 460px;
+    background: #02101e;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.planar-canvas-stage > div {
+    width: 100%;
+    height: 460px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 10px;
+}
+
+#planar3DCanvas {
+    width: 100%;
+    height: 460px;
+    position: relative;
+    padding: 0 !important;
+}
+
+#planarFootprintSvg,
+#stackupSvgContainer svg {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+}
+
+.planar-kpi-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #2f3542;
+    border-radius: 8px;
+    padding: 10px 12px;
+    height: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.planar-kpi-label {
+    font-size: 11px;
+    color: #9aa4b2;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.planar-kpi-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: #00AEEF;
+    overflow-wrap: anywhere;
+}
+
+.planar-badge-warn,
+.planar-badge-err,
+.planar-badge-ok {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.planar-badge-warn {
+    background: rgba(255, 183, 77, 0.14);
+    border-left: 4px solid #ffb74d;
+    color: #ffe0b2;
+}
+
+.planar-badge-err {
+    background: rgba(239, 83, 80, 0.15);
+    border-left: 4px solid #ef5350;
+    color: #ffcdd2;
+}
+
+.planar-badge-ok {
+    background: rgba(129, 199, 132, 0.14);
+    border-left: 4px solid #81c784;
+    color: #c8e6c9;
+}
+
+.planar-toolbar {
+    background: #1b202c;
+    border-top: 1px solid #2d3446;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #cfd8dc;
+}
+
+.planar-toolbar .form-select {
+    width: auto;
+    flex: 1 1 180px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.planar-page .btn-group {
+    flex-wrap: wrap;
+}
+
+.planar-page .table-responsive {
+    max-width: 100%;
+}
+
+.planar-page .input-group {
+    flex-wrap: wrap;
+}
+
+.planar-page .input-group-text {
+    white-space: normal;
+    min-width: 0;
+}
+
+.planar-page .form-select,
+.planar-page .form-control {
+    min-width: 0;
+}
+
+.planar-page .btn-group.w-75 {
+    width: 100% !important;
+    max-width: 520px;
+    flex-wrap: wrap;
+}
+
+.planar-chart-card h6 {
+    overflow-wrap: anywhere;
+}
+
+.planar-page .btn.text-dark,
+.planar-page .btn.text-dark span,
+.planar-page .btn.text-dark i,
+.planar-page #openButton,
+.planar-page #openButton span,
+.planar-page #openButton i {
+    color: #1b1b1b !important;
+}
+
+.planar-page #openButton {
+    background-color: #ffc107 !important;
+    border-color: #e0a800 !important;
+}
+
+.planar-page #openButton:hover,
+.planar-page #openButton:focus {
+    background-color: #ffca2c !important;
+    border-color: #e0a800 !important;
+    color: #1b1b1b !important;
+}
+
+@media (max-width: 991.98px) {
+    .planar-canvas-stage,
+    .planar-canvas-stage > div,
+    #planar3DCanvas {
+        min-height: 360px;
+        height: 360px;
+    }
+}

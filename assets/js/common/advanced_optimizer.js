@@ -109,15 +109,10 @@ window.openAdvancedPreCheck = function (modalType = 'single') {
         coreSectionHTML = genCoreInputHTML('', sanitizeHTML(safeGetT('adv_custom_core_coil_checkbox') || 'Bobin için özel nüve seçtim'), false);
     }
 
-    const preCheckHtml = `
-    <div class="modal fade" id="preCheckModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content bg-dark text-light border-secondary">
-                <div class="modal-header">
-                    <h5 class="modal-title text-warning">${sanitizeHTML(safeGetT('adv_custom_component_title'))}</h5>
-                </div>
-                <div class="modal-body">
-                    ${coreSectionHTML}
+    const isPlanarPage = (window._pageType || "").toLowerCase() === "planar" ||
+        (document.title || "").toLowerCase().includes("planar");
+
+    const switchSectionHTML = isPlanarPage ? '' : `
                     <div class="form-check mb-3 mt-4" style="border-top:1px solid #444; padding-top:10px;">
                         <input class="form-check-input" type="checkbox" id="hasCustomSwitch" onchange="document.getElementById('customSwitchParams').style.display = this.checked ? 'block' : 'none'">
                         <label class="form-check-label">${sanitizeHTML(safeGetT('adv_custom_switch_checkbox'))}</label>
@@ -132,7 +127,18 @@ window.openAdvancedPreCheck = function (modalType = 'single') {
                         <input type="number" id="custTr" class="form-control form-control-sm mb-1 bg-dark text-light" placeholder="${sanitizeHTML(safeGetT('cust_tr') || 'tr (ns)')}">
                         <input type="number" id="custTf" class="form-control form-control-sm mb-1 bg-dark text-light" placeholder="${sanitizeHTML(safeGetT('cust_tf') || 'tf (ns)')}">
                         <input type="number" id="custCoss" class="form-control form-control-sm bg-dark text-light" placeholder="${sanitizeHTML(safeGetT('cust_coss') || 'Coss (pF)')}">
-                    </div>
+                    </div>`;
+
+    const preCheckHtml = `
+    <div class="modal fade" id="preCheckModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-light border-secondary">
+                <div class="modal-header">
+                    <h5 class="modal-title text-warning">${sanitizeHTML(safeGetT('adv_custom_component_title'))}</h5>
+                </div>
+                <div class="modal-body">
+                    ${coreSectionHTML}
+                    ${switchSectionHTML}
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-primary" onclick="window.proceedToAdvancedTable()">${sanitizeHTML(safeGetT('btn_continue'))}</button>
@@ -405,8 +411,8 @@ window.openAdvancedTable = function () {
         </div>
         
         <div id="advancedResults" class="adv-box mt-3">
-            <div id="viewer3D" style="width:100%; height:350px; background: linear-gradient(135deg, #547A95 0%, #a2b0c1 100%); border: 1px solid var(--border-color); border-radius: 10px; margin-top:10px; margin-bottom:20px; display:none; position: relative;">
-                <h4 style="position:absolute; top:10px; left:10px; color:#ffb74d; margin:0; z-index:10; border:none;">3D Nüve Önizlemesi</h4>
+        <div id="viewer3D" style="width:100%; height:350px; background: linear-gradient(135deg, #547A95 0%, #a2b0c1 100%); border: 1px solid var(--border-color); border-radius: 10px; margin-top:10px; margin-bottom:20px; display:none; position: relative;">
+                <h4 style="position:absolute; top:10px; left:10px; color:#ffb74d; margin:0; z-index:10; border:none;">${sanitizeHTML(safeGetT('adv_3d_preview_title') || '3D Core Preview')}</h4>
             </div>
             <p style="color:var(--text-muted);text-align:center;padding:40px 20px;">${sanitizeHTML(safeGetT('adv_init_msg') || 'Başlamak için butona tıklayın.')}</p>
         </div>
@@ -489,7 +495,7 @@ window.showIgseModal = function (coreDataString) {
                     <h4 style="color:#ffb74d; margin:0; font-size: 16px; font-weight: 600;">
                         ${sanitizeHTML(safeGetT('igse_modal_title') || 'iGSE Core Loss Calculation Details')}
                     </h4>
-                    <button onclick="document.getElementById('igseOverlayModal').remove()" style="background:transparent; border:none; color:#888; font-size:24px; cursor:pointer; line-height:1; padding:0 5px; margin:0; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#888'" title="Kapat">&times;</button>
+                    <button onclick="document.getElementById('igseOverlayModal').remove()" style="background:transparent; border:none; color:#888; font-size:24px; cursor:pointer; line-height:1; padding:0 5px; margin:0; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#888'" title="${sanitizeHTML(safeGetT('modal_btn_close') || 'Close')}">&times;</button>
                 </div>
 
                 <div style="padding: 20px; overflow-y: auto; flex: 1;">
@@ -534,7 +540,7 @@ window.render3DCore = async function (coreDataString) {
     try {
         await window.loadThreeJS();
     } catch (e) {
-        alert("3D Motoru yüklenemedi. Lütfen internet bağlantınızı kontrol edin.");
+        alert(safeGetT('adv_3d_load_error') || "Failed to load 3D engine. Please check your internet connection.");
         return;
     }
 
@@ -568,6 +574,30 @@ window.render3DCore = async function (coreDataString) {
         return translated === key ? defaultText : translated;
     };
 
+    const cName = (coreData.name || "").toUpperCase();
+    let family = (coreData.family || "E").toUpperCase();
+    if (cName.startsWith("T ") || cName.includes("TOROID") || coreData.customStructure === "toroid") family = "T";
+    else if (cName.includes("ELP") || cName.includes("PLT") || cName.includes("E-LP")) family = "ELP";
+    else if (cName.includes("EQ")) family = "EQ";
+    else if (cName.includes("ER") || cName.includes("EER")) family = "ER";
+    else if (cName.includes("ETD")) family = "ETD";
+    else if (cName.includes("EFD")) family = "EFD";
+    else if (cName.includes("PQ")) family = "PQ";
+    else if (cName.includes("RM")) family = "RM";
+    else if (cName.includes("PM")) family = "PM";
+    else if (cName.includes("EPX") || cName.includes("EPO") || /\bEP\s*\d/.test(cName)) family = "EP";
+    else if (/^P\s*\d/.test(cName) || cName.includes("POT")) family = "P";
+
+    const isPlanarPCBView = (window._pageType === "planar" || coreData.customStructure === "planar") && family !== "T";
+
+    // Ungapped (boşluksuz) trafolarda mikro hesap gürültüsünden kaynaklanan sahte air-gap gösterimini engelle
+    const nameHasUngapped = /\bungapped\b/i.test(coreData.name || "");
+    const isPureTrafo = (coreData.componentType === "trafo" || coreData.componentType === "linear_trafo");
+    let effectiveGapMm = parseFloat(coreData.gap_mm) || 0;
+    if ((isPureTrafo && nameHasUngapped && !coreData.gap_is_builtin) || effectiveGapMm < 0.025) {
+        effectiveGapMm = 0;
+    }
+
     let titlePrefix = "3D: ";
     if (coreData.componentType === 'flyback' || coreData.componentType === 'trafo' || coreData.componentType === 'linear_trafo') {
         titlePrefix = _tr('adv_3d_prefix_trafo', "3D Trafo: ");
@@ -575,23 +605,34 @@ window.render3DCore = async function (coreDataString) {
         titlePrefix = _tr('adv_3d_prefix_coil', "3D Bobin: ");
     }
 
-    const t_controls = sanitizeHTML(_tr('adv_3d_controls', 'Fare ile çevirebilir, tekerlek ile yakınlaştırabilirsiniz.'));
-    const t_core = sanitizeHTML(_tr('adv_3d_core_halves', '2 Parça Ferrit Nüve'));
-    const t_winding = sanitizeHTML(_tr('adv_3d_winding', 'Sargı (Bakır Tel)'));
-    const t_bobbin = sanitizeHTML(_tr('adv_3d_flange', 'Karkas (Plastik)'));
+    const t_controls = sanitizeHTML(_tr('adv_3d_controls', 'Rotate with mouse, zoom in/out with scroll wheel.'));
+    const t_core = sanitizeHTML(
+        family === "T"
+            ? _tr('adv_3d_toroid_core', 'Toroidal Core')
+            : _tr('adv_3d_core_halves', '2-piece Ferrite Core assembly')
+    );
+    const t_winding = sanitizeHTML(
+        isPlanarPCBView
+            ? _tr('adv_3d_planar_tracks', 'Planar Copper Tracks (Pri/Sec)')
+            : _tr('adv_3d_winding', 'Winding (Copper/Enameled wire)')
+    );
+    const t_bobbin = sanitizeHTML(
+        isPlanarPCBView
+            ? _tr('adv_3d_planar_pcb', 'Multilayer FR4 PCB')
+            : _tr('adv_3d_flange', 'Bobbin (Plastic Body)')
+    );
 
-    const gapVal = coreData.gap_mm ? coreData.gap_mm.toFixed(3) : "0.000";
+    const gapVal = effectiveGapMm.toFixed(3);
     const gapLabel = coreData.gap_is_builtin
         ? _tr('adv_3d_gap_builtin', 'Air Gap (Datasheet)')
         : _tr('adv_3d_gap_calculated', 'Gerekli Air Gap');
 
     let gapHTML = '';
-    if (coreData.gap_mm > 0) {
+    if (effectiveGapMm > 0) {
         let extraGapInfo = "";
-        if (coreData.gap_is_builtin && coreData.required_gap_mm > 0) {
+        if (coreData.gap_is_builtin && coreData.required_gap_mm > 0.025) {
             extraGapInfo = ` <span style="color:#aaa; font-size:11px; font-weight:normal;">(Required: ${coreData.required_gap_mm.toFixed(3)} mm)</span>`;
         }
-
         gapHTML = '<p style="margin:3px 0; color:#00AEEF;">🟦 <b>' + sanitizeHTML(gapLabel) + ': ' + sanitizeHTML(gapVal) + ' mm</b>' + extraGapInfo + '</p>';
     }
 
@@ -605,6 +646,10 @@ window.render3DCore = async function (coreDataString) {
     const advMeasClear = sanitizeHTML(_tr("adv_meas_clear", "Temizle"));
     const advMeasModeOff = sanitizeHTML(_tr("adv_meas_mode_off", "Ölçüm Modu Kapalı"));
     const advEstWeightLabel = sanitizeHTML(_tr("adv_est_weight", "Tahmini Ağırlık:"));
+
+    const bobbinLegendHtml = family === "T"
+        ? ''
+        : `<p style="margin:3px 0; color:${isPlanarPCBView ? '#4caf50' : '#888'};">${isPlanarPCBView ? '🟩' : '⚫'} <b>${t_bobbin}</b></p>`;
 
     viewerDiv.innerHTML =
         '<style>' +
@@ -622,8 +667,8 @@ window.render3DCore = async function (coreDataString) {
         '<div class="v3d-legend">' +
         '<p style="margin:0 0 6px 0; border-bottom:1px solid #444; padding-bottom:5px;">🖱️ <i>' + t_controls + '</i></p>' +
         '<p style="margin:3px 0; color:#aaa;">⬛ <b>' + t_core + '</b></p>' +
-        '<p style="margin:3px 0; color:#b87333;">🟤 <b>' + t_winding + '</b></p>' +
-        '<p style="margin:3px 0; color:#666;">⚫ <b>' + t_bobbin + '</b></p>' +
+        '<p style="margin:3px 0; color:#d48246;">🟤 <b>' + t_winding + '</b></p>' +
+        bobbinLegendHtml +
         gapHTML +
         '</div>' +
         '<div class="v3d-meas">' +
@@ -649,285 +694,527 @@ window.render3DCore = async function (coreDataString) {
         '</div>' +
         '<div id="measDistLabel" style="position:absolute; color:#000; background:#ffeb3b; padding:2px 6px; border-radius:4px; font-size:12px; font-weight:bold; pointer-events:none; display:none; transform:translate(-50%, -50%); z-index:30; box-shadow: 0 2px 4px rgba(0,0,0,0.5);"></div>';
 
+    const viewW = viewerDiv.clientWidth || 720;
+    const viewH = viewerDiv.clientHeight || 350;
+
     const scene = new THREE.Scene();
     currentScene = scene;
 
     const measurementGroup = new THREE.Group();
     scene.add(measurementGroup);
 
-    const camera = new THREE.PerspectiveCamera(45, viewerDiv.clientWidth / viewerDiv.clientHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(42, viewW / viewH, 0.1, 1500);
     window.currentCamera = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     currentRenderer = renderer;
-    renderer.setSize(viewerDiv.clientWidth, viewerDiv.clientHeight);
+    renderer.setSize(viewW, viewH);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     viewerDiv.appendChild(renderer.domElement);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(20, 50, 40);
-    scene.add(ambientLight, dirLight);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(25, 55, 45);
+    const fillLight = new THREE.DirectionalLight(0x90caf9, 0.3);
+    fillLight.position.set(-30, -25, -35);
+    scene.add(ambientLight, dirLight, fillLight);
 
-    let family = coreData.family || "E";
-    const cName = (coreData.name || "").toUpperCase();
-    if (cName.includes("EQ")) family = "EQ";
-    else if (cName.includes("ER")) family = "ER";
-    else if (cName.includes("ETD")) family = "ETD";
-    else if (cName.includes("PQ")) family = "PQ";
-    else if (cName.includes("RM")) family = "RM";
-    else if (cName.includes("PM")) family = "PM";
-
-    const isRoundCenter = ["ETD", "RM", "PQ", "PM", "ER", "EP", "EQ"].includes(family);
-    const isRoundOuter = ["RM", "PQ", "PM", "EQ", "ER", "EP"].includes(family);
-
-    let A = coreData.dim_A || 42;
-    let B = coreData.dim_B || 21;
-    let C = coreData.dim_C || 15;
-    let D = coreData.dim_D || 11;
-    let E = coreData.dim_E || 29;
-    let F = coreData.dim_F || 0;
-    if (A < 1 && A > 0) { A *= 1000; B *= 1000; C *= 1000; D *= 1000; E *= 1000; F *= 1000; }
-
-    if (D >= A * 0.8) D = A * 0.4;
-
-    if (E <= D) E = (A + D) / 2;
-    if (E >= A) E = A * 0.9;
-
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6, metalness: 0.5 });
-    const coreGroup = new THREE.Group();
-
-    let legHeight = F > 0 ? F : (B - D / 2);
-
-    if (legHeight >= B) {
-        legHeight = (F / 2 > 0) ? (F / 2) : (B * 0.8);
-    }
-    if (legHeight >= B) {
-        legHeight = B * 0.8;
+    // ------------------------------------------------------------
+    // YARDIMCI GEOMETRİ FONKSİYONLARI (STADYUM / RACETRACK SARGI)
+    // ------------------------------------------------------------
+    function createRoundedRectShape(hx, hz, r) {
+        const cr = Math.max(0.05, Math.min(r, hx * 0.95, hz * 0.95));
+        const ix = hx - cr, iz = hz - cr;
+        const shape = new THREE.Shape();
+        shape.absarc(ix, iz, cr, 0, Math.PI / 2, false);
+        shape.absarc(-ix, iz, cr, Math.PI / 2, Math.PI, false);
+        shape.absarc(-ix, -iz, cr, Math.PI, 1.5 * Math.PI, false);
+        shape.absarc(ix, -iz, cr, 1.5 * Math.PI, Math.PI * 2, false);
+        shape.closePath();
+        return shape;
     }
 
-    const backPlateThick = B - legHeight;
-    const outerLegThick = Math.max(0.5, (A - E) / 2);
-
-    const gap_mm = coreData.gap_mm || 0;
-    const visualGap = gap_mm > 0 ? Math.max(gap_mm, legHeight * 0.05) : 0;
-    const activeLegHeight = Math.max(0.1, legHeight - (visualGap / 2));
-    const isDistributedGap = /distributed/i.test(coreData.name || "");
-
-    function createCoreHalf(isTop) {
-        const halfGroup = new THREE.Group();
-        const dir = isTop ? 1 : -1;
-
-        let backGeom;
-        if (isRoundOuter) {
-            backGeom = new THREE.CylinderGeometry(A / 2, A / 2, backPlateThick, 32);
-        } else {
-            backGeom = new THREE.BoxGeometry(A, backPlateThick, C);
-        }
-        const backMesh = new THREE.Mesh(backGeom, coreMat);
-        backMesh.position.y = dir * (legHeight + backPlateThick / 2);
-        halfGroup.add(backMesh);
-
-        let centerLegGeom;
-        if (isRoundCenter) {
-            centerLegGeom = new THREE.CylinderGeometry(D / 2, D / 2, activeLegHeight, 32);
-        } else {
-            centerLegGeom = new THREE.BoxGeometry(D, activeLegHeight, C);
-        }
-        const centerMesh = new THREE.Mesh(centerLegGeom, coreMat);
-        centerMesh.position.y = dir * (legHeight - activeLegHeight / 2);
-        halfGroup.add(centerMesh);
-
-        const outerLegH = isDistributedGap ? activeLegHeight : legHeight;
-        const outerLegY = isDistributedGap ? (legHeight - activeLegHeight / 2) : (legHeight / 2);
-
-        if (isRoundOuter) {
-            const outerLegGeom = new THREE.BoxGeometry(outerLegThick, outerLegH, A * 0.8);
-            const leftLeg = new THREE.Mesh(outerLegGeom, coreMat);
-            leftLeg.position.set(-(A / 2 - outerLegThick / 2), dir * outerLegY, 0);
-            const rightLeg = new THREE.Mesh(outerLegGeom, coreMat);
-            rightLeg.position.set((A / 2 - outerLegThick / 2), dir * outerLegY, 0);
-            halfGroup.add(leftLeg, rightLeg);
-        } else {
-            const outerLegGeom = new THREE.BoxGeometry(outerLegThick, outerLegH, C);
-            const leftLeg = new THREE.Mesh(outerLegGeom, coreMat);
-            leftLeg.position.set(-(A / 2 - outerLegThick / 2), dir * outerLegY, 0);
-            const rightLeg = new THREE.Mesh(outerLegGeom, coreMat);
-            rightLeg.position.set((A / 2 - outerLegThick / 2), dir * outerLegY, 0);
-            halfGroup.add(leftLeg, rightLeg);
-        }
-        return halfGroup;
-    }
-
-    coreGroup.add(createCoreHalf(true));
-    coreGroup.add(createCoreHalf(false));
-
-    if (gap_mm > 0) {
-        const gapWidth = isDistributedGap ? (A * 1.05) : (D * 1.3);
-        const visualGapRender = Math.max(visualGap, D * 0.08);
-        const gapGeom = new THREE.BoxGeometry(gapWidth, visualGapRender, C * 1.05);
-        const gapMat = new THREE.MeshStandardMaterial({
-            color: 0x00AEEF, transparent: true, opacity: 0.5, emissive: 0x00AEEF, emissiveIntensity: 0.4
+    // Dikdörtgen orta bacak etrafında köşelere saplanmayan analitik stadyum halka (Racetrack Tube)
+    function createRacetrackTubeGeometry(hx, hz, rCorner, tubeR, segsPerArc = 10, radialSegs = 8) {
+        const ringCenters = [];
+        const corners = [
+            { x: hx, z: hz, a0: 0, a1: Math.PI / 2 },
+            { x: -hx, z: hz, a0: Math.PI / 2, a1: Math.PI },
+            { x: -hx, z: -hz, a0: Math.PI, a1: 1.5 * Math.PI },
+            { x: hx, z: -hz, a0: 1.5 * Math.PI, a1: 2 * Math.PI }
+        ];
+        corners.forEach(c => {
+            for (let s = 0; s <= segsPerArc; s++) {
+                const a = c.a0 + (s / segsPerArc) * (c.a1 - c.a0);
+                const nx = Math.cos(a), nz = Math.sin(a);
+                ringCenters.push({ cx: c.x + rCorner * nx, cz: c.z + rCorner * nz, nx, nz });
+            }
         });
-        const gapMesh = new THREE.Mesh(gapGeom, gapMat);
-        gapMesh.position.y = 0;
-        gapMesh.name = "visualGapMarker";
-        coreGroup.add(gapMesh);
-    }
+        ringCenters.push(ringCenters[0]);
 
-    const n1 = coreData.n1_calc || coreData.n1 || 20;
+        const positions = [];
+        const normals = [];
+        const indices = [];
+        const M = ringCenters.length;
 
-    const innerRadius = (D / 2) + 0.2;
-    const maxCoilRadius = (E / 2) - 0.2;
-    let availableRadialSpace = maxCoilRadius - innerRadius;
-    if (availableRadialSpace < 0.5) availableRadialSpace = 0.5;
-
-    const windowHeight = legHeight * 2 - visualGap;
-    const topBottomMargin = 0.5;
-    const coilHeight = Math.max(1, windowHeight - 2 * topBottomMargin);
-
-    const priMat = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.4, metalness: 0.7 });
-    const secMat = new THREE.MeshStandardMaterial({ color: 0x8b0000, roughness: 0.5, metalness: 0.5 });
-
-    let totalCopperVolumeMm3 = 0;
-
-    function createWinding(radiusIn, radiusOut, material, turns, fillFactor = 0.6) {
-        const group = new THREE.Group();
-        const availableThick = radiusOut - radiusIn;
-        const availableHeight = coilHeight;
-
-        let wireD = Math.sqrt((availableThick * availableHeight * fillFactor) / turns);
-
-        if (wireD > availableThick) wireD = availableThick;
-        if (wireD > (availableHeight * 0.9)) wireD = availableHeight * 0.9;
-        if (wireD > 2.0) wireD = 2.0;
-        if (wireD < 0.1) wireD = 0.1;
-
-        const actualWireArea = Math.PI * Math.pow(wireD / 2, 2);
-        const R_avg = radiusIn + availableThick / 2;
-        const copperVol = actualWireArea * turns * 2 * Math.PI * R_avg;
-        totalCopperVolumeMm3 += copperVol;
-
-        const layerPitch = wireD * 0.866;
-        const turnPitch = wireD * 1.02;
-
-        let layers = Math.floor(availableThick / layerPitch) || 1;
-        let turnsPerLayer = Math.floor(availableHeight / turnPitch) || 1;
-
-        let renderLayers = layers;
-        let renderTurnsPerLayer = turnsPerLayer;
-        let renderWireD = wireD;
-        let renderTurnPitch = turnPitch;
-
-        const MAX_TORUS = 250;
-        if (renderLayers * renderTurnsPerLayer > MAX_TORUS) {
-            const scale = Math.sqrt(MAX_TORUS / (renderLayers * renderTurnsPerLayer));
-            renderLayers = Math.max(1, Math.floor(renderLayers * scale));
-            renderTurnsPerLayer = Math.max(1, Math.floor(renderTurnsPerLayer * scale));
-            renderWireD = (availableHeight * 0.95) / renderTurnsPerLayer;
-            renderTurnPitch = renderWireD * 1.02;
-        }
-
-        const startRadius = radiusIn + renderWireD / 2;
-
-        for (let l = 0; l < renderLayers; l++) {
-            const currentRadius = startRadius + (l * (renderWireD * 0.866));
-            const isOddLayer = l % 2 !== 0;
-            const yOffsetHex = isOddLayer ? (renderWireD / 2) : 0;
-            const currentLayerTurns = isOddLayer ? Math.max(1, renderTurnsPerLayer - 1) : renderTurnsPerLayer;
-
-            const startY = -((currentLayerTurns * renderTurnPitch) / 2) + (renderTurnPitch / 2) + yOffsetHex;
-
-            for (let t = 0; t < currentLayerTurns; t++) {
-                const radialSegs = renderWireD < 0.3 ? 5 : 8;
-                const tubulSegs = renderWireD < 0.3 ? 16 : 32;
-
-                const torusGeom = new THREE.TorusGeometry(currentRadius, renderWireD / 2.1, radialSegs, tubulSegs);
-                const torus = new THREE.Mesh(torusGeom, material);
-                torus.rotation.x = Math.PI / 2;
-                torus.position.y = startY + (t * renderTurnPitch);
-                group.add(torus);
+        for (let i = 0; i < M; i++) {
+            const { cx, cz, nx, nz } = ringCenters[i];
+            for (let j = 0; j <= radialSegs; j++) {
+                const phi = (j / radialSegs) * Math.PI * 2;
+                const cosP = Math.cos(phi), sinP = Math.sin(phi);
+                positions.push(cx + tubeR * cosP * nx, tubeR * sinP, cz + tubeR * cosP * nz);
+                normals.push(cosP * nx, sinP, cosP * nz);
             }
         }
-        return group;
+        const stride = radialSegs + 1;
+        for (let i = 0; i < M - 1; i++) {
+            for (let j = 0; j < radialSegs; j++) {
+                const a = i * stride + j;
+                const b = (i + 1) * stride + j;
+                const c = (i + 1) * stride + (j + 1);
+                const d = i * stride + (j + 1);
+                indices.push(a, d, b, b, d, c);
+            }
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        geom.setIndex(indices);
+        return geom;
     }
 
-    if (coreData.componentType === 'trafo' || coreData.componentType === 'flyback' || coreData.componentType === 'linear_trafo') {
-        const priThick = availableRadialSpace * 0.45;
-        const insulationThick = availableRadialSpace * 0.1;
-        const secThick = availableRadialSpace * 0.45;
-
-        const priOutR = innerRadius + priThick;
-        const secInR = priOutR + insulationThick;
-        const secOutR = secInR + secThick;
-
-        const n2 = coreData.n2_calc || coreData.n2 || Math.max(4, Math.floor(n1 / 2));
-
-        const parentTitle = (document.title).toLowerCase();
-        const isLLC_3D = parentTitle.includes("llc") && !parentTitle.includes("full");
-        const actual_n2_turns = isLLC_3D ? (n2 * 2) : n2;
-
-        const primaryWinding = createWinding(innerRadius, priOutR, priMat, n1, 0.6);
-        const secondaryWinding = createWinding(secInR, secOutR, secMat, actual_n2_turns, 0.6);
-        coreGroup.add(primaryWinding, secondaryWinding);
-    } else {
-        const outerRadius = innerRadius + availableRadialSpace;
-        const singleWinding = createWinding(innerRadius, outerRadius, priMat, n1, 0.6);
-        coreGroup.add(singleWinding);
+    // ------------------------------------------------------------
+    // BOYUT NORMALİZASYONU (IEC 62317 / OpenMagnetics D vs F Çözümü)
+    // ------------------------------------------------------------
+    let rawA = parseFloat(coreData.dim_A) || 0;
+    let rawB = parseFloat(coreData.dim_B) || 0;
+    let rawC = parseFloat(coreData.dim_C) || 0;
+    let rawD = parseFloat(coreData.dim_D) || 0;
+    let rawE = parseFloat(coreData.dim_E) || 0;
+    let rawF = parseFloat(coreData.dim_F) || 0;
+    if (rawA > 0 && rawA < 1.0) {
+        rawA *= 1000; rawB *= 1000; rawC *= 1000; rawD *= 1000; rawE *= 1000; rawF *= 1000;
     }
 
-    const flangeOuter = innerRadius + availableRadialSpace + 0.5;
-    const flangeGeom = new THREE.RingGeometry(innerRadius - 0.2, flangeOuter, 32);
-    const flangeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8, side: THREE.DoubleSide });
+    const coreGroup = new THREE.Group();
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.55, metalness: 0.48 });
+    const priMat = new THREE.MeshStandardMaterial({ color: 0xc87533, roughness: 0.35, metalness: 0.78 });
+    const secMat = new THREE.MeshStandardMaterial({ color: 0x9e2a2b, roughness: 0.42, metalness: 0.65 });
 
-    const topFlange = new THREE.Mesh(flangeGeom, flangeMat);
-    topFlange.rotation.x = Math.PI / 2;
-    topFlange.position.y = (coilHeight / 2) + 0.1;
+    let totalCopperVolumeMm3 = 0;
+    let coreMaterialVolMm3 = 0;
+    let maxSceneDim = 40;
 
-    const botFlange = new THREE.Mesh(flangeGeom, flangeMat);
-    botFlange.rotation.x = Math.PI / 2;
-    botFlange.position.y = -(coilHeight / 2) - 0.1;
+    // ============================================================
+    // DURUM 1: TOROID NÜVE GÖRÜNTÜLEMESİ
+    // ============================================================
+    if (family === "T") {
+        const tMatch = cName.match(/T\s*([\d.]+)\s*\/\s*([\d.]+)\s*\/\s*([\d.]+)/);
+        const OD = rawA > 0 ? rawA : (tMatch ? parseFloat(tMatch[1]) : 30);
+        const ID = (rawB > 0 && rawB < OD * 0.9) ? rawB : (tMatch ? parseFloat(tMatch[2]) : OD * 0.55);
+        const HT = rawC > 0 ? rawC : (tMatch ? parseFloat(tMatch[3]) : OD * 0.35);
 
-    coreGroup.add(topFlange, botFlange);
+        const rOut = OD / 2;
+        const rIn = Math.max(1.0, Math.min(ID / 2, rOut * 0.85));
+
+        const tShape = new THREE.Shape();
+        tShape.absarc(0, 0, rOut, 0, Math.PI * 2, false);
+        const tHole = new THREE.Path();
+        tHole.absarc(0, 0, rIn, 0, Math.PI * 2, true);
+        tShape.holes.push(tHole);
+
+        const tGeom = new THREE.ExtrudeGeometry(tShape, { depth: HT, bevelEnabled: true, bevelThickness: Math.min(0.4, HT * 0.06), bevelSize: Math.min(0.3, (rOut - rIn) * 0.06), bevelSegments: 2, curveSegments: 48 });
+        tGeom.rotateX(Math.PI / 2);
+        tGeom.translate(0, HT / 2, 0);
+        const toroidMat = new THREE.MeshStandardMaterial({ color: 0x2b4c7e, roughness: 0.45, metalness: 0.3 });
+        coreGroup.add(new THREE.Mesh(tGeom, toroidMat));
+
+        coreMaterialVolMm3 = Math.PI * (rOut * rOut - rIn * rIn) * HT;
+
+        const nTurns = Math.min(90, Math.max(4, coreData.n1_calc || coreData.n1 || 18));
+        const maxWireD = Math.min(2.0, (2 * Math.PI * rIn * 0.78) / nTurns);
+        const wireR = Math.max(0.12, maxWireD / 2);
+        const turnLoopGeom = createRacetrackTubeGeometry((rOut - rIn) / 2 + 0.15, HT / 2 + 0.15, wireR * 1.15, wireR, 6, 7);
+        turnLoopGeom.rotateX(Math.PI / 2);
+
+        const rMid = (rOut + rIn) / 2;
+        for (let i = 0; i < nTurns; i++) {
+            const ang = (i / nTurns) * Math.PI * 2;
+            const turnMesh = new THREE.Mesh(turnLoopGeom, priMat);
+            turnMesh.position.set(rMid * Math.cos(ang), 0, rMid * Math.sin(ang));
+            turnMesh.rotation.y = -ang;
+            coreGroup.add(turnMesh);
+        }
+        const loopPerim = 2 * ((rOut - rIn) + HT) + 2 * Math.PI * wireR;
+        totalCopperVolumeMm3 = nTurns * (Math.PI * wireR * wireR) * loopPerim;
+        maxSceneDim = Math.max(OD, HT * 2);
+    }
+    // ============================================================
+    // DURUM 2: E, ELP, EFD, ETD, ER, EQ, PQ, RM, PM, EP, P NÜVELER
+    // ============================================================
+    else {
+        const isRoundCenter = ["ETD", "RM", "PQ", "PM", "ER", "EP", "EQ", "P"].includes(family);
+        const isRoundOuter = ["P", "PM"].includes(family);
+        const Ae_mm2 = parseFloat(coreData.Ae_mm2) || 0;
+
+        let A = rawA > 0 ? rawA : 38;
+        let C = rawC > 0 ? rawC : (Ae_mm2 > 0 ? Math.max(4.5, Math.sqrt(Ae_mm2) * 1.15) : A * 0.42);
+        if (["P", "PM"].includes(family) && rawC <= 0) C = A;
+
+        // PQ, EQ, PM, P, RM serisinde isimdeki 2. sayı montajlı çift yüksekliğidir; rawB çift yüksekliğiyse yarıya böl
+        let halfB = rawB > 0 ? rawB : (A * 0.35);
+        let bWasFullHeight = false;
+        const pairMatch = cName.match(/\b(?:PQ|EQ|PM|P|RM)\s*\d+(?:\.\d+)?\s*\/\s*(\d+(?:\.\d+)?)/);
+        if (pairMatch) {
+            const nomPairH = parseFloat(pairMatch[1]);
+            if (nomPairH > 0 && rawB > nomPairH * 0.75) {
+                halfB = rawB / 2;
+                bWasFullHeight = true;
+            }
+        }
+
+        // Ae üzerinden beklenen fiziksel orta bacak genişliği / çapı
+        const expCenterW = isRoundCenter
+            ? (Ae_mm2 > 0 ? 2 * Math.sqrt(Ae_mm2 / Math.PI) : A * 0.34)
+            : ((Ae_mm2 > 0 && C > 0) ? (Ae_mm2 / C) : (rawE > 0 && rawE < A ? A - rawE : A * 0.28));
+
+        // Pencere dış açıklığı E
+        let winSpanE = rawE;
+        let cand1 = rawF, cand2 = rawD;
+        if (rawD > rawE && rawD >= A * 0.52 && rawD <= A * 0.93) {
+            // RM/Pot tipi harflendirme (D = pencere dış çapı, E = orta bacak çapı)
+            winSpanE = rawD;
+            cand1 = rawE;
+            cand2 = rawF;
+        }
+        if (winSpanE <= 0 || winSpanE >= A * 0.95 || winSpanE <= A * 0.35) {
+            winSpanE = A - Math.min(A * 0.45, Math.max(A * 0.18, expCenterW));
+        }
+
+        // Orta bacak genişliği (centerW) ile tek yarı iç bacak yüksekliğini (legHeight) ayır
+        let centerW = expCenterW;
+        let legHeight = 0;
+
+        if (coreData.isCustom) {
+            centerW = rawD > 0 ? rawD : expCenterW;
+            legHeight = rawF > 0 ? (bWasFullHeight ? rawF / 2 : rawF) : 0;
+        } else if (cand1 > 0 && cand2 > 0) {
+            const dHalf = (bWasFullHeight && cand2 > halfB * 0.92) ? cand2 / 2 : cand2;
+            const fHalf = (bWasFullHeight && cand1 > halfB * 0.92) ? cand1 / 2 : cand1;
+
+            // IEC 62317: F = orta bacak (cand1), D = bacak yüksekliği (cand2)
+            const errStandard = Math.abs(cand1 - expCenterW) + (dHalf >= halfB * 0.92 ? 50 : 0);
+            const errSwapped = Math.abs(cand2 - expCenterW) + (fHalf >= halfB * 0.92 ? 50 : 0);
+
+            if (errStandard <= errSwapped) {
+                centerW = cand1;
+                legHeight = dHalf;
+            } else {
+                centerW = cand2;
+                legHeight = fHalf;
+            }
+        } else if (cand2 > 0) {
+            centerW = expCenterW;
+            legHeight = (cand2 < halfB * 0.9) ? cand2 : (cand2 / 2 < halfB * 0.88 ? cand2 / 2 : 0);
+        }
+
+        centerW = Math.max(A * 0.14, Math.min(centerW, winSpanE - 1.4, A * 0.56));
+        winSpanE = Math.max(centerW + 1.4, Math.min(winSpanE, A * 0.92));
+
+        const outerLegThick = Math.max(0.8, (A - winSpanE) / 2);
+        const centerDepth = isRoundCenter ? centerW : C;
+
+        // Eğer legHeight tam pencere yüksekliği (2 yarı toplamı) olarak geldiyse yarıya indir
+        if (legHeight >= halfB * 0.90 && (legHeight / 2) >= halfB * 0.35) {
+            legHeight = legHeight / 2;
+        }
+        const defaultBackThick = Math.min(halfB * 0.46, Math.max(halfB * 0.20, outerLegThick * 0.95));
+        if (legHeight <= 0 || legHeight >= halfB * 0.88 || legHeight < halfB * 0.25) {
+            legHeight = halfB - defaultBackThick;
+        }
+        const backPlateThick = halfB - legHeight;
+
+        const visualGap = effectiveGapMm > 0 ? Math.min(legHeight * 0.45, Math.max(effectiveGapMm, legHeight * 0.06)) : 0;
+        const activeLegHeight = Math.max(0.15, legHeight - (visualGap / 2));
+        const isDistributedGap = /distributed/i.test(coreData.name || "");
+
+        // 1) Ferrit Nüve Yarılarını Oluştur (Üst ve Alt)
+        function createCoreHalf(isTop) {
+            const halfGroup = new THREE.Group();
+            const dir = isTop ? 1 : -1;
+
+            // Sırt plakası
+            const backGeom = isRoundOuter
+                ? new THREE.CylinderGeometry(A / 2, A / 2, backPlateThick, 36)
+                : new THREE.BoxGeometry(A, backPlateThick, C);
+            const backMesh = new THREE.Mesh(backGeom, coreMat);
+            backMesh.position.y = dir * (legHeight + backPlateThick / 2);
+            halfGroup.add(backMesh);
+
+            // Orta bacak (Silindir veya F x C Dikdörtgen Prizma)
+            const centerLegGeom = isRoundCenter
+                ? new THREE.CylinderGeometry(centerW / 2, centerW / 2, activeLegHeight, 36)
+                : new THREE.BoxGeometry(centerW, activeLegHeight, centerDepth);
+            const centerMesh = new THREE.Mesh(centerLegGeom, coreMat);
+            centerMesh.position.y = dir * (legHeight - activeLegHeight / 2);
+            halfGroup.add(centerMesh);
+
+            // Yan bacaklar
+            const outerLegH = isDistributedGap ? activeLegHeight : legHeight;
+            const outerLegY = isDistributedGap ? (legHeight - activeLegHeight / 2) : (legHeight / 2);
+            const sideDepth = ["EQ", "PQ", "RM"].includes(family) ? C * 0.86 : C;
+
+            const outerLegGeom = new THREE.BoxGeometry(outerLegThick, outerLegH, sideDepth);
+            const leftLeg = new THREE.Mesh(outerLegGeom, coreMat);
+            leftLeg.position.set(-(A / 2 - outerLegThick / 2), dir * outerLegY, 0);
+            const rightLeg = new THREE.Mesh(outerLegGeom, coreMat);
+            rightLeg.position.set((A / 2 - outerLegThick / 2), dir * outerLegY, 0);
+            halfGroup.add(leftLeg, rightLeg);
+
+            return halfGroup;
+        }
+
+        coreGroup.add(createCoreHalf(true), createCoreHalf(false));
+
+        // Nüve ağırlığı için hacim
+        const backArea = isRoundOuter ? (Math.PI * Math.pow(A / 2, 2)) : (A * C);
+        const centerArea = isRoundCenter ? (Math.PI * Math.pow(centerW / 2, 2)) : (centerW * centerDepth);
+        coreMaterialVolMm3 = 2 * (backArea * backPlateThick + centerArea * activeLegHeight + 2 * outerLegThick * C * (isDistributedGap ? activeLegHeight : legHeight));
+
+        // Mavi Hava Boşluğu İşaretleyicisi (Yalnızca gerçekten gapped ise)
+        if (effectiveGapMm > 0) {
+            const gapW = isDistributedGap ? (A * 1.03) : (centerW * 1.12);
+            const gapD = isDistributedGap ? (C * 1.03) : (isRoundCenter ? centerW * 1.12 : centerDepth * 1.04);
+            const gapGeom = isRoundCenter && !isDistributedGap
+                ? new THREE.CylinderGeometry(gapW / 2, gapW / 2, Math.max(visualGap, centerW * 0.06), 32)
+                : new THREE.BoxGeometry(gapW, Math.max(visualGap, centerW * 0.06), gapD);
+            const gapMat = new THREE.MeshStandardMaterial({
+                color: 0x00AEEF, transparent: true, opacity: 0.55, emissive: 0x00AEEF, emissiveIntensity: 0.45
+            });
+            const gapMesh = new THREE.Mesh(gapGeom, gapMat);
+            gapMesh.name = "visualGapMarker";
+            coreGroup.add(gapMesh);
+        }
+
+        const n1 = Math.max(1, coreData.n1_calc || coreData.n1 || 12);
+        const n2 = Math.max(1, coreData.n2_calc || coreData.n2 || Math.max(2, Math.round(n1 / 2)));
+        const windowWidthSingle = (winSpanE - centerW) / 2;
+        const windowHeightTotal = legHeight * 2;
+        const isTrafoLike = (coreData.componentType === 'trafo' || coreData.componentType === 'flyback' || coreData.componentType === 'linear_trafo');
+
+        // --------------------------------------------------------
+        // 2A) PLANAR SAYFASI İÇİN: ÇOK KATMANLI FR4 PCB + BAKIR İZLER
+        // --------------------------------------------------------
+        if (isPlanarPCBView) {
+            const pcbThick = Math.min(windowHeightTotal * 0.62, Math.max(1.0, windowHeightTotal * 0.36));
+            const pcbW = A + Math.max(3.0, A * 0.14);
+            const pcbD = C + Math.max(6.0, windowWidthSingle * 2.2);
+
+            const boardShape = new THREE.Shape();
+            boardShape.moveTo(-pcbW / 2, -pcbD / 2);
+            boardShape.lineTo(pcbW / 2, -pcbD / 2);
+            boardShape.lineTo(pcbW / 2, pcbD / 2);
+            boardShape.lineTo(-pcbW / 2, pcbD / 2);
+            boardShape.closePath();
+
+            // Orta bacak PCB kesimi
+            if (isRoundCenter) {
+                const cHole = new THREE.Path();
+                cHole.absarc(0, 0, centerW / 2 + 0.25, 0, Math.PI * 2, true);
+                boardShape.holes.push(cHole);
+            } else {
+                const cHole = new THREE.Path();
+                const hw = centerW / 2 + 0.25, hd = centerDepth / 2 + 0.25;
+                cHole.moveTo(-hw, -hd); cHole.lineTo(-hw, hd); cHole.lineTo(hw, hd); cHole.lineTo(hw, -hd); cHole.closePath();
+                boardShape.holes.push(cHole);
+            }
+
+            // Sol ve sağ yan bacak PCB kesimleri
+            const addLegSlot = (xMin, xMax, zHalf) => {
+                const slot = new THREE.Path();
+                slot.moveTo(xMin, -zHalf); slot.lineTo(xMin, zHalf); slot.lineTo(xMax, zHalf); slot.lineTo(xMax, -zHalf); slot.closePath();
+                boardShape.holes.push(slot);
+            };
+            addLegSlot(-A / 2 - 0.25, -winSpanE / 2 + 0.2, C / 2 + 0.25);
+            addLegSlot(winSpanE / 2 - 0.2, A / 2 + 0.25, C / 2 + 0.25);
+
+            const pcbGeom = new THREE.ExtrudeGeometry(boardShape, { depth: pcbThick, bevelEnabled: false });
+            pcbGeom.rotateX(Math.PI / 2);
+            pcbGeom.translate(0, pcbThick / 2, 0);
+            const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0e6333, roughness: 0.45, metalness: 0.15 });
+            coreGroup.add(new THREE.Mesh(pcbGeom, pcbMat));
+
+            // Yüzeydeki düzlemsel bakır spiral izler
+            const usableTrackSpan = Math.max(0.6, windowWidthSingle - 0.7);
+            const priTurnsVis = Math.min(8, Math.max(2, Math.ceil(n1 / 2)));
+            const trackPitch = usableTrackSpan / priTurnsVis;
+            const trackW = Math.max(0.18, trackPitch * 0.68);
+            const hx = isRoundCenter ? 0 : (centerW / 2 + 0.35);
+            const hz = isRoundCenter ? 0 : (centerDepth / 2 + 0.35);
+            const baseR = isRoundCenter ? (centerW / 2 + 0.35) : 0.15;
+
+            for (let t = 0; t < priTurnsVis; t++) {
+                const rOff = baseR + trackW / 2 + t * trackPitch;
+                const trGeom = createRacetrackTubeGeometry(hx, hz, rOff, trackW / 2, 10, 6);
+                trGeom.scale(1, 0.18, 1);
+                const topTrack = new THREE.Mesh(trGeom, priMat);
+                topTrack.position.y = pcbThick / 2 + 0.04;
+                const botTrack = new THREE.Mesh(trGeom, isTrafoLike ? secMat : priMat);
+                botTrack.position.y = -pcbThick / 2 - 0.04;
+                coreGroup.add(topTrack, botTrack);
+            }
+            totalCopperVolumeMm3 = (A * C * 0.45) * 0.28; // ~4x 2oz Cu eşdeğeri
+        }
+        // --------------------------------------------------------
+        // 2B) STANDART SAYFALAR İÇİN: KARKAS (BOBBIN) + TEL SARGI
+        // --------------------------------------------------------
+        else {
+            const bobbinClear = 0.15;
+            const bobbinWall = Math.max(0.25, Math.min(0.55, windowWidthSingle * 0.09));
+            const flangeThick = Math.max(0.3, Math.min(0.8, windowHeightTotal * 0.04));
+            const coilHeight = Math.max(0.8, windowHeightTotal - 2 * flangeThick - 0.4);
+            const availableRadialSpace = Math.max(0.45, windowWidthSingle - bobbinClear - bobbinWall - 0.2);
+
+            const bobbinMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.75, metalness: 0.15 });
+
+            // Karkas gövdesi (Barrel) ve alt/üst flanşlar
+            const holeHX = centerW / 2 + bobbinClear;
+            const holeHZ = centerDepth / 2 + bobbinClear;
+            const barrelHX = holeHX + bobbinWall;
+            const barrelHZ = holeHZ + bobbinWall;
+            const flangeHX = barrelHX + availableRadialSpace + 0.12;
+            const flangeHZ = barrelHZ + availableRadialSpace + 0.12;
+
+            if (isRoundCenter) {
+                const barrelGeom = new THREE.CylinderGeometry(barrelHX, barrelHX, coilHeight, 32);
+                coreGroup.add(new THREE.Mesh(barrelGeom, bobbinMat));
+
+                const fShape = new THREE.Shape();
+                fShape.absarc(0, 0, flangeHX, 0, Math.PI * 2, false);
+                const fHole = new THREE.Path();
+                fHole.absarc(0, 0, holeHX, 0, Math.PI * 2, true);
+                fShape.holes.push(fHole);
+
+                const fGeom = new THREE.ExtrudeGeometry(fShape, { depth: flangeThick, bevelEnabled: false, curveSegments: 36 });
+                fGeom.rotateX(Math.PI / 2);
+                fGeom.translate(0, flangeThick / 2, 0);
+
+                const topF = new THREE.Mesh(fGeom, bobbinMat);
+                topF.position.y = coilHeight / 2 + flangeThick / 2;
+                const botF = new THREE.Mesh(fGeom, bobbinMat);
+                botF.position.y = -(coilHeight / 2 + flangeThick / 2);
+                coreGroup.add(topF, botF);
+            } else {
+                // Dikdörtgen orta bacağı tam saran kutu karkas gövdesi ve yuvarlatılmış dikdörtgen flanşlar
+                const barrelShape = createRoundedRectShape(barrelHX, barrelHZ, bobbinWall);
+                const bHole = new THREE.Path();
+                bHole.moveTo(-holeHX, -holeHZ); bHole.lineTo(-holeHX, holeHZ); bHole.lineTo(holeHX, holeHZ); bHole.lineTo(holeHX, -holeHZ); bHole.closePath();
+                barrelShape.holes.push(bHole);
+
+                const barrelGeom = new THREE.ExtrudeGeometry(barrelShape, { depth: coilHeight, bevelEnabled: false, curveSegments: 12 });
+                barrelGeom.rotateX(Math.PI / 2);
+                barrelGeom.translate(0, coilHeight / 2, 0);
+                coreGroup.add(new THREE.Mesh(barrelGeom, bobbinMat));
+
+                const flangeShape = createRoundedRectShape(flangeHX, flangeHZ, availableRadialSpace + bobbinWall);
+                const fHole = new THREE.Path();
+                fHole.moveTo(-holeHX, -holeHZ); fHole.lineTo(-holeHX, holeHZ); fHole.lineTo(holeHX, holeHZ); fHole.lineTo(holeHX, -holeHZ); fHole.closePath();
+                flangeShape.holes.push(fHole);
+
+                const flangeGeom = new THREE.ExtrudeGeometry(flangeShape, { depth: flangeThick, bevelEnabled: false, curveSegments: 16 });
+                flangeGeom.rotateX(Math.PI / 2);
+                flangeGeom.translate(0, flangeThick / 2, 0);
+
+                const topFlange = new THREE.Mesh(flangeGeom, bobbinMat);
+                topFlange.position.y = coilHeight / 2 + flangeThick / 2;
+                const botFlange = new THREE.Mesh(flangeGeom, bobbinMat);
+                botFlange.position.y = -(coilHeight / 2 + flangeThick / 2);
+                coreGroup.add(topFlange, botFlange);
+            }
+
+            // Sıkı dizilimli, gerçek tur sayılı sargı oluşturucu (Dairesel veya Racetrack)
+            function createWinding(rOffsetIn, rOffsetOut, material, turns, fillFactor = 0.58) {
+                const group = new THREE.Group();
+                const thick = Math.max(0.2, rOffsetOut - rOffsetIn);
+                const drawTurns = Math.min(180, Math.max(1, Math.round(turns)));
+
+                const wireD_ideal = Math.min(2.2, Math.sqrt((thick * coilHeight * fillFactor) / drawTurns));
+                const turnsPerLayer = Math.max(1, Math.min(drawTurns, Math.floor((coilHeight * 0.94) / Math.max(0.12, wireD_ideal))));
+                const layers = Math.max(1, Math.ceil(drawTurns / turnsPerLayer));
+                const wireD = Math.max(0.10, Math.min(wireD_ideal, (coilHeight * 0.94) / turnsPerLayer, (thick * 0.94) / layers));
+
+                const turnPitch = wireD * 1.03;
+                const layerPitch = wireD * 0.90;
+                const tubeR = wireD / 2.06;
+
+                let remaining = drawTurns;
+                for (let l = 0; l < layers && remaining > 0; l++) {
+                    const layerTurns = Math.min(turnsPerLayer, remaining);
+                    const rOff = rOffsetIn + wireD / 2 + l * layerPitch;
+
+                    const turnGeom = isRoundCenter
+                        ? new THREE.TorusGeometry(barrelHX + rOff, tubeR, wireD < 0.3 ? 6 : 8, 36)
+                        : createRacetrackTubeGeometry(barrelHX, barrelHZ, rOff, tubeR, 9, wireD < 0.3 ? 6 : 8);
+
+                    if (isRoundCenter) turnGeom.rotateX(Math.PI / 2);
+
+                    const startY = -((layerTurns - 1) * turnPitch) / 2;
+                    for (let t = 0; t < layerTurns; t++) {
+                        const mesh = new THREE.Mesh(turnGeom, material);
+                        mesh.position.y = startY + t * turnPitch;
+                        group.add(mesh);
+                    }
+
+                    const turnLen = isRoundCenter
+                        ? 2 * Math.PI * (barrelHX + rOff)
+                        : (4 * barrelHX + 4 * barrelHZ + 2 * Math.PI * rOff);
+                    totalCopperVolumeMm3 += layerTurns * (Math.PI * Math.pow(wireD / 2, 2)) * turnLen;
+                    remaining -= layerTurns;
+                }
+                return group;
+            }
+
+            if (isTrafoLike) {
+                const priThick = availableRadialSpace * 0.46;
+                const insGap = availableRadialSpace * 0.08;
+                const parentTitle = (document.title || "").toLowerCase();
+                const isLLC_CT = parentTitle.includes("llc") && !parentTitle.includes("full");
+                const actualN2 = isLLC_CT ? (n2 * 2) : n2;
+
+                coreGroup.add(
+                    createWinding(0, priThick, priMat, n1, 0.58),
+                    createWinding(priThick + insGap, availableRadialSpace, secMat, actualN2, 0.58)
+                );
+            } else {
+                coreGroup.add(createWinding(0, availableRadialSpace, priMat, n1, 0.60));
+            }
+        }
+
+        maxSceneDim = Math.max(A, halfB * 2, C + windowWidthSingle * 2);
+    }
+
     scene.add(coreGroup);
 
     const copperWeightGrams = totalCopperVolumeMm3 * 0.00896;
-
-    let coreMaterialVolMm3 = 0;
-
-    if (isRoundOuter) {
-        coreMaterialVolMm3 += 2 * (Math.PI * (Math.pow(A / 2, 2) - Math.pow(E / 2, 2) + Math.pow(D / 2, 2)) * backPlateThick);
-    } else {
-        coreMaterialVolMm3 += 2 * (A * backPlateThick * C);
-    }
-
-    if (isRoundCenter) {
-        coreMaterialVolMm3 += 2 * (Math.PI * Math.pow(D / 2, 2) * activeLegHeight);
-    } else {
-        coreMaterialVolMm3 += 2 * (D * activeLegHeight * C);
-    }
-
-    const coreOuterLegH = isDistributedGap ? activeLegHeight : legHeight;
-    if (isRoundOuter) {
-        coreMaterialVolMm3 += 2 * (Math.PI * (Math.pow(A / 2, 2) - Math.pow(E / 2, 2)) * coreOuterLegH);
-    } else {
-        coreMaterialVolMm3 += 4 * (outerLegThick * coreOuterLegH * C);
-    }
-
     const coreWeightGrams = coreMaterialVolMm3 * 0.0048;
-    const totalEstWeightGrams = Math.round(copperWeightGrams + coreWeightGrams);
+    const totalEstWeightGrams = Math.max(1, Math.round(copperWeightGrams + coreWeightGrams));
     const weightDispEl = document.getElementById('estWeightDisp');
     if (weightDispEl) {
         weightDispEl.innerText = totalEstWeightGrams + "g";
-        weightDispEl.title = sanitizeHTML("Nüve: " + coreWeightGrams.toFixed(1) + "g | Bakır Tel: " + copperWeightGrams.toFixed(1) + "g");
+        const lblCoreW = _tr('adv_3d_weight_core', 'Core');
+        const lblCuW = _tr('adv_3d_weight_copper', 'Copper');
+        weightDispEl.title = sanitizeHTML(`${lblCoreW}: ${coreWeightGrams.toFixed(1)}g | ${lblCuW}: ${copperWeightGrams.toFixed(1)}g`);
     }
 
-    const maxDim = Math.max(A, B * 2, C);
-    camera.position.set(maxDim * 1.5, maxDim * 1.2, maxDim * 1.8);
+    camera.position.set(maxSceneDim * 1.45, maxSceneDim * 1.15, maxSceneDim * 1.75);
     camera.lookAt(0, 0, 0);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
 
+    // ------------------------------------------------------------
+    // ÖLÇÜM ARAÇLARI (NOKTADAN NOKTAYA & BOUNDING BOX)
+    // ------------------------------------------------------------
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
     let measureMode = 'off';
@@ -948,7 +1235,6 @@ window.render3DCore = async function (coreDataString) {
         btnOff.style.background = measureMode === 'off' ? '#3f51b5' : '#333';
         btnPoint.style.background = measureMode === 'point' ? '#3f51b5' : '#333';
         btnBox.style.background = measureMode === 'box' ? '#3f51b5' : '#333';
-
         btnOff.style.border = measureMode === 'off' ? 'none' : '1px solid #555';
         btnPoint.style.border = measureMode === 'point' ? 'none' : '1px solid #555';
         btnBox.style.border = measureMode === 'box' ? 'none' : '1px solid #555';
@@ -998,14 +1284,13 @@ window.render3DCore = async function (coreDataString) {
         const boxHelper = new THREE.Box3Helper(box, 0xffeb3b);
         measurementGroup.add(boxHelper);
 
-        const x = size.x; const y = size.y; const z = size.z;
-        const vol = x * y * z;
-
-        let unitStr = sanitizeHTML(measureUnit);
-        let volUnitStr = measureUnit === 'cm' ? 'cm³' : 'mm³';
-
-        let dx = sanitizeHTML(formatVal(x)); let dy = sanitizeHTML(formatVal(y)); let dz = sanitizeHTML(formatVal(z));
-        let dVol = sanitizeHTML(measureUnit === 'cm' ? (vol / 1000).toFixed(3) : (vol).toFixed(0));
+        const vol = size.x * size.y * size.z;
+        const unitStr = sanitizeHTML(measureUnit);
+        const volUnitStr = measureUnit === 'cm' ? 'cm³' : 'mm³';
+        const dx = sanitizeHTML(formatVal(size.x));
+        const dy = sanitizeHTML(formatVal(size.y));
+        const dz = sanitizeHTML(formatVal(size.z));
+        const dVol = sanitizeHTML(measureUnit === 'cm' ? (vol / 1000).toFixed(3) : vol.toFixed(0));
 
         divResult.innerHTML =
             '<div style="display:flex; justify-content:space-between; gap:2px; color:#e0e0e0; font-size:11px;">' +
@@ -1029,13 +1314,11 @@ window.render3DCore = async function (coreDataString) {
         coreGroup.updateMatrixWorld(true);
         drawBoundingBox();
     };
-
     btnClear.onclick = () => {
         clearMeasurements();
         if (measureMode === 'box') drawBoundingBox();
         else if (measureMode === 'point') divResult.innerHTML = sanitizeHTML(_tr('adv_meas_click_1', '1. Noktayı tıklayın...'));
     };
-
     selUnit.onchange = (e) => {
         measureUnit = e.target.value;
         if (measureMode === 'box') { clearMeasurements(); drawBoundingBox(); }
@@ -1046,13 +1329,9 @@ window.render3DCore = async function (coreDataString) {
         isDragging = false;
         mouseDownPos = { x: e.clientX, y: e.clientY };
     });
-
     renderer.domElement.addEventListener('pointermove', (e) => {
-        if (Math.abs(e.clientX - mouseDownPos.x) > 3 || Math.abs(e.clientY - mouseDownPos.y) > 3) {
-            isDragging = true;
-        }
+        if (Math.abs(e.clientX - mouseDownPos.x) > 3 || Math.abs(e.clientY - mouseDownPos.y) > 3) isDragging = true;
     });
-
     renderer.domElement.addEventListener('pointerup', (event) => {
         if (isDragging || measureMode !== 'point') return;
 
@@ -1064,14 +1343,11 @@ window.render3DCore = async function (coreDataString) {
         const intersects = raycaster.intersectObjects(coreGroup.children, true);
 
         if (intersects.length > 0) {
-            if (clickedPoints.length >= 2) {
-                clearMeasurements();
-            }
-
+            if (clickedPoints.length >= 2) clearMeasurements();
             const p = intersects[0].point;
             clickedPoints.push(p);
 
-            const geo = new THREE.SphereGeometry(Math.max(A, B, C) * 0.015, 16, 16);
+            const geo = new THREE.SphereGeometry(maxSceneDim * 0.015, 16, 16);
             const mat = new THREE.MeshBasicMaterial({ color: 0xff3d00, depthTest: false });
             const sphere = new THREE.Mesh(geo, mat);
             sphere.position.copy(p);
@@ -1081,14 +1357,11 @@ window.render3DCore = async function (coreDataString) {
                 const origin = clickedPoints[0];
                 const dest = clickedPoints[1];
                 const distance = origin.distanceTo(dest);
-
                 const direction = new THREE.Vector3().subVectors(dest, origin).normalize();
                 const arrowHelper = new THREE.ArrowHelper(direction, origin, distance, 0xffeb3b, distance * 0.1, distance * 0.05);
-
                 if (arrowHelper.line) arrowHelper.line.material.depthTest = false;
                 if (arrowHelper.cone) arrowHelper.cone.material.depthTest = false;
                 arrowHelper.renderOrder = 999;
-
                 measurementGroup.add(arrowHelper);
                 recalculateDistance();
                 if (distLabel) distLabel.style.display = 'block';
@@ -1101,24 +1374,17 @@ window.render3DCore = async function (coreDataString) {
     let angle = 0;
     function animate() {
         currentAnimationId = requestAnimationFrame(animate);
-
         if (measureMode === 'off') {
-            angle += 0.002;
-            coreGroup.rotation.y = Math.PI / 6 + Math.sin(angle) * 0.15;
+            angle += 0.0025;
+            coreGroup.rotation.y = Math.PI / 6 + Math.sin(angle) * 0.18;
         }
-
         if (clickedPoints.length === 2 && distLabel && distLabel.style.display !== 'none') {
             const midPoint = new THREE.Vector3().addVectors(clickedPoints[0], clickedPoints[1]).multiplyScalar(0.5);
             midPoint.project(camera);
-
-            const x = (midPoint.x * .5 + .5) * viewerDiv.clientWidth;
-            const y = (midPoint.y * -.5 + .5) * viewerDiv.clientHeight;
-
-            distLabel.style.left = x + 'px';
-            distLabel.style.top = y + 'px';
+            distLabel.style.left = ((midPoint.x * 0.5 + 0.5) * viewerDiv.clientWidth) + 'px';
+            distLabel.style.top = ((midPoint.y * -0.5 + 0.5) * viewerDiv.clientHeight) + 'px';
             distLabel.style.display = 'block';
         }
-
         controls.update();
         renderer.domElement.style.cursor = measureMode === 'point' ? 'crosshair' : 'default';
         renderer.render(scene, camera);
@@ -1136,14 +1402,17 @@ window.render3DCore = async function (coreDataString) {
 function getLeakageFamily(states) {
     const LM = window.LeakageModel;
     const title = (document.title || '').toLowerCase();
+    const pType = (window._pageType || '').toLowerCase();
+    if (pType === 'planar' || title.includes('planar')) return 'planar';
     if (title.includes('llc') || title.includes('resonance') || title.includes('rezonans')) return 'llc-half';
     if (title.includes('single active') || title.includes('(sab)')) return 'sab';
     if (title.includes('dab') || title.includes('dual active')) return 'dab';
     if (title.includes('weinberg')) return 'weinberg';
     if (states && states.isFlyback) return 'flyback';
+    if (!LM || typeof LM.familyFromPath !== 'function') return 'single';
     const fam = LM.familyFromPath(location.pathname);
     // This code only runs on transformer pages, so an unrecognised path is treated as a forward-type transformer.
-    return LM.classOf(fam) === 'none' ? 'single' : fam;
+    return (typeof LM.classOf === 'function' && LM.classOf(fam) === 'none') ? 'single' : fam;
 }
 
 function estimateLeakageInductance(L_pri_uH, fam) {
@@ -1470,7 +1739,8 @@ window.executeAdvancedOptimization = async function () {
             const isBridge = pageTitle.includes('bridge') || pageTitle.includes('llc') || pageTitle.includes('dab');
             const isPushPull = pageTitle.includes('push-pull') || pageTitle.includes('push pull');
             const isPfc = pageTitle.includes('pfc');
-            const isTopologySingle = isBuck || isBoost || isBuckBoost || isFlyback || isForward || isBridge || isPushPull || isPfc || isWeinberg;
+            const isPlanar = pType === 'planar' || pageTitle.includes('planar');
+            const isTopologySingle = !isPlanar && (isBuck || isBoost || isBuckBoost || isFlyback || isForward || isBridge || isPushPull || isPfc || isWeinberg);
 
             if (isBuck && !isBuckBoost) {
                 topology = "buck";
@@ -1878,10 +2148,11 @@ window.filterResultsByManufacturer = function () {
     const Delta_T = P_loss * R_th;
 
     const isInductorPage = pageTitle.includes('inductor') || pageTitle.includes('indüktör');
+    const isPlanarPage = (window._pageType || "").toLowerCase() === 'planar' || pageTitle.includes('planar');
 
     const states = {
         isDualCoil: currents.isDualCoil,
-        calculateSwitches: !isInductorPage,
+        calculateSwitches: !isInductorPage && !isPlanarPage,
         P_out: P_out,
         P_loss: P_loss,
         R_th: R_th,
@@ -2234,7 +2505,9 @@ function renderAdvancedResults(res, skinDepthD, states) {
             if (lkIout > 0) I_peak = lkIout + 0.5 * I_peak;
         }
         // Choke-side current on forward/bridge pages is referred to the primary with the turns ratio.
-        I_peak = window.LeakageModel.primaryPeak(lkFam, I_peak, parseFloat(document.getElementById('nOutput')?.innerText) || 1);
+        if (window.LeakageModel && typeof window.LeakageModel.primaryPeak === 'function') {
+            I_peak = window.LeakageModel.primaryPeak(lkFam, I_peak, parseFloat(document.getElementById('nOutput')?.innerText) || 1);
+        }
 
         if (states.isFlyback) {
             L_primary_uH = parseFloat(document.getElementById('lOutput')?.innerText) || 0;
@@ -2247,7 +2520,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
         }
 
         const LM = window.LeakageModel;
-        const lkCls = LM.classOf(lkFam);
+        const lkCls = (LM && typeof LM.classOf === 'function') ? LM.classOf(lkFam) : 'none';
         const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
 
         if (L_primary_uH > 0) {
@@ -2259,10 +2532,12 @@ function renderAdvancedResults(res, skinDepthD, states) {
             const snubVfRaw = parseFloat(document.getElementById('p_vd')?.value);
             const snubVf = isNaN(snubVfRaw) ? 0.7 : snubVfRaw;
             const wbCalc = window.weinbergLastCalc;
-            const V_ref = LM.clampRefVoltage(lkFam, { vin: V_in_val, vout: snubVout, vf: snubVf, n: snubNOutput, Vr: wbCalc && wbCalc.Vr });
+            const V_ref = (LM && typeof LM.clampRefVoltage === 'function')
+                ? LM.clampRefVoltage(lkFam, { vin: V_in_val, vout: snubVout, vf: snubVf, n: snubNOutput, Vr: wbCalc && wbCalc.Vr })
+                : 0;
 
             // Same RCD clamp model as bench_lab: Vclamp = ratio x Vref, dissipated energy = E_leak x Vclamp/(Vclamp-Vref)
-            const clampDsn = (lkCls === 'clamp')
+            const clampDsn = (lkCls === 'clamp' && LM && typeof LM.clampDesign === 'function')
                 ? LM.clampDesign({ LlkH: L_leak_est * 1e-6, Ipk: I_peak, fHz: currentFreqKhz * 1000, Vref: V_ref })
                 : null;
             const V_clamp = clampDsn ? clampDsn.Vclamp : 0;
@@ -2273,14 +2548,14 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
-                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', LM.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2))))}</span></p>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', (LM && typeof LM.percentText === 'function') ? LM.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2)) : '0.5'))}</span></p>
                 <p style="font-size:12px; color:var(--text-muted); margin: 5px 0 0;">${sanitizeHTML(safeGetT('adv_leakage_recovered') || 'Llk enerjisi DC baraya döner. Kayıp kalemi değil.')}</p>
             </div>`;
             } else
             html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
-                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', window.LeakageModel.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2))))}</span></p>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', (window.LeakageModel && typeof window.LeakageModel.percentText === 'function') ? window.LeakageModel.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2)) : '0.5'))}</span></p>
                 <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_energy') || 'Her anahtarlamada sönümlenmesi gereken enerji:')} <b style="color:#ef5350;">${(E_leak * 1000).toFixed(3)} mJ</b></p>
                 <div class="table-responsive" style="margin-top:10px;">
                     <table class="adv-table" style="margin-bottom:0;">
@@ -2647,7 +2922,7 @@ window.openCustomThermalModal = function () {
     const states = window.lastThermalStates;
     const res = lastOptimizationResults;
 
-    if (!states || !res) return alert("Lütfen önce yapay zeka analizini çalıştırın.");
+    if (!states || !res) return alert(safeGetT('adv_thermal_run_ai_first') || "Please run the AI analysis first.");
 
     let coreHtml = '';
 

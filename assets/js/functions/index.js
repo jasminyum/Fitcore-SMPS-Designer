@@ -87,6 +87,7 @@
 
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const staticDbData = require("./smps_database.json");
+const { resolvePlanarMagnetics, planarWindowMm } = require("./planar_magnetics");
 // ---- [FIX] CRM/DCM corner, flux and bounded-relaxation helpers (inlined) ----
 const MagCorners = (function () {
     function reflectedVoltage(vout, vf, turnsRatio) {
@@ -138,9 +139,14 @@ const MagCorners = (function () {
 function findShapeInfo(cleanShape, shapeName, coreShapes) {
     if (!coreShapes || !Array.isArray(coreShapes)) return null;
 
-    let match = coreShapes.find(s =>
-        (s.name && s.name.replace(/[\s\-_]+/g, '').toUpperCase() === cleanShape)
-    );
+    const norm = (value) => String(value || "").replace(/[\s\-_\/]+/g, "").toUpperCase();
+    const wanted = norm(cleanShape || shapeName);
+    const aliasWanted = wanted.startsWith("ELP") ? ("E" + wanted.slice(3)) : (wanted.startsWith("E") && !wanted.startsWith("EQ") && !wanted.startsWith("ER") && !wanted.startsWith("ETD") && !wanted.startsWith("EFD") ? ("ELP" + wanted.slice(1)) : "");
+
+    let match = coreShapes.find(s => {
+        const names = [s.name, ...(Array.isArray(s.aliases) ? s.aliases : [])].map(norm);
+        return names.includes(wanted) || (aliasWanted && names.includes(aliasWanted));
+    });
 
     if (!match && shapeName) {
         const firstPart = shapeName.split(/[\s/]+/)[0].toUpperCase();
@@ -717,6 +723,19 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                     AL = core.AL * 1e-9;
                 }
 
+                if ((!Ae || !le || !AL) && (core.customStructure === "planar" || isPlanarCoreRecord(core, dbData.coreShapes))) {
+                    const mag = resolvePlanarMagnetics(shapeName || core.name, shapeInfo, core.functionalDescription?.material || core.name);
+                    if (mag) {
+                        if (!Ae || isNaN(Ae) || Ae <= 0) Ae = mag.Ae * 1e-6;
+                        if (!le || isNaN(le) || le <= 0) le = mag.le * 1e-3;
+                        if (!Amin || isNaN(Amin) || Amin <= 0) Amin = (mag.Amin || mag.Ae) * 1e-6;
+                        if (!AL || isNaN(AL) || AL <= 0) {
+                            AL = mag.al_nH * 1e-9;
+                            fallback_AL = AL;
+                        }
+                    }
+                }
+
                 let base_AL = fallback_AL > 0 ? fallback_AL : (raw_AL_db > 0 ? raw_AL_db : 0);
                 let mu_i = 2000;
                 if (base_AL > 0 && Ae > 0 && le > 0) {
@@ -1050,7 +1069,11 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                         w_width = r_inner;
                         w_height = r_inner;
                     } else {
-                        if (familyType === "RM" || familyType === "PQ" || familyType === "PM") {
+                        const planarWin = planarWindowMm(shapeInfo, shapeName);
+                        if (planarWin && planarWin.width > 0 && planarWin.height > 0) {
+                            w_width = planarWin.width;
+                            w_height = planarWin.height;
+                        } else if (familyType === "RM" || familyType === "PQ" || familyType === "PM") {
                             if (dimA > 0 && dimD > 0) w_width = (dimA - dimD) / 3;
                             else if (dimE > 0 && dimD > 0) w_width = (dimE - dimD) / 2;
                             if (dimF > 0) w_height = dimF;
@@ -2153,6 +2176,133 @@ async function optimizeSwitches(topology, V_op, I_peak, Irms, f_sw_hz, switchesD
     return candidates.slice(0, 50);
 }
 
+// ================================================================
+// PLANAR TRANSFORMER & PCB TRACK EXTENSION (NON-INTRUSIVE PATCH)
+// ================================================================
+function isPlanarCoreRecord(core, coreShapes) {
+    if (!core) return false;
+    if (core.isCustom) return true;
+
+    const cName = (core.name || "").toUpperCase();
+    const sName = (core.functionalDescription?.shape || "").toUpperCase();
+    const combined = `${cName} ${sName}`;
+
+    if ((core.functionalDescription?.type || "").toLowerCase() === "toroidal") return false;
+
+    const planarRegex = /(\bELP\b|\bE-LP\b|\bPLT\b|\bEQ\b|\bER\b|\bILP\b|\/ILP\b|\/LP\b|\bRM\s*\d+\s*LP\b|\bLP\s*\d+|\bPLANAR\b)/i;
+    if (planarRegex.test(combined)) return true;
+
+    const cleanShape = sName.replace(/[\s\-_]+/g, '');
+    const shapeObj = findShapeInfo(cleanShape, sName, coreShapes);
+    if (shapeObj) {
+        const sub = String(shapeObj.familySubtype || "").toLowerCase();
+        const fam = String(shapeObj.family || "").toUpperCase();
+        if (sub === "lp" || ["ELP", "EQ", "ER", "PLT", "LP"].includes(fam)) return true;
+    }
+    if (/\bE\s*(14\/3\.5\/5|18\/4\/10|22\/6\/16|32\/6\/20|38\/8\/25|43\/10\/28|58\/11\/38|64\/10\/50)\b/i.test(combined)) {
+        return true;
+    }
+    return false;
+}
+
+function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op = 80, planarConfig = {}) {
+    const candidates = [];
+    if (!Number.isFinite(Irms) || Irms <= 0) return candidates;
+
+    const safeCMA = (Number.isFinite(targetCMA) && targetCMA > 0) ? targetCMA : 450;
+    const reqArea_mm2 = (Irms * safeCMA) / 1973.525;
+    const rho = getCopperResistivity(T_op);
+    const mu0 = 4 * Math.PI * 1e-7;
+    const skinDepth_mm = f_sw_hz > 0 ? Math.sqrt(rho / (Math.PI * f_sw_hz * mu0)) * 1000 : 0.15;
+
+    const getNomMm = (field) => {
+        if (!field) return 0;
+        const v = typeof field === 'number' ? field : (field.nominal ?? field.maximum ?? field.minimum ?? 0);
+        return v > 0 && v < 0.2 ? v * 1000 : v; // metre -> mm dönüşümü
+    };
+
+    if (Array.isArray(wiresData)) {
+        wiresData.forEach(w => {
+            const wType = String(w.type || "").toLowerCase();
+            if (wType !== "planar" && wType !== "rectangular" && wType !== "foil") return;
+
+            const width_mm = getNomMm(w.conductingWidth) || getNomMm(w.outerWidth);
+            const height_mm = getNomMm(w.conductingHeight) || getNomMm(w.outerHeight);
+            const area_mm2 = (w.conductingArea?.nominal ? w.conductingArea.nominal * 1e6 : 0) || (width_mm * height_mm);
+
+            if (area_mm2 <= 0) return;
+
+            const parallelLayers = Math.ceil(reqArea_mm2 / area_mm2);
+            if (parallelLayers < 1 || parallelLayers > 16) return;
+
+            const totArea_mm2 = area_mm2 * parallelLayers;
+            const actualCMA = (totArea_mm2 * 1973.525) / Irms;
+            const d_equiv_mm = 2 * Math.sqrt(area_mm2 / Math.PI);
+
+            candidates.push({
+                name: w.name || `${wType.toUpperCase()} ${width_mm.toFixed(2)}x${height_mm.toFixed(3)}mm`,
+                standard: w.name || `${width_mm.toFixed(2)}×${(height_mm * 1000).toFixed(0)}µm`,
+                type: "Planar",
+                d_mm: `${width_mm.toFixed(2)}×${height_mm.toFixed(3)}` || d_equiv_mm.toFixed(3),
+                strands: parallelLayers,
+                parallelCables: parallelLayers,
+                strandsPerCable: 1,
+                totalStrands: parallelLayers,
+                totalArea: totArea_mm2.toFixed(3),
+                cma: Math.round(actualCMA),
+                coating: wType === "foil" ? "Copper Foil (Planar)" : "PCB Planar Track (FR4)",
+                skinDepth_mm: skinDepth_mm.toFixed(4),
+                strandToSkinDepth: (height_mm / skinDepth_mm).toFixed(3),
+                frequencyClass: (height_mm / skinDepth_mm) <= 1.5 ? "Low strand AC-loss tendency" : "Moderate strand AC-loss tendency",
+                maxTempClass: 130,
+                thermalConductivity: 0.35
+            });
+        });
+    }
+
+    [1, 2, 3, 4].forEach(oz => {
+        const t_mm = oz * 0.035;
+        const maxLayers = Math.max(1, Math.floor((planarConfig?.pcbLayers || 4) / 2));
+        for (let pLayers = 1; pLayers <= Math.min(6, maxLayers); pLayers++) {
+            const w_req_mm = reqArea_mm2 / (t_mm * pLayers);
+            if (w_req_mm < 0.20 || w_req_mm > 22.0) continue;
+
+            const w_round = Math.ceil(w_req_mm * 20) / 20;
+            const totArea_mm2 = w_round * t_mm * pLayers;
+            const actualCMA = (totArea_mm2 * 1973.525) / Irms;
+
+            candidates.push({
+                name: `PCB Track ${w_round.toFixed(2)}mm (${oz} oz Cu)`,
+                standard: `PCB ${oz}oz (${(t_mm * 1000).toFixed(0)}µm) - W=${w_round.toFixed(2)}mm`,
+                type: "Planar",
+                d_mm: `${w_round.toFixed(2)}×${t_mm.toFixed(3)}`,
+                strands: pLayers,
+                parallelCables: pLayers,
+                strandsPerCable: 1,
+                totalStrands: pLayers,
+                totalArea: totArea_mm2.toFixed(3),
+                cma: Math.round(actualCMA),
+                coating: `PCB Planar Track (${oz} oz FR4)`,
+                skinDepth_mm: skinDepth_mm.toFixed(4),
+                strandToSkinDepth: (t_mm / skinDepth_mm).toFixed(3),
+                frequencyClass: (t_mm / skinDepth_mm) <= 1.5 ? "Low strand AC-loss tendency" : "Moderate strand AC-loss tendency",
+                maxTempClass: 140,
+                thermalConductivity: 0.40
+            });
+        }
+    });
+
+    candidates.sort((a, b) => {
+        const errA = Math.abs(a.cma - safeCMA) / safeCMA;
+        const errB = Math.abs(b.cma - safeCMA) / safeCMA;
+        const skinPenA = parseFloat(a.strandToSkinDepth) > 2.0 ? 0.6 : 0;
+        const skinPenB = parseFloat(b.strandToSkinDepth) > 2.0 ? 0.6 : 0;
+        return (errA + skinPenA) - (errB + skinPenB);
+    });
+
+    return candidates.slice(0, 6);
+}
+
 exports.runSmpsOptimization = onCall({
     cors: true,
     region: "us-central1",
@@ -2181,6 +2331,18 @@ exports.runSmpsOptimization = onCall({
 
     try {
         const dbData = { ...staticDbData };
+
+        const isPlanarRequest = data.isPlanar === true;
+
+        if (isPlanarRequest && Array.isArray(dbData.cores)) {
+            const planarFiltered = dbData.cores.filter(c => isPlanarCoreRecord(c, dbData.coreShapes));
+            if (planarFiltered.length > 0) {
+                dbData.cores = planarFiltered.map(c => ({
+                    ...c,
+                    customStructure: "planar"
+                }));
+            }
+        }
         let active_CMA = CMA_target;
 
         const prepareCustomDb = (baseDb, customC) => {
@@ -2265,6 +2427,16 @@ exports.runSmpsOptimization = onCall({
                 if (hasBias && biasWire_Irms > 0) result.biasWires = optimizeWires(biasWire_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
             } else {
                 result.coilWires = optimizeWires(coilWire_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+            }
+        }
+
+        if (isPlanarRequest) {
+            if (hasVeOpt || isFlyback) {
+                result.priWires = optimizePlanarWires(pri_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
+                result.secWires = optimizePlanarWires(sec_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
+            }
+            if (hasWmax && !isFlyback) {
+                result.coilWires = optimizePlanarWires(coilWire_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
             }
         }
         return sanitizeForJSON(result);

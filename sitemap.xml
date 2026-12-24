@@ -681,6 +681,36 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ataqileriteknoloji.com/yardim"/>
   </url>
   <url>
+    <loc>https://www.ataqileriteknoloji.com/tr/planar</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://www.ataqileriteknoloji.com/tr/planar"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ataqileriteknoloji.com/planar"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.ataqileriteknoloji.com/de/planar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ataqileriteknoloji.com/planar"/>
+  </url>
+  <url>
+    <loc>https://www.ataqileriteknoloji.com/planar</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://www.ataqileriteknoloji.com/tr/planar"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ataqileriteknoloji.com/planar"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.ataqileriteknoloji.com/de/planar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ataqileriteknoloji.com/planar"/>
+  </url>
+  <url>
+    <loc>https://www.ataqileriteknoloji.com/de/planar</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://www.ataqileriteknoloji.com/tr/planar"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ataqileriteknoloji.com/planar"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.ataqileriteknoloji.com/de/planar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ataqileriteknoloji.com/planar"/>
+  </url>
+  <url>
     <loc>https://www.ataqileriteknoloji.com/de/yardim</loc>
     <lastmod>2026-10-22</lastmod>
     <changefreq>monthly</changefreq>

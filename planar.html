@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Planar Transformer Calculator | PCB Coil and Core Design</title>
+    <meta content="Design planar transformers and PCB spiral coils: ELP/EQ/ER core selection, multilayer stackup, Dowell AC loss, 2D footprint, 3D assembly and KiCad export." name="description">
+    <meta content="planar transformer calculator, PCB coil design, ELP core, EQ core, planar magnetics, KiCad footprint" name="keywords">
+    <meta content="index, follow, max-image-preview:large" name="robots">
+    <link href="https://www.ataqileriteknoloji.com/planar" rel="canonical">
+    <link href="https://www.ataqileriteknoloji.com/tr/planar" hreflang="tr" rel="alternate">
+    <link href="https://www.ataqileriteknoloji.com/planar" hreflang="en" rel="alternate">
+    <link href="https://www.ataqileriteknoloji.com/de/planar" hreflang="de" rel="alternate">
+    <link href="https://www.ataqileriteknoloji.com/planar" hreflang="x-default" rel="alternate">
+    <meta content="website" property="og:type">
+    <meta content="SMPS Design Calculator" property="og:site_name">
+    <meta content="en_US" property="og:locale">
+    <meta content="tr_TR" property="og:locale:alternate">
+    <meta content="de_DE" property="og:locale:alternate">
+    <meta content="https://www.ataqileriteknoloji.com/planar" property="og:url">
+    <meta content="Planar Transformer Calculator | PCB Coil and Core Design" property="og:title">
+    <meta content="Design planar transformers and PCB spiral coils: ELP/EQ/ER core selection, multilayer stackup, Dowell AC loss, 2D footprint, 3D assembly and KiCad export." property="og:description">
+    <meta content="https://www.ataqileriteknoloji.com/assets/img/og-image.jpg" property="og:image">
+    <meta content="1200" property="og:image:width">
+    <meta content="630" property="og:image:height">
+    <meta content="SMPS Design Calculator" property="og:image:alt">
+    <meta content="summary_large_image" name="twitter:card">
+    <meta content="https://www.ataqileriteknoloji.com/assets/img/og-image.jpg" name="twitter:image">
+    <meta content="Planar Transformer Calculator | PCB Coil and Core Design" name="twitter:title">
+    <meta content="Design planar transformers and PCB spiral coils: ELP/EQ/ER core selection, multilayer stackup, Dowell AC loss, 2D footprint, 3D assembly and KiCad export." name="twitter:description">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Planar Transformer Calculator | PCB Coil and Core Design","url":"https://www.ataqileriteknoloji.com/planar","applicationCategory":"EngineeringApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en","description":"Design planar transformers and PCB spiral coils: ELP/EQ/ER core selection, multilayer stackup, Dowell AC loss, 2D footprint, 3D assembly and KiCad export."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.ataqileriteknoloji.com/"},{"@type":"ListItem","position":2,"name":"Planar Transformer Calculator","item":"https://www.ataqileriteknoloji.com/planar"}]}</script>
+    <link href="/assets/img/favicon.png" rel="icon">
+    <link href="/assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i%7CRaleway:300,400,500,700,800" rel="stylesheet">
+    <link href="/assets/vendor/aos/aos.css" rel="stylesheet">
+    <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="/assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+    <link href="/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+    <link href="/assets/css/style.css" rel="stylesheet">
+    <link href="/assets/css/design.css" rel="stylesheet">
+    <link href="/assets/css/planar.css" rel="stylesheet">
+</head>
+<body class="planar-page">
+    <header id="header" class="d-flex align-items-center">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="/" class="logo mr-auto"><img src="/assets/img/logo.png" alt=""></a>
+            <nav id="navbar" class="navbar">
+                <ul>
+                    <li><a class="nav-link scrollto active" href="/" data-i18n="nav_home">Home</a></li>
+                    <li><a class="nav-link scrollto" href="/yardim" data-i18n="nav_help">Help</a></li>
+                    <li><a class="nav-link scrollto" href="/#contact" data-i18n="nav_feedback">Feedback Form</a></li>
+                    <li id="language" class="dropdown">
+                        <a href="javascript:void(0);" onclick="this.parentElement.classList.toggle('mobile-active');">
+                            <span>🌍 Dil / Language</span> <i class="bi bi-chevron-down"></i>
+                        </a>
+                        <ul>
+                            <li><a href="https://www.ataqileriteknoloji.com/tr/planar" hreflang="tr" lang="tr">🇹🇷 Türkçe</a></li>
+                            <li><a href="https://www.ataqileriteknoloji.com/planar" hreflang="en" lang="en">🇬🇧 English</a></li>
+                            <li><a href="https://www.ataqileriteknoloji.com/de/planar" hreflang="de" lang="de">🇩🇪 Deutsch</a></li>
+                        </ul>
+                    </li>
+                </ul>
+                <i class="bi bi-list mobile-nav-toggle"></i>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="breadcrumbs">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h2 data-i18n="card_planar_title">Planar Transformer &amp; PCB Coil</h2>
+                    <ol>
+                        <li><a href="/" data-i18n="nav_home">Home</a></li>
+                        <li data-i18n="planar_breadcrumb">Planar Transformer</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section class="inner-page">
+            <div id="container" class="container-fluid px-md-4">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <div class="planar-viewer-card">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center p-2 px-3 gap-2" style="background:#1b202c; border-bottom:1px solid #2d3446;">
+                                <div class="btn-group btn-group-sm planar-view-tabs" role="group">
+                                    <button type="button" class="btn btn-info text-dark" id="tabBtn2DFootprint" onclick="switchPlanarView('footprint')">
+                                        <i class="bi bi-bounding-box"></i> <span data-i18n="planar_tab_2d">2D PCB Footprint</span>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-info" id="tabBtn3DModel" onclick="switchPlanarView('3d')">
+                                        <i class="bi bi-box"></i> <span data-i18n="planar_tab_3d">3D Planar &amp; PCB</span>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-info" id="tabBtn2DStackup" onclick="switchPlanarView('stackup')">
+                                        <i class="bi bi-layers"></i> <span data-i18n="planar_tab_stack">Layer Cross-Section</span>
+                                    </button>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="exportPlanarSVG()" title="Download 2D SVG">
+                                        <i class="bi bi-filetype-svg"></i> SVG
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="exportKiCadFootprint()" title="Download KiCad .kicad_mod footprint">
+                                        <i class="bi bi-download"></i> KiCad
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="stage2DFootprint" class="planar-canvas-stage">
+                                <div id="footprintSvgContainer"></div>
+                            </div>
+                            <div id="stage3DModel" class="planar-canvas-stage" style="display:none; background: radial-gradient(circle at center, #1f2d3d 0%, #0b1017 100%);">
+                                <div id="planar3DCanvas"></div>
+                            </div>
+                            <div id="stage2DStackup" class="planar-canvas-stage" style="display:none; background:#0d131d;">
+                                <div id="stackupSvgContainer"></div>
+                            </div>
+
+                            <div class="planar-toolbar">
+                                <div id="footprintControls" class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span data-i18n="planar_layer_label">Layer:</span>
+                                    <select id="viewLayerSelect" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="render2DFootprint()">
+                                        <option value="pri" data-i18n="planar_layer_pri">Primary Layer (Top/Inner Cu)</option>
+                                        <option value="sec" data-i18n="planar_layer_sec">Secondary Layer (Inner/Bot Cu)</option>
+                                    </select>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" id="showDimsCheck" checked onchange="render2DFootprint()">
+                                        <label class="form-check-label" for="showDimsCheck" data-i18n="planar_show_dims">Dimension arrows</label>
+                                    </div>
+                                </div>
+                                <div id="controls3D" class="d-none align-items-center justify-content-between gap-3 flex-wrap">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span data-i18n="planar_explode">Exploded view:</span>
+                                        <input type="range" id="explodeRange" min="0" max="100" value="22" class="form-range" style="width:110px;" oninput="update3DExplode(this.value)">
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" id="xrayCoreCheck" onchange="toggle3DXray(this.checked)">
+                                        <label class="form-check-label" for="xrayCoreCheck" data-i18n="planar_xray">Transparent core (X-Ray)</label>
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" id="autoRotate3DCheck" checked>
+                                        <label class="form-check-label" for="autoRotate3DCheck" data-i18n="planar_rotate">Rotate</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div id="inputs">
+                            <h2 data-i18n="planar_input_header">Design &amp; Geometry Inputs</h2>
+
+                            <div class="input-group mb-3">
+                                <label class="input-group-text" data-i18n="planar_comp_mode">Component Mode</label>
+                                <select id="planarComponentMode" class="form-select" onchange="onPlanarModeChange()">
+                                    <option value="transformer" selected data-i18n="planar_mode_xfmr">Planar Transformer (ferrite core + multilayer PCB)</option>
+                                    <option value="inductor_core" data-i18n="planar_mode_ind">Planar Inductor (gapped ferrite + PCB)</option>
+                                    <option value="air_spiral" data-i18n="planar_mode_air">Air-core PCB spiral inductor / antenna</option>
+                                </select>
+                                <label class="input-group-text" id="lbl_topo" data-i18n="planar_topology">Topology</label>
+                                <select id="planarTopology" class="form-select" onchange="hesapla()">
+                                    <option value="full_bridge" selected>Full-Bridge / LLC / DAB</option>
+                                    <option value="half_bridge">Half-Bridge</option>
+                                    <option value="forward">Forward</option>
+                                    <option value="flyback">Flyback</option>
+                                </select>
+                            </div>
+
+                            <div id="elecInputsGroup">
+                                <div class="input-group mb-3">
+                                    <label class="input-group-text" data-i18n="label_vin_min">Min. Input [V]</label>
+                                    <input id="vin_min" type="number" class="form-control" value="36" step="1">
+                                    <label class="input-group-text" data-i18n="label_vin_nom">Nominal [V]</label>
+                                    <input id="vin_nom" type="number" class="form-control" value="48" step="1">
+                                    <label class="input-group-text" data-i18n="label_vin_max">Max. Input [V]</label>
+                                    <input id="vin_max" type="number" class="form-control" value="60" step="1">
+                                </div>
+                                <div class="input-group mb-3">
+                                    <label class="input-group-text" data-i18n="label_vout">Output [V]</label>
+                                    <input id="vout" type="number" class="form-control" value="12" step="0.5">
+                                    <label class="input-group-text" data-i18n="label_iout">Output Current [A]</label>
+                                    <input id="ilout" type="number" class="form-control" value="15" step="0.5">
+                                    <label class="input-group-text" data-i18n="label_fsw">Frequency [kHz]</label>
+                                    <input id="f_khz" type="number" class="form-control" value="250" step="10">
+                                </div>
+                                <div class="input-group mb-3">
+                                    <label class="input-group-text" data-i18n="planar_duty">Max Duty (D)</label>
+                                    <input id="duty_max" type="number" class="form-control" value="0.48" step="0.01" min="0.05" max="0.95">
+                                    <label class="input-group-text" data-i18n="planar_eff">Target Efficiency [%]</label>
+                                    <input id="verim" type="number" class="form-control" value="94" step="0.5">
+                                    <label class="input-group-text" data-i18n="planar_temp">Temperature [°C]</label>
+                                    <input id="temp_c" type="number" class="form-control" value="85" step="5">
+                                </div>
+                            </div>
+
+                            <div id="corePresetGroup" class="param-group mb-3">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-5">
+                                        <label class="form-label mb-1" style="font-size:12px; color:#ffb74d;" data-i18n="planar_core_preset">Planar Core Set / Geometry</label>
+                                        <select id="planarCorePreset" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="onCorePresetChange()"></select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label mb-1" style="font-size:12px; color:#ffb74d;" data-i18n="planar_material">Ferrite Material</label>
+                                        <select id="planarMaterial" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="N87">N87 / 3C90 (100 - 500 kHz)</option>
+                                            <option value="N97" selected>N97 / PC95 / 3C95 (100 - 700 kHz)</option>
+                                            <option value="N49">N49 / 3F36 (300 kHz - 1.5 MHz)</option>
+                                            <option value="PC200">PC200 / 3F46 (0.5 - 4 MHz)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label mb-1" style="font-size:12px; color:#ffb74d;" data-i18n="planar_assembly">Assembly Type</label>
+                                        <select id="coreAssemblyType" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="onCorePresetChange()">
+                                            <option value="EE" selected data-i18n="planar_assembly_ee">E + E (two halves)</option>
+                                            <option value="EPLT" data-i18n="planar_assembly_eplt">E + PLT (flat plate)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="customCoreDimsBox" class="row g-2 mt-2 pt-2 border-top border-secondary" style="display:none;">
+                                    <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_a">A (outer W mm)</label><input type="number" id="c_dimA" class="form-control form-control-sm bg-dark text-light" value="38.0" step="0.1" onchange="hesapla()"></div>
+                                    <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_c">C (depth mm)</label><input type="number" id="c_dimC" class="form-control form-control-sm bg-dark text-light" value="25.0" step="0.1" onchange="hesapla()"></div>
+                                    <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_dx">Dx (center W mm)</label><input type="number" id="c_dimDx" class="form-control form-control-sm bg-dark text-light" value="5.2" step="0.1" onchange="hesapla()"></div>
+                                    <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_dy">Dy (center L mm)</label><input type="number" id="c_dimDy" class="form-control form-control-sm bg-dark text-light" value="16.2" step="0.1" onchange="hesapla()"></div>
+                                    <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_e">E (window outer mm)</label><input type="number" id="c_dimE" class="form-control form-control-sm bg-dark text-light" value="30.8" step="0.1" onchange="hesapla()"></div>
+                                    <div class="col-6 col-md-2"><label class="small text-muted">Ae (mm²) / AL (nH)</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" id="c_Ae" class="form-control bg-dark text-light" value="194" title="Ae (mm²)" onchange="hesapla()">
+                                            <input type="number" id="c_AL" class="form-control bg-dark text-light" value="4800" title="AL (nH)" onchange="hesapla()">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="param-group mb-3">
+                                <h5 style="font-size:14px; color:#81c784; margin-bottom:10px;" data-i18n="planar_stack_params">PCB Spiral &amp; Layer (Stackup) Parameters</h5>
+                                <div class="row g-2">
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_spiral_shape">Spiral Shape</label>
+                                        <select id="spiralShape" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="stadium" selected data-i18n="planar_shape_stadium">Stadium / Rounded (ELP/ER)</option>
+                                            <option value="square" data-i18n="planar_shape_square">Square / Rectangle</option>
+                                            <option value="circular" data-i18n="planar_shape_circ">Circular (EQ)</option>
+                                            <option value="octagonal" data-i18n="planar_shape_oct">Octagonal</option>
+                                            <option value="hexagonal" data-i18n="planar_shape_hex">Hexagonal</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_copper">Copper Thickness (oz)</label>
+                                        <select id="copperOz" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="0.5">0.5 oz (17.5 µm)</option>
+                                            <option value="1">1 oz (35 µm)</option>
+                                            <option value="2" selected>2 oz (70 µm)</option>
+                                            <option value="3">3 oz (105 µm)</option>
+                                            <option value="4">4 oz (140 µm)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_layers">PCB Layer Count</label>
+                                        <select id="pcbLayers" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="2" data-i18n="planar_layers_2">2 Layers</option>
+                                            <option value="4" selected data-i18n="planar_layers_4">4 Layers</option>
+                                            <option value="6" data-i18n="planar_layers_6">6 Layers</option>
+                                            <option value="8" data-i18n="planar_layers_8">8 Layers</option>
+                                            <option value="10" data-i18n="planar_layers_10">10 Layers</option>
+                                            <option value="12" data-i18n="planar_layers_12">12 Layers</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_interleave">Layer Stack (Interleaving)</label>
+                                        <select id="interleavingMode" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="interleaved" selected>Interleaved (P-S-P-S)</option>
+                                            <option value="sandwich">Sandwich (P-S-S-P)</option>
+                                            <option value="non_interleaved" data-i18n="planar_non_int">Separated (P-P-S-S)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3" id="secConnBox">
+                                        <label class="small text-info" data-i18n="planar_sec_conn">Secondary Connection</label>
+                                        <select id="secConnectionMode" class="form-select form-select-sm bg-dark text-light border-info" onchange="hesapla()">
+                                            <option value="parallel" selected data-i18n="planar_sec_parallel">Parallel (High Current ||)</option>
+                                            <option value="series" data-i18n="planar_sec_series">Series (Split Turns)</option>
+                                            <option value="series_parallel" data-i18n="planar_sec_ser_par">Series-Parallel (Auto Bank)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_spacing">Trace Spacing S [mm]</label>
+                                        <input type="number" id="traceSpacing" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.25" step="0.05" min="0.1" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_clearance">Core Clearance [mm]</label>
+                                        <input type="number" id="coreClearance" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.45" step="0.05" min="0.15" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="small text-muted" data-i18n="planar_prepreg">Prepreg Insulation [mm]</label>
+                                        <input type="number" id="prepregThickness" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.20" step="0.02" min="0.05" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-6 col-md-3" id="airOuterBox" style="display:none;">
+                                        <label class="small text-warning" data-i18n="planar_dout">Outer size d_out [mm]</label>
+                                        <input type="number" id="airDout" class="form-control form-control-sm bg-dark text-warning border-warning" value="30.0" step="1" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-6 col-md-3" id="gapInputBox">
+                                        <label class="small text-muted">Air Gap l_g [mm]</label>
+                                        <input type="number" id="airGapMm" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.00" step="0.05" min="0" onchange="hesapla()">
+                                    </div>
+                                </div>
+
+                                <div class="form-check form-switch mt-3 d-flex align-items-center gap-2">
+                                    <input class="form-check-input" type="checkbox" id="testOwnDesignCheck" onchange="toggleCustomDesign()" style="width: 38px; height: 19px; cursor: pointer; margin:0;">
+                                    <label class="form-check-label text-warning" for="testOwnDesignCheck" style="cursor: pointer; font-weight: 600; font-size:13px;" data-i18n="planar_manual_toggle">
+                                        I want to enter / test my own trace width (W) and turns (N)
+                                    </label>
+                                </div>
+
+                                <div id="manualWindingBox" class="row g-2 mt-2 pt-2 border-top border-secondary" style="display:none;">
+                                    <div class="col-12 col-md-4">
+                                        <label class="small text-warning" data-i18n="planar_manual_n1">Primary Turns (N1 - total)</label>
+                                        <input type="number" id="manual_N1" class="form-control form-control-sm bg-dark text-warning border-warning" value="8" min="1" step="1" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-12 col-md-4" id="manualN2Col">
+                                        <label class="small text-warning" data-i18n="planar_manual_n2">Secondary Turns (N2 - total)</label>
+                                        <input type="number" id="manual_N2" class="form-control form-control-sm bg-dark text-warning border-warning" value="2" min="1" step="1" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="small text-warning" data-i18n="planar_manual_w">Primary Trace Width W [mm]</label>
+                                        <input type="number" id="manual_W" class="form-control form-control-sm bg-dark text-warning border-warning" value="1.40" min="0.1" step="0.05" onchange="hesapla()">
+                                    </div>
+                                    <div class="col-12" id="rfTargetFreqBox" style="display:none;">
+                                        <label class="small text-info" data-i18n="planar_rf_freq">Target Resonance Frequency [MHz] (optional, for NFC/RFID C_tune &amp; Q)</label>
+                                        <input type="number" id="targetResMhz" class="form-control form-control-sm bg-dark text-info border-info" value="13.56" step="0.1" onchange="hesapla()">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="coreSelectionGroup" class="param-group mt-3" style="text-align: center;">
+                                <h5 style="border-bottom: none; margin-bottom: 12px; font-size:15px;">
+                                    <span data-i18n="planar_core_mode">Planar Core &amp; PCB Trace Selection Mode</span>
+                                </h5>
+                                <div class="btn-group mb-2" role="group">
+                                    <input type="radio" class="btn-check" name="coreSelectionMode" id="modeStandard" value="standard" checked>
+                                    <label data-i18n="mod1" class="btn btn-outline-info" for="modeStandard" style="border-color: #3f51b5; color: #e0e0e0;">Standard Mode</label>
+                                    <input type="radio" class="btn-check" name="coreSelectionMode" id="modeAdvanced" value="advanced">
+                                    <label data-i18n="mod2" class="btn btn-outline-info" for="modeAdvanced" style="border-color: #3f51b5; color: #e0e0e0;">Advanced Mode (AI)</label>
+                                </div>
+                            </div>
+
+                            <button id="calculateButton" onclick="hesapla(true)" class="btn btn-primary d-block mx-auto w-50 mt-3 fw-bold" data-i18n="planar_btn_calc">
+                                Calculate &amp; Visualize
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="planarDesignAlert" class="mt-4"></div>
+
+                <div class="row mt-4 g-3 align-items-center">
+                    <div class="col-lg-8">
+                        <h2 data-i18n="results_title">Results</h2>
+                        <div class="row g-2">
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" id="lbl_kpi_L" data-i18n="planar_kpi_Lm">Magnetizing Ind. (Lm)</div>
+                                    <div class="planar-kpi-val"><span id="lOutput">-</span> µH</div>
+                                    <div class="small text-muted" id="sub_L_models"><span data-i18n="planar_leakage">Leakage</span>: <span id="llkOutput">-</span> µH</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_turns">Turns &amp; Layers</div>
+                                    <div class="planar-kpi-val"><span id="turnsSummary">-</span></div>
+                                    <div class="small text-muted"><span data-i18n="planar_ratio">Ratio (n)</span>: <span id="nOutput">-</span></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_trace">PCB Trace Width / Length</div>
+                                    <div class="planar-kpi-val"><span id="traceWidthOut">-</span> mm</div>
+                                    <div class="small text-muted"><span data-i18n="planar_length">Length</span>: <span id="traceLenOut">-</span> mm | ρ: <span id="fillRatioOut">-</span>%</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_rac">DCR &amp; AC Resistance</div>
+                                    <div class="planar-kpi-val"><span id="racOutput">-</span> mΩ</div>
+                                    <div class="small text-muted">R_DC: <span id="rdcOutput">-</span> mΩ (Fr: <span id="frOutput">-</span>x)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_b">Flux Density (B_pk / ΔB)</div>
+                                    <div class="planar-kpi-val"><span id="bmaxOutput">-</span> mT</div>
+                                    <div class="small text-muted">Ve(opt): <span id="VeOpt">-</span> mm³</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_loss">Core &amp; Copper Loss</div>
+                                    <div class="planar-kpi-val"><span id="ptotLossOut">-</span> W</div>
+                                    <div class="small text-muted">P_fe: <span id="pfeOut">-</span>W | P_cu: <span id="pcuOut">-</span>W</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" data-i18n="planar_kpi_area">Footprint Area &amp; Volume</div>
+                                    <div class="planar-kpi-val"><span id="footprintAreaOut">-</span> mm²</div>
+                                    <div class="small text-muted"><span data-i18n="planar_height">Height</span>: <span id="totalHeightOut">-</span> mm</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="planar-kpi-box">
+                                    <div class="planar-kpi-label" id="lbl_kpi_extra" data-i18n="planar_kpi_cww">Winding Capacitance (C_ww)</div>
+                                    <div class="planar-kpi-val"><span id="extraMetricOut">-</span></div>
+                                    <div class="small text-muted" id="sub_extra_metric">δ (Skin): <span id="skinDepthOut">-</span> µm</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:none;">
+                            <span id="wmax1">0</span>
+                            <span id="deltaILMax">0</span>
+                            <span id="iin">0</span>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 d-flex flex-column align-items-lg-end justify-content-center gap-2">
+                        <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                            <button id="printButton" onclick="window.print()" class="btn btn-primary">
+                                <i class="bi bi-printer"></i> <span data-i18n="btn_print">Print</span>
+                            </button>
+                            <button id="openButton" onclick="openSelectedPlanarTable()" class="btn btn-warning text-dark fw-bold">
+                                <i class="bi bi-cpu"></i> <span data-i18n="planar_btn_ai">Planar Core &amp; AI Selection</span>
+                            </button>
+                        </div>
+                        <p class="small text-muted text-lg-end m-0 mt-2" data-i18n="planar_ai_hint">
+                            The Planar Core &amp; AI Selection button opens the local ELP/EQ/ER comparison table in Standard Mode and Firebase AI optimization in Advanced Mode.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="charts" class="mt-5">
+                    <h2 data-i18n="charts_title">Charts</h2>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded planar-chart-card" style="background:#161a23; border:1px solid #2b3242;">
+                                <h6 class="text-info text-center mb-2" data-i18n="planar_chart1">Turns vs Inductance &amp; DCR (window limit)</h6>
+                                <canvas id="turnsSweepChart" height="270"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded planar-chart-card" style="background:#161a23; border:1px solid #2b3242;">
+                                <h6 class="text-warning text-center mb-2" data-i18n="planar_chart2">Frequency vs AC Resistance (skin + proximity)</h6>
+                                <canvas id="freqRacChart" height="270"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded planar-chart-card" style="background:#161a23; border:1px solid #2b3242;">
+                                <h6 class="text-success text-center mb-2" data-i18n="planar_chart3">Interleaving Comparison (L_lk &amp; P_cu)</h6>
+                                <canvas id="interleavingChart" height="270"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <h2 data-i18n="planar_table_title">PCB Layer &amp; Winding Placement Table</h2>
+                    <div class="table-responsive">
+                        <table id="planarStackupTable" class="table table-dark table-bordered table-hover text-center align-middle" style="font-size:13px;">
+                            <thead>
+                                <tr style="color:#ffb74d;">
+                                    <th data-i18n="planar_th_layer">PCB Layer</th>
+                                    <th data-i18n="planar_th_role">Winding Role</th>
+                                    <th data-i18n="planar_th_turns">Turns</th>
+                                    <th data-i18n="planar_th_w">Trace Width W (mm)</th>
+                                    <th data-i18n="planar_th_s">Trace Spacing S (mm)</th>
+                                    <th data-i18n="planar_th_len">Trace Length (mm)</th>
+                                    <th data-i18n="planar_th_rdc">Layer R_DC (mΩ)</th>
+                                    <th data-i18n="planar_th_via">Connection / Via</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="copyright"> © Copyright <strong>ATAQ Advanced Technology</strong>. <span data-i18n="footer_rights">All rights reserved.</span> </div>
+                    <div class="credits"> Designed and developed by <a style="color: #00AEEF !important;" href="https://www.linkedin.com/in/yasemin-algin/">Yasemin Tuğba Algın</a> </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="preloader"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/assets/vendor/aos/aos.js"></script>
+    <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/vendor/glightbox/js/glightbox.min.js"></script>
+    <script src="/assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+    <script src="/assets/vendor/swiper/swiper-bundle.min.js"></script>
+    <script src="/assets/vendor/typed.js/typed.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <script src="/assets/js/common/lang-v6.js"></script>
+    <script src="/assets/js/main.js?v5"></script>
+    <script src="/assets/js/common/firebase_config.js"></script>
+    <script src="/assets/js/common/api_service.js"></script>
+    <script src="/assets/js/common/core_database.js"></script>
+    <script src="/assets/js/common/magnetic_utils.js"></script>
+    <script src="/assets/js/common/leakage_model.js"></script>
+    <script src="/assets/js/common/ui_modal.js"></script>
+    <script src="/assets/js/common/smps_filter.js"></script>
+    <script defer="defer" src="/assets/js/common/advanced_optimizer.js"></script>
+    <script defer="defer" src="/assets/js/topologies/planar.js"></script>
+</body>
+</html>

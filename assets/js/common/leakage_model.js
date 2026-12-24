@@ -38,7 +38,7 @@
     // Order matters: longer / more specific names first ("llc-half" before "half-bridge").
     var FAMILY_NAMES = ["llc-half", "llc-full", "two-transistor", "half-bridge", "full-bridge",
         "buck-boost", "2-phase-boost", "flyback", "weinberg", "sepic", "zeta", "single",
-        "boost", "buck", "cuk", "pfc", "dab", "sab"];
+        "boost", "buck", "cuk", "pfc", "dab", "sab", "planar"];
 
     function familyFromPath(path) {
         var p = String(path || "").toLowerCase();
@@ -54,7 +54,7 @@
 
     function classOf(fam) {
         if (fam === "flyback" || fam === "weinberg" || fam === "single") return "clamp";
-        if (fam === "two-transistor" || fam === "half-bridge" || fam === "full-bridge") return "recovered";
+        if (fam === "two-transistor" || fam === "half-bridge" || fam === "full-bridge" || fam === "planar") return "recovered";
         if (isResonant(fam)) return "resonant";
         return "none";
     }
