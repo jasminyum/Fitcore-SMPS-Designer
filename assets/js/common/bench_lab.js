@@ -1,4 +1,3 @@
-
 /* Bench envelope and loss correlation.
    SPDX-License-Identifier: AGPL-3.0-only
    Reads the topology page after Calculate.
