@@ -103,7 +103,7 @@ const EPS0 = 8.854e-12;
 const PCB_SLOT_TOL = 0.15;
 
 // ----------------------------------------------------------------
-// 1. HAZIR PLANAR NÜVE KATALOĞU (ELP, EQ, ER, RM/ILP)
+// 1. (ELP, EQ, ER, RM/ILP)
 // ----------------------------------------------------------------
 const PLANAR_CORE_CATALOG = [
     { id: "ELP18_4_10", name: "ELP 18/4/10", mfg: "TDK", family: "ELP", centerShape: "rect", A: 18.0, C: 10.0, Dx: 4.0, Dy: 10.0, E: 14.0, B_set: 8.0, F_win: 4.0, Ae: 39.3, le: 24.3, Ve: 955, AL: 2670 },
@@ -143,12 +143,12 @@ let chartTurns = null, chartFreq = null, chartInterleave = null;
 let currentPlanarView = 'footprint';
 let cachedVeOptEl = null, cachedNOutEl = null;
 
-// Three.js nesneleri
+// Three.js objects for 3D visualization
 let p3dScene = null, p3dCamera = null, p3dRenderer = null, p3dControls = null, p3dAnimId = null;
 let p3dParts = { topCore: null, botCore: null, pcbGroup: null, coreMats: [] };
 
 // ----------------------------------------------------------------
-// 2. BAŞLATMA VE UI OLAYLARI
+// 2. Startup UI Events
 // ----------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
     cachedVeOptEl = document.getElementById('VeOpt');
@@ -282,13 +282,12 @@ function getSelectedCoreGeometry() {
 }
 
 // ----------------------------------------------------------------
-// 3. KATMAN & SARIM PLANLAYICI (N1/N2 BİREBİR EŞİTLEME + PARALEL MOD)
+// 3. Layer and Turns Distribution Logic
 // ----------------------------------------------------------------
 function distributeSingleWindingTurns(N_eff, numLayers, preferredMode) {
     const L = Math.max(1, numLayers);
     const N = Math.max(1, Math.round(N_eff));
 
-    // 1) Kullanıcı doğrudan Paralel seçtiyse: her katman tam N tur taşır, tüm L katman paralel bağlanır
     if (preferredMode === 'parallel') {
         return {
             turnsList: Array(L).fill(N),
@@ -299,7 +298,6 @@ function distributeSingleWindingTurns(N_eff, numLayers, preferredMode) {
         };
     }
 
-    // 2) Seri mod: N >= L ise tam sayı Öklid bölüşümü (toplam === N, hiçbir yuvarlama farkı oluşmaz)
     if (N >= L) {
         const base = Math.floor(N / L);
         const rem = N % L;
@@ -313,9 +311,6 @@ function distributeSingleWindingTurns(N_eff, numLayers, preferredMode) {
         };
     }
 
-    // 3) Seri modda L > N ise (katman sayısı toplam turdan fazlaysa):
-    // L'yi bölen en büyük seri grup uzunluğu s <= N seçilir; par = L / s paralel kol oluşturulur.
-    // Her paralel kolun seri tur toplamı kesin olarak N'e eşittir!
     let bestSeries = 1;
     for (let s = Math.min(L, N); s >= 1; s--) {
         if (L % s === 0) {
@@ -356,16 +351,13 @@ function planPlanarWindings(compMode, pcbLayers, N1, N2, secConnMode) {
     let priL, secL;
 
     if (secConnMode === 'parallel') {
-        // Paralel sekonder: sekonder katmanların tamamı N2 tur taşır ve ortak bus via'da paralel birleşir
         secL = halfL;
         priL = pcbLayers - secL;
-        // Primer katman sayısı N1'i aşıyor ve tam bölünmüyorsa fazla katmanı paralel sekondere aktar
         if (priL > N1 && (priL % N1 !== 0)) {
             priL = Math.max(1, Math.floor(priL / N1) * N1);
             secL = pcbLayers - priL;
         }
     } else {
-        // Seri sekonder: pcbLayers <= N1 + N2 iken her iki sargı da %100 saf seri (katman başı >= 1 tam tur) olur
         if (pcbLayers <= N1 + N2) {
             secL = Math.min(halfL, N2);
             priL = pcbLayers - secL;
@@ -374,7 +366,6 @@ function planPlanarWindings(compMode, pcbLayers, N1, N2, secConnMode) {
                 secL = pcbLayers - priL;
             }
         } else {
-            // pcbLayers > N1 + N2 ise fazla katmanları tam paralel kollara ayır
             let bestPri = Math.min(pcbLayers - 1, Math.max(1, halfL >= N1 ? Math.floor(halfL / N1) * N1 : N1));
             let bestSec = pcbLayers - bestPri;
             if (bestSec % N2 !== 0) {
@@ -411,7 +402,6 @@ function buildRoleSequence(priL, secL, interleaving, compMode) {
         const pBot = priL - pTop;
         return [...Array(pTop).fill('P'), ...Array(secL).fill('S'), ...Array(pBot).fill('P')];
     }
-    // 'interleaved': simetrik maksimum P-S ardışıklığı
     if (priL === secL) {
         const out = [];
         for (let i = 0; i < priL; i++) out.push('P', 'S');
@@ -432,7 +422,6 @@ function buildRoleSequence(priL, secL, interleaving, compMode) {
     return Array.from({ length: total }, (_, i) => (minIndices.has(i) ? minChar : majChar));
 }
 
-// Gerçek katman dizilimi üzerinden kümülatif MMF entegrasyonu ile kesin Dowell m_eff hesabı
 function computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode) {
     if (compMode !== 'transformer' || secPlan.turnsList.length === 0) {
         return { m_eff_pri: Math.max(1.0, priPlan.seriesPerBranch), m_eff_sec: 1.0, p_int: 1 };
@@ -471,7 +460,7 @@ function computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode) {
 }
 
 // ----------------------------------------------------------------
-// 4. MATEMATİK MOTORU (MOHAN ET AL. + DOWELL + PLANAR MAGNETICS)
+// 4. (MOHAN ET AL. + DOWELL + PLANAR MAGNETICS)
 // ----------------------------------------------------------------
 function calcMohanSpiral(N, d_out_mm, W_mm, S_mm, shapeKey) {
     const coeffs = MOHAN_COEFFS[shapeKey] || MOHAN_COEFFS.square;
@@ -669,7 +658,7 @@ window.hesapla = function (scrollToAlert = false) {
     }
 
     // ============================================================
-    // B) FERRİT NÜVELİ PLANAR TRAFO & PLANAR BOBİN MODU
+    // B) FERRİT Core Transformer / Flyback Inductor Mode
     // ============================================================
     const core = getSelectedCoreGeometry();
     const matKey = document.getElementById('planarMaterial').value;
@@ -707,7 +696,6 @@ window.hesapla = function (scrollToAlert = false) {
     const v_pri_min = isHalfBridgeLike ? (vinMin / 2) : vinMin;
     const v_pri_max = isHalfBridgeLike ? (vinMax / 2) : vinMax;
 
-    // Köprü PWM topolojilerinde D_max <= 0.50 ise kol görev oranı kabul edilir (sekonder efektif D = 2*D_max)
     const D_bridge_eff = Math.min(0.98, D_max <= 0.50 ? (2 * D_max) : D_max);
     const B_target_T = Math.min(mat.Bsat * 0.65, 0.22 * Math.pow(100 / Math.max(f_khz, 50), 0.35));
 
@@ -723,14 +711,11 @@ window.hesapla = function (scrollToAlert = false) {
             n_max_reg = (vinMin * D_max) / (vout + Vd_drop);
             turnsRatio = n_max_reg;
         } else if (isPwmBridge) {
-            // Klasik PWM Full-Bridge / Half-Bridge: Vin,min noktasında çıkışı regüle edecek maksimum sarım oranı
             n_max_reg = (v_pri_min * D_bridge_eff) / (vout + Vd_drop);
             turnsRatio = n_max_reg;
         } else if (isResonantLLC) {
-            // LLC Rezonans: Vin,nom noktasında birlik tank kazancı (Mg = 1.0) hedefi
             turnsRatio = v_pri_nom / (vout + Vd_drop);
         } else if (isDAB) {
-            // DAB: Nominal birim gerilim dönüşüm oranı (M_nom = n*Vout/Vin,nom = 1.0)
             turnsRatio = v_pri_nom / Math.max(vout, 0.1);
         }
         turnsRatio = Math.max(0.15, turnsRatio);
@@ -740,7 +725,6 @@ window.hesapla = function (scrollToAlert = false) {
             N2 = Math.max(1, parseInt(document.getElementById('manual_N2').value) || 2);
             turnsRatio = N1 / N2;
         } else {
-            // Akı doyumu sınırı için volt-saniye bazlı minimum primer sarımı
             let volt_sec_design;
             if (isResonantLLC || isDAB) {
                 volt_sec_design = v_pri_nom * (0.5 / f_Hz);
@@ -754,10 +738,8 @@ window.hesapla = function (scrollToAlert = false) {
             const N1_raw = Math.max(1, Math.ceil(volt_sec_design / Math.max(fluxSwingDiv, 1e-12)));
 
             if (n_max_reg !== null && topo !== 'flyback') {
-                // PWM modlarında hem N1 >= N1_raw hem de N1/N2 <= n_max_reg (Vin,min regülasyonu) sağlansın
                 N2 = Math.max(1, Math.ceil(N1_raw / Math.max(0.15, n_max_reg)));
                 let N1_cand = Math.floor(N2 * n_max_reg);
-                // N2=1 ile tam sayı yuvarlaması n_max_reg'in %82'sinden fazla kaybettiriyorsa N2+1 ile daha hassas oran yakala
                 if (N1_cand < N1_raw || (N2 === 1 && (N1_cand / n_max_reg) < 0.82 && pcbLayers >= 4)) {
                     const N2_alt = N2 + 1;
                     const N1_alt = Math.floor(N2_alt * n_max_reg);
@@ -801,7 +783,6 @@ window.hesapla = function (scrollToAlert = false) {
         }
     }
 
-    // Topoloji voltaj kazancı & Vin,min regülasyon doğrulaması
     let topoCheck = { ok: true, badgeText: '', alertMsg: '', warnLevel: 'none' };
     if (compMode === 'transformer') {
         const topoLabelMap = {
@@ -993,7 +974,7 @@ window.hesapla = function (scrollToAlert = false) {
         const Imag = (vinNom * D_fwd_nom) / (f_Hz * Math.max(Lm_H_now, 1e-9));
         I_pri_rms = Math.sqrt(Math.pow(iout / Math.max(turnsRatio, 0.15), 2) * Math.max(D_fwd_nom, 0.05) + (Imag * Imag) / 3);
     } else if (isResonantLLC) {
-        const kSin = Math.PI / (2 * Math.SQRT2); // ≈ 1.111 sinüzoidal şekil faktörü
+        const kSin = Math.PI / (2 * Math.SQRT2);
         const Imag_pk = (v_pri_nom * 0.5) / (2 * f_Hz * Math.max(Lm_H_now, 1e-9));
         I_sec_rms = iout * kSin;
         const I_pri_load = (iout / Math.max(turnsRatio, 0.15)) * kSin;
@@ -1044,7 +1025,7 @@ window.hesapla = function (scrollToAlert = false) {
     const P_fe_W = Pv_W_m3 * (core.Ve * 1e-9);
     const P_cu_W = (I_pri_rms * I_pri_rms * R_ac_pri) + (I_sec_rms * I_sec_rms * R_ac_sec);
 
-    // Alan çarpımı (Ap = Ae * Aw) tabanlı minimum gerekli efektif nüve hacmi (planar Ku ≈ 0.25, J_ref = 5 A/mm²)
+    // (planar Ku ≈ 0.25, J_ref = 5 A/mm²)
     const Ku_planar = 0.25;
     const J_ref_A_m2 = 5.0e6;
     const Kf_topo = (topo === 'forward' || topo === 'flyback') ? 2.22 : 4.0;
@@ -1054,7 +1035,7 @@ window.hesapla = function (scrollToAlert = false) {
     const L_energy_uH = (compMode === 'transformer' && topo === 'flyback' && gapMissing && L_fly_req_uH > 0) ? L_fly_req_uH : Lm_uH;
     const Wmax_uWs = Math.max(5, Math.round(0.5 * L_energy_uH * Math.pow(I_pri_rms * 1.4, 2)));
 
-    // RMS akım yoğunluğu J (A/mm²) ve tahmini doğal konveksiyon sıcaklık artışı ΔT (°C)
+    // RMS J (A/mm²) and ΔT (°C)
     const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
     const A_cu_sec_mm2 = compMode === 'transformer' ? Math.max(1e-4, W_sec_mm * (t_cu_um / 1000) * secParallelFactor) : 0;
     const J_pri_A_mm2 = I_pri_rms / A_cu_pri_mm2;
@@ -1064,7 +1045,7 @@ window.hesapla = function (scrollToAlert = false) {
     const Rth_est_C_W = 48.0 * Math.pow(Ve_cm3, -0.54);
     const deltaT_est_C = (P_fe_W + P_cu_W) * Rth_est_C_W;
 
-    // Interleaving karşılaştırma grafiği için 3 dizilimin gerçek fiziksel metrikleri
+    // Interleaving graphics and metrics
     const calcModeMetrics = (modeKey) => {
         const rSeq = buildRoleSequence(priLayers, secLayers, modeKey, compMode);
         const { m_eff_pri: mp, m_eff_sec: ms, p_int: pint } = computeStackupDowellMeff(rSeq, priPlan, N1, secPlan, N2, compMode);
@@ -1200,7 +1181,7 @@ function buildLayerSchedule(roles, priPlan, secPlan, Wp, Ws, S, getPriLen, getSe
 }
 
 // ----------------------------------------------------------------
-// 5. ARAYÜZ, TABLO VE ADVANCED OPTIMIZER DOM SENKRONU
+// 5. Interface with DOM elements for advanced optimizer
 // ----------------------------------------------------------------
 function syncAdvancedOptimizerDomFlags(s) {
     if (!cachedVeOptEl) cachedVeOptEl = document.getElementById('VeOpt') || document.getElementById('VeOpt_planar');
@@ -1500,7 +1481,7 @@ function syncFootprintLayerDropdown(s) {
 }
 
 // ----------------------------------------------------------------
-// 6. GÖRÜNTÜLEME SEKMELERİ VE FOOTPRINT GEOMETRİ MOTORU
+// 6. Geometry / view switching for planar design
 // ----------------------------------------------------------------
 window.switchPlanarView = function (view) {
     currentPlanarView = view;
@@ -1714,7 +1695,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
         }
     };
 
-    // A) TEK TURLU SARGI (Örn. Sekonder 1T): X=0 eksenine göre %100 ayna simetrik çift çıkış kolu
+    // A) Single-turn spiral (or single-turn with stub) for 0.5 ≤ turns ≤ 1.0
     if (Math.abs(safeTurns - 1.0) < 1e-3) {
         if (usePolar) {
             const baseR = Math.max(innerW, innerH) / 2;
@@ -1809,7 +1790,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             pushLine(-xTerm, yJoin, -xTerm, yStub, 4);
         }
     }
-    // B) ÇOK TURLU POLAR SPİRAL (Yuvarlak orta bacak / Dairesel / Çokgen) - Tam normal-offset DRC korumalı
+        // B) Turns > 1.0: Spiral with multiple turns (polar or rectangular)
     else if (usePolar) {
         const baseR = Math.max(innerW, innerH) / 2;
         const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
@@ -1871,7 +1852,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             pushPt(bx + k * pitch * nx, by + k * pitch * ny);
         }
     }
-    // C) ÇOK TURLU KARE / DİKDÖRTGEN (45° Miter PCB İz Yönlendirme)
+    // C) Multiple turns rectangular or square (45°)
     else if (shapeKey === 'square') {
         const hx = innerW / 2;
         const hy = innerH / 2;
@@ -1915,7 +1896,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             }
         }
     }
-    // D) ÇOK TURLU STADYUM (ELP / Dikdörtgen Orta Bacak) - Ayrık İç/Dış Via + Tam Normal-Offset
+    // D) Multiple turns stadium (ELP / rectangular)
     else {
         const hx = innerW / 2;
         const hy = innerH / 2;
@@ -2153,7 +2134,7 @@ window.render2DFootprint = function () {
 };
 
 // ----------------------------------------------------------------
-// 7. 2D KATMAN KESİTİ (PCB STACKUP & NÜVE PENCERESİ)
+// 7. 2D Layer Cutoff (PCB STACKUP & Core Frame)
 // ----------------------------------------------------------------
 window.render2DStackup = function () {
     const container = document.getElementById('stackupSvgContainer');
@@ -2219,7 +2200,7 @@ window.render2DStackup = function () {
 };
 
 // ----------------------------------------------------------------
-// 8. 3D PLANAR TRAFO & PCB MODELLEME (THREE.JS + EXPLODE + X-RAY)
+// 8. 3D PLANAR TRANSFORMER & PCB MODELING (THREE.JS + EXPLODE + X-RAY)
 // ----------------------------------------------------------------
 function ensureCCW2D(pts) {
     let area = 0;
@@ -2466,7 +2447,7 @@ window.toggle3DXray = function (enabled) {
 };
 
 // ----------------------------------------------------------------
-// 9. GRAFİKLER (CHART.JS)
+// 9. GRAPHS (CHART.JS)
 // ----------------------------------------------------------------
 function updateCharts() {
     const s = lastPlanarState;
@@ -2697,7 +2678,7 @@ function updateCharts() {
 
 
 // ----------------------------------------------------------------
-// 10. STANDART MOD TABLOSU & FIREBASE ADVANCED AI ENTEGRASYONU
+// 10. STANDARD MODE TABLE & FIREBASE ADVANCED AI INTEGRATION
 // ----------------------------------------------------------------
 function installPlanarApiInterceptor() {
     if (!window.apiService || window.apiService._planarPatched) return;
@@ -2895,7 +2876,7 @@ window.selectCatalogPlanarCore = function (coreId) {
 };
 
 // ----------------------------------------------------------------
-// 11. SVG VE ÇOK KATMANLI KiCad (.kicad_mod) FOOTPRINT DIŞA AKTARIM
+// 11. SVG VE Multiple Layer KiCad (.kicad_mod) Footprint Export
 // ----------------------------------------------------------------
 window.exportPlanarSVG = function () {
     const svgEl = document.getElementById('planarFootprintSvg');
@@ -2944,7 +2925,6 @@ window.exportKiCadFootprint = function () {
         });
     }
 
-    // Tablodaki tüm PCB katmanlarını (F.Cu, In1.Cu..InN.Cu, B.Cu) gerçek tur sayılarıyla çiz
     const nLayers = s.layersList.length;
     let firstPriSpiral = null;
     let firstSecSpiral = null;
