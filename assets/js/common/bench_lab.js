@@ -1,3 +1,4 @@
+
 /* Bench envelope and loss correlation.
    SPDX-License-Identifier: AGPL-3.0-only
    Reads the topology page after Calculate.
@@ -107,9 +108,6 @@
             stConditional: "Koşullu.",
             stIncomplete: "Eksik veri.",
             stMismatch: "Uyumsuz.",
-            termSR: "Senkron doğrultucu (SR MOSFET)",
-            diodeVSR: "SR MOSFET Vds (kapalı durum)",
-            suspectSR: "Olası kaynak: SR MOSFET.",
             incBand: "Kayıp kabul bandında ama model eksik: Llk bilinmediği için snubber / kelepçe kaybı hesaba katılmadı. Bu eşleşme doğrulama sayılmaz.",
             incNoData: "Modelde kayıp verisi yok. Karşılaştırma yapılamaz.",
             condMeas: "Pin ve verim ölçümleri birbirini tutmuyor, eşleşme koşullu.",
@@ -202,9 +200,6 @@
             stConditional: "Conditional.",
             stIncomplete: "Incomplete.",
             stMismatch: "Mismatch.",
-            termSR: "Synchronous rectifier (SR MOSFET)",
-            diodeVSR: "SR MOSFET Vds (off state)",
-            suspectSR: "Likely source: SR MOSFET.",
             incBand: "Loss is inside the acceptance band but the model is incomplete: Llk is unknown, so snubber / clamp loss is not counted. This match is not a validation.",
             incNoData: "The model has no loss data. No comparison is possible.",
             condMeas: "Pin and efficiency measurements disagree, the match is conditional.",
@@ -297,9 +292,6 @@
             stConditional: "Bedingt.",
             stIncomplete: "Unvollständig.",
             stMismatch: "Abweichung.",
-            termSR: "Synchrongleichrichter (SR-MOSFET)",
-            diodeVSR: "SR-MOSFET Vds (Sperrzustand)",
-            suspectSR: "Mögliche Quelle: SR-MOSFET.",
             incBand: "Verlust liegt im Akzeptanzband, aber das Modell ist unvollständig: Llk unbekannt, daher fehlt der Snubber- / Klemmverlust. Diese Übereinstimmung ist keine Validierung.",
             incNoData: "Das Modell enthält keine Verlustdaten. Kein Vergleich möglich.",
             condMeas: "Pin- und Wirkungsgradmessung widersprechen sich, die Übereinstimmung ist bedingt.",
@@ -364,7 +356,6 @@
             : num("cOutput", num("c2Output", cout > 0 ? cout : 0));
         return {
             fam: fam,
-            sync: fam === "dab" || isSync(),
             vin: vin,
             vout: vout,
             iout: iout,
@@ -388,16 +379,6 @@
     }
 
     function isResonant(fam) { return LM.isResonant(fam); }
-
-    /* Synchronous rectification selected on the page (LLC: rectifierType = "sr";
-       buck / boost family: rectifierMode = "sync"). There is then no rectifier diode:
-       no PN reverse recovery, and the secondary loss belongs to the SR MOSFET. */
-    function isSync() {
-        var r = document.getElementById("rectifierType");
-        if (r) return r.value === "sr";
-        var m = document.getElementById("rectifierMode");
-        return !!m && m.value === "sync";
-    }
 
     /* Leakage inductance only exists where there is a transformer (or coupled winding).
        Inductor-only topologies get no Llk, no snubber term and no Llk field. */
@@ -595,31 +576,9 @@
         return d.vin;
     }
 
-    /* Reverse voltage of the secondary rectifier device (diode, or the SR MOSFET Vds when sync).
-       Per family, from each page's own model / circuit:
-         flyback          Vout + Vin/n
-         weinberg         max( D1/D2: 2 (Vout + Vd),  D3: (Vin - Vr)/n + Vout )   (same as weinberg.js)
-         single, 2-trans  Vin/n         forward diode and freewheel diode both block Vsec = Vin/n
-         half-bridge      Vin/(2n)      diode bridge on the secondary, Vsec = Vin/(2n)
-         full-bridge      Vin/n         diode bridge on the secondary, Vsec = Vin/n
-         llc-half         2 Vout        center-tapped; llc-full: Vout (bridge). The page's own "vdRev"
-                                        is used when it has been calculated.
-         dab, sab         Vout          secondary bridge devices see Vout
-         inductor-only    as in the switch topologies below */
-    function pageVdRev() {
-        var el = document.getElementById("vdRev");
-        if (!el) return NaN;
-        var v = parseFloat(String(el.innerText).replace(",", "."));
-        return v > 0 ? v : NaN;
-    }
     function diodeVr(d) {
         switch (d.fam) {
-            case "flyback": return d.vout + d.vin / d.n;
-            case "weinberg":
-                var c = window.weinbergLastCalc;
-                var wn = (c && c.n > 0) ? c.n : d.n;
-                var wVr = (c && c.Vr > 0) ? c.Vr : (d.vout + d.vf) * wn;
-                return Math.max(2 * (d.vout + d.vf), (d.vin - wVr) / wn + d.vout);
+            case "flyback": return d.vout + d.vf + d.vin / d.n;
             case "buck": return d.vin;
             case "boost":
             case "pfc":
@@ -630,15 +589,8 @@
             case "zeta": return d.vin + d.vout;
             case "llc-half":
             case "llc-full":
-                var pv = pageVdRev();
-                if (pv > 0) return pv;
-                return d.fam === "llc-half" ? 2 * d.vout : d.vout;
             case "dab":
             case "sab": return d.vout;
-            case "single":
-            case "two-transistor":
-            case "full-bridge": return d.vin / d.n;
-            case "half-bridge": return d.vin / (2 * d.n);
             default: return d.vin / d.n + d.vout;
         }
     }
@@ -717,7 +669,7 @@
                 rip: rippleCell(ripplePk(d, pt))
             };
         });
-        return { cells: cells, full: full, showUndamped: showUndamped, sync: !!d.sync };
+        return { cells: cells, full: full, showUndamped: showUndamped };
     }
 
     /* Leakage-related loss for the topology class.
@@ -762,7 +714,6 @@
             copper: copper,
             switching: switching,
             diode: diode,
-            sync: !!d.sync,
             snubber: snub,
             snubberAssumed: !!(ll && ll.watts > 0 && ll.assumed),
             leakCls: ll ? ll.cls : "none",
@@ -794,12 +745,6 @@
             keys = ["vds", "dvr", "rec", "ipk", "rip"];
             labels = ["vds", "diodeV", "diode", "ipri", "ripple"];
             diags = ["vdsDiag", "diodeVDiag", "diodeDiag", "ipriDiag", "rippleDiag"];
-        }
-        // Synchronous rectifier: no diode recovery row, and the voltage row is the SR MOSFET stress
-        if (env.sync) {
-            var ri = keys.indexOf("rec");
-            keys.splice(ri, 1); labels.splice(ri, 1); diags.splice(ri, 1);
-            labels[labels.indexOf("diodeV")] = "diodeVSR";
         }
         var s = t;
         var html = "<div style=\"overflow-x:auto;\"><table class=\"table table-sm\" style=\"color:#e0e0e0;min-width:720px;\"><thead><tr>";
@@ -985,12 +930,9 @@
         var rows = [
             [t("termCore"), b.coreKnown ? fmtW(b.core) : "—"],
             [t("termCopper"), fmtW(b.copper)],
-            [t("termSw"), fmtW(b.switching)]
+            [t("termSw"), fmtW(b.switching)],
+            [t("termDiode"), fmtW(b.diode)]
         ];
-        // With a synchronous rectifier the "diode" figures are the SR MOSFET loss.
-        // Buck / boost pages report it under the switch term, so the row is left out when it is 0.
-        if (!d.sync) rows.push([t("termDiode"), fmtW(b.diode)]);
-        else if (b.diode > 0) rows.push([t("termSR"), fmtW(b.diode)]);
         // The snubber row only exists for transformer topologies where Llk is a loss
         if (leak.cls === "clamp") rows.push([t("termSnub"), b.snubber > 0 ? fmtW(b.snubber) : "—"]);
         rows.push([t("termOther"), fmtW(b.other)]);
@@ -1090,7 +1032,7 @@
         else if (b.snubber > 0 && b.snubber > Math.abs(gap)) cause = t("suspectSnub");
         else if (llkMissing) cause = t("suspectLlk");
         else if (leak.cls === "recovered" && b.recoveredW > 0.5 * Math.abs(gap)) cause = t("suspectRing");
-        else if (b.diode > b.switching && b.diode > 0.2 * Math.abs(gap)) cause = t(b.sync ? "suspectSR" : "suspectDiode");
+        else if (b.diode > b.switching && b.diode > 0.2 * Math.abs(gap)) cause = t("suspectDiode");
         else if (b.copper >= b.switching) cause = t("suspectCu");
         else cause = t("suspectSw");
         return { status: llkMissing ? "incomplete" : "mismatch", text: cause + tempBit };
