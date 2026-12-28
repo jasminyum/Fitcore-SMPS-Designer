@@ -527,7 +527,7 @@ window.hesapla = function (scrollToAlert = false) {
     const interleaving = document.getElementById('interleavingMode').value;
     const secConnMode = document.getElementById('secConnectionMode')?.value || 'parallel';
     const S_mm = Math.max(0.08, parseFloat(document.getElementById('traceSpacing').value) || 0.25);
-    const clearance_mm = Math.max(0.1, parseFloat(document.getElementById('coreClearance').value) || 0.45);
+    const clearance_mm = Math.max(0.1, parseFloat(document.getElementById('coreClearance').value) || 0.55);
     const h_ins_mm = Math.max(0.05, parseFloat(document.getElementById('prepregThickness').value) || 0.20);
     const isManual = document.getElementById('testOwnDesignCheck').checked;
 
@@ -1464,19 +1464,22 @@ function syncFootprintLayerDropdown(s) {
     const sel = document.getElementById('viewLayerSelect');
     if (!sel || !s || !Array.isArray(s.layersList)) return;
     const prevVal = sel.value;
-    const opts = s.layersList.map((l, idx) => {
-        const shortRole = l.isPri !== false ? 'Pri' : 'Sec';
-        const parTag = l.isParallelLayer ? ' ||' : '';
-        return `<option value="layer_${idx}">L${idx + 1}: ${shortRole} (${l.turns}T${parTag})</option>`;
-    });
+    const opts = [
+        `<option value="all">${planarT('planar_view_all_layers', 'All Layers (Footprint)')}</option>`,
+        ...s.layersList.map((l, idx) => {
+            const shortRole = l.isPri !== false ? 'Pri' : 'Sec';
+            const parTag = l.isParallelLayer ? ' ||' : '';
+            return `<option value="layer_${idx}">L${idx + 1}: ${shortRole} (${l.turns}T${parTag})</option>`;
+        })
+    ];
     sel.innerHTML = opts.join('');
     if (Array.from(sel.options).some(o => o.value === prevVal)) {
         sel.value = prevVal;
     } else if (prevVal === 'sec') {
         const firstSecIdx = s.layersList.findIndex(l => l.isPri === false);
-        sel.value = firstSecIdx >= 0 ? `layer_${firstSecIdx}` : 'layer_0';
+        sel.value = firstSecIdx >= 0 ? `layer_${firstSecIdx}` : 'all';
     } else {
-        sel.value = 'layer_0';
+        sel.value = 'all';
     }
 }
 
@@ -1675,13 +1678,18 @@ function planarCutoutSvg(core, stroke, sw) {
     return svg;
 }
 
-function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clearance, shapeKey = 'stadium', core = null, flip180 = false) {
+function generateContinuousSpiralPath(
+    cx, cy, innerW, innerH, turns, W, S, clearance,
+    shapeKey = 'stadium', core = null, flip180 = false,
+    mirrorX = false, oppKeepoutY = 0, connectInnerCenter = false
+) {
     const pts = [];
     const pitch = W + S;
     const r0 = clearance + W / 2;
     const safeTurns = Math.max(0.5, Number(turns) || 1);
     const isRoundCore = Boolean(core && core.centerShape === 'round' && core.family !== 'CustomAir');
     const usePolar = isRoundCore || shapeKey === 'circular' || shapeKey === 'octagonal' || shapeKey === 'hexagonal';
+    const keepout = Math.max(0, Number(oppKeepoutY) || 0);
 
     const pushPt = (x, y) => {
         if (pts.length === 0 || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - y) > 1e-5) {
@@ -1695,7 +1703,20 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
         }
     };
 
-    // A) Single-turn spiral (or single-turn with stub) for 0.5 ≤ turns ≤ 1.0
+    const polarOppBump = (theta, baseR) => {
+        if (keepout <= 0) return 0;
+        let openHalf = Math.PI * 0.30;
+        if (isRoundCore) {
+            const rCav = (core.E || (baseR * 2 + 4)) / 2;
+            const xOpen = (core.W_open || core.E_min || core.E * 0.75) / 2;
+            openHalf = Math.max(0.35, Math.asin(Math.min(0.92, Math.max(0.40, xOpen / rCav))) * 0.90);
+        }
+        let d = ((theta + Math.PI / 2) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+        if (Math.abs(d) >= openHalf) return 0;
+        return keepout * 0.5 * (1 + Math.cos(Math.PI * d / openHalf));
+    };
+
+    // A) (turns === 1.0)
     if (Math.abs(safeTurns - 1.0) < 1e-3) {
         if (usePolar) {
             const baseR = Math.max(innerW, innerH) / 2;
@@ -1703,28 +1724,32 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
             const halfGap = Math.min(R * 0.58, Math.max(W / 2 + Math.max(S, 0.55) / 2, W * 0.60));
             const gapAng = Math.asin(Math.min(0.84, halfGap / Math.max(R, 0.5)));
-            const aStart = Math.PI / 2 - gapAng;
+            const aStart = connectInnerCenter ? (Math.PI / 2) : (Math.PI / 2 - gapAng);
             const aEnd = -1.5 * Math.PI + gapAng;
 
             const polarPt = (theta) => {
-                let R_eff = R;
+                let R_eff = R + polarOppBump(theta, baseR);
                 if (nSides > 0 && !isRoundCore) {
                     const sector = (2 * Math.PI) / nSides;
                     let mod = (theta + Math.PI / nSides) % sector;
                     if (mod < 0) mod += sector;
                     const angLocal = mod - sector / 2;
                     const polyScale = Math.cos(sector / 2) / Math.max(0.4, Math.cos(angLocal));
-                    R_eff = R * (0.14 + 0.86 * polyScale);
+                    R_eff = R_eff * (0.14 + 0.86 * polyScale);
                 }
                 return [R_eff * Math.cos(theta), R_eff * Math.sin(theta)];
             };
 
             const pStartArc = polarPt(aStart);
             const pEndArc = polarPt(aEnd);
-            const yStub = Math.max(pStartArc[1], R) + Math.max(1.3, Math.min(3.0, W * 0.30 + 0.9));
+            const yStub = Math.max(pEndArc[1], R) + Math.max(1.3, Math.min(3.0, W * 0.30 + 0.9));
 
-            pushPt(pStartArc[0], yStub);
-            pushLine(pStartArc[0], yStub, pStartArc[0], pStartArc[1], 4);
+            if (connectInnerCenter) {
+                pushPt(pStartArc[0], pStartArc[1]);
+            } else {
+                pushPt(pStartArc[0], yStub);
+                pushLine(pStartArc[0], yStub, pStartArc[0], pStartArc[1], 4);
+            }
             const arcSteps = 160;
             for (let i = 1; i <= arcSteps; i++) {
                 const theta = aStart + (aEnd - aStart) * (i / arcSteps);
@@ -1734,7 +1759,8 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             pushLine(pEndArc[0], pEndArc[1], pEndArc[0], yStub, 4);
         } else {
             const hx = innerW / 2;
-            const hy = innerH / 2;
+            const hyPos = innerH / 2;
+            const hyNeg = innerH / 2 + keepout;
             const isSquare = (shapeKey === 'square');
             const arcSteps = 24;
             const cornerPt = (cx_c, cy_c, r, ang) => {
@@ -1748,7 +1774,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             const xChannel = hx + r0;
             const minHalfGap = W / 2 + Math.max(S, 0.55) / 2;
             let xTerm = Math.min(xChannel, Math.max(minHalfGap, hx * 0.55 + W * 0.22));
-            const yLoop = hy + r0;
+            const yLoop = hyPos + r0;
             const yStub = yLoop + Math.max(1.3, Math.min(3.0, W * 0.28 + 0.9));
 
             let a0_br = Math.PI / 2;
@@ -1756,56 +1782,65 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             if (xTerm >= hx) {
                 const cosA = Math.min(1.0, Math.max(0.0, (xTerm - hx) / Math.max(r0, 1e-4)));
                 a0_br = Math.acos(cosA);
-                const pJoin = cornerPt(hx, hy, r0, a0_br);
+                const pJoin = cornerPt(hx, hyPos, r0, a0_br);
                 xTerm = pJoin[0];
                 yJoin = pJoin[1];
             }
 
-            pushPt(xTerm, yStub);
-            pushLine(xTerm, yStub, xTerm, yJoin, 4);
-            if (xTerm < hx) pushLine(xTerm, yLoop, hx, yLoop, 4);
+            if (connectInnerCenter) {
+                pushPt(0, yLoop);
+                pushLine(0, yLoop, hx, yLoop, 5);
+                for (let s = 1; s <= arcSteps; s++) {
+                    const p = cornerPt(hx, hyPos, r0, (Math.PI / 2) * (1 - s / arcSteps));
+                    pushPt(p[0], p[1]);
+                }
+            } else {
+                pushPt(xTerm, yStub);
+                pushLine(xTerm, yStub, xTerm, yJoin, 4);
+                if (xTerm < hx) pushLine(xTerm, yLoop, hx, yLoop, 4);
+                for (let s = 1; s <= arcSteps; s++) {
+                    const p = cornerPt(hx, hyPos, r0, a0_br * (1 - s / arcSteps));
+                    pushPt(p[0], p[1]);
+                }
+            }
 
+            pushLine(hx + r0, hyPos, hx + r0, -hyNeg, 10);
             for (let s = 1; s <= arcSteps; s++) {
-                const p = cornerPt(hx, hy, r0, a0_br * (1 - s / arcSteps));
+                const p = cornerPt(hx, -hyNeg, r0, -(Math.PI / 2) * (s / arcSteps));
                 pushPt(p[0], p[1]);
             }
-            pushLine(hx + r0, hy, hx + r0, -hy, 10);
+            pushLine(hx, -hyNeg - r0, -hx, -hyNeg - r0, 8);
             for (let s = 1; s <= arcSteps; s++) {
-                const p = cornerPt(hx, -hy, r0, -(Math.PI / 2) * (s / arcSteps));
+                const p = cornerPt(-hx, -hyNeg, r0, -Math.PI / 2 - (Math.PI / 2) * (s / arcSteps));
                 pushPt(p[0], p[1]);
             }
-            pushLine(hx, -hy - r0, -hx, -hy - r0, 8);
-            for (let s = 1; s <= arcSteps; s++) {
-                const p = cornerPt(-hx, -hy, r0, -Math.PI / 2 - (Math.PI / 2) * (s / arcSteps));
-                pushPt(p[0], p[1]);
-            }
-            pushLine(-hx - r0, -hy, -hx - r0, hy, 10);
+            pushLine(-hx - r0, -hyNeg, -hx - r0, hyPos, 10);
 
             const aEnd_bl = Math.PI - a0_br;
             for (let s = 1; s <= arcSteps; s++) {
-                const p = cornerPt(-hx, hy, r0, Math.PI - (Math.PI - aEnd_bl) * (s / arcSteps));
+                const p = cornerPt(-hx, hyPos, r0, Math.PI - (Math.PI - aEnd_bl) * (s / arcSteps));
                 pushPt(p[0], p[1]);
             }
             if (xTerm < hx) pushLine(-hx, yLoop, -xTerm, yLoop, 4);
             pushLine(-xTerm, yJoin, -xTerm, yStub, 4);
         }
     }
-        // B) Turns > 1.0: Spiral with multiple turns (polar or rectangular)
+    // B) (ER/EQ/RM)
     else if (usePolar) {
         const baseR = Math.max(innerW, innerH) / 2;
         const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
-        let rampHalf = Math.PI * 0.24;
+        let rampSpan = Math.PI * 0.34;
         if (isRoundCore) {
             const rCav = (core.E || (baseR * 2 + 4)) / 2;
-            const xOpen = ((core.W_open || core.E_min || core.E * 0.75) / 2);
+            const xOpen = (core.W_open || core.E_min || core.E * 0.75) / 2;
             const openHalfAngle = Math.asin(Math.min(0.92, Math.max(0.42, xOpen / rCav)));
-            rampHalf = Math.max(0.45, openHalfAngle * 0.85);
+            rampSpan = Math.max(0.38, openHalfAngle * 0.90);
         }
 
         const stepsPerTurn = 180;
-        const rampFrac = (2 * rampHalf) / (2 * Math.PI);
+        const rampFrac = rampSpan / (2 * Math.PI);
         const nonRamp = 1 - rampFrac;
-        const thetaStart = Math.PI / 2 - rampHalf;
+        const thetaStart = Math.PI / 2; // x = 0 inner
 
         const baseTurnPts = [];
         for (let m = 0; m <= stepsPerTurn; m++) {
@@ -1819,14 +1854,14 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
                 rBase = baseR + r0 + sVal * pitch;
             }
             const theta = thetaStart - frac * 2 * Math.PI;
-            let R_eff = rBase;
+            let R_eff = rBase + polarOppBump(theta, baseR);
             if (nSides > 0 && !isRoundCore) {
                 const sector = (2 * Math.PI) / nSides;
                 let mod = (theta + Math.PI / nSides) % sector;
                 if (mod < 0) mod += sector;
                 const angLocal = mod - sector / 2;
                 const polyScale = Math.cos(sector / 2) / Math.max(0.4, Math.cos(angLocal));
-                R_eff = rBase * (0.14 + 0.86 * polyScale);
+                R_eff = R_eff * (0.14 + 0.86 * polyScale);
             }
             baseTurnPts.push([R_eff * Math.cos(theta), R_eff * Math.sin(theta)]);
         }
@@ -1841,7 +1876,7 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             baseNormals.push([-dy / L, dx / L]);
         }
 
-        const endLimitU = safeTurns >= 1.5 ? (safeTurns - rampFrac * 0.65) : safeTurns;
+        const endLimitU = safeTurns >= 1.5 ? (safeTurns - rampFrac * 0.72) : safeTurns;
         const endStepsTotal = Math.max(20, Math.round(endLimitU * stepsPerTurn));
         for (let i = 0; i <= endStepsTotal; i++) {
             const u = i / stepsPerTurn;
@@ -1852,59 +1887,61 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             pushPt(bx + k * pitch * nx, by + k * pitch * ny);
         }
     }
-    // C) Multiple turns rectangular or square (45°)
     else if (shapeKey === 'square') {
         const hx = innerW / 2;
-        const hy = innerH / 2;
+        const hyPos = innerH / 2;
+        const hyNeg = innerH / 2 + keepout;
         const fullTurns = Math.floor(safeTurns);
         const rem = safeTurns - fullTurns;
         const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
-        const chamBase = Math.max(0.15, Math.min(W * 0.45, Math.min(hx, hy) * 0.35));
+        const chamBase = Math.max(0.15, Math.min(W * 0.45, Math.min(hx, hyPos) * 0.35));
         const t225 = Math.SQRT2 - 1;
-        const xStart = Math.min(hx * 0.50, Math.max(0.15, hx - 0.30));
+        const xStart = 0;
 
         for (let k = 0; k < totalLoops; k++) {
             const isLast = (k === totalLoops - 1);
             const rk = r0 + k * pitch;
             const fracLim = (isLast && rem > 1e-3) ? rem : 1.0;
             const X = hx + rk;
-            const Y = hy + rk;
-            const c = Math.min(chamBase + k * pitch * t225, Math.min(X, Y) * 0.62);
+            const Ypos = hyPos + rk;
+            const Yneg = hyNeg + rk;
+            const c = Math.min(chamBase + k * pitch * t225, Math.min(X, Ypos) * 0.62);
 
             if (k === 0) {
-                pushPt(xStart, Y);
-                pushLine(xStart, Y, X - c, Y, 5);
+                pushPt(xStart, Ypos);
+                pushLine(xStart, Ypos, X - c, Ypos, 5);
             } else {
-                pushLine(pts[pts.length - 1][0], Y, X - c, Y, 6);
+                pushLine(pts[pts.length - 1][0], Ypos, X - c, Ypos, 6);
             }
             if (fracLim < 0.2) break;
 
-            pushLine(X - c, Y, X, Y - c, 3);
-            pushLine(X, Y - c, X, -Y + c, 8);
+            pushLine(X - c, Ypos, X, Ypos - c, 3);
+            pushLine(X, Ypos - c, X, -Yneg + c, 8);
             if (fracLim < 0.45) break;
 
-            pushLine(X, -Y + c, X - c, -Y, 3);
-            pushLine(X - c, -Y, -X + c, -Y, 6);
+            pushLine(X, -Yneg + c, X - c, -Yneg, 3);
+            pushLine(X - c, -Yneg, -X + c, -Yneg, 6);
             if (fracLim < 0.7) break;
 
-            pushLine(-X + c, -Y, -X, -Y + c, 3);
+            pushLine(-X + c, -Yneg, -X, -Yneg + c, 3);
             if (!isLast) {
-                pushLine(-X, -Y + c, -X, Y - c, 8);
-                pushLine(-X, Y - c, -X + c + pitch, Y + pitch, 5);
+                pushLine(-X, -Yneg + c, -X, Ypos - c, 8);
+                pushLine(-X, Ypos - c, -X + c + pitch, Ypos + pitch, 5);
             } else {
-                pushLine(-X, -Y + c, -X, Y + Math.max(1.0, W * 0.35), 9);
+                pushLine(-X, -Yneg + c, -X, Ypos + Math.max(1.0, W * 0.35), 9);
             }
         }
     }
-    // D) Multiple turns stadium (ELP / rectangular)
+
     else {
         const hx = innerW / 2;
-        const hy = innerH / 2;
+        const hyPos = innerH / 2;
+        const hyNeg = innerH / 2 + keepout;
         const fullTurns = Math.floor(safeTurns);
         const rem = safeTurns - fullTurns;
         const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
         const arcSteps = 28;
-        const xStart = Math.min(hx * 0.45, Math.max(0.0, hx - 0.35));
+        const xStart = 0;
 
         for (let k = 0; k < totalLoops; k++) {
             const isLast = (k === totalLoops - 1);
@@ -1912,32 +1949,32 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
             const fracLim = (isLast && rem > 1e-3) ? rem : 1.0;
 
             if (k === 0) {
-                pushPt(xStart, hy + rk);
-                pushLine(xStart, hy + rk, hx, hy + rk, 5);
+                pushPt(xStart, hyPos + rk);
+                pushLine(xStart, hyPos + rk, hx, hyPos + rk, 5);
             } else {
-                pushLine(-hx, hy + rk, hx, hy + rk, 8);
+                pushLine(-hx, hyPos + rk, hx, hyPos + rk, 8);
             }
             if (fracLim < 0.2) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = (Math.PI / 2) * (1 - s / arcSteps);
-                pushPt(hx + rk * Math.cos(a), hy + rk * Math.sin(a));
+                pushPt(hx + rk * Math.cos(a), hyPos + rk * Math.sin(a));
             }
-            pushLine(hx + rk, hy, hx + rk, -hy, 10);
+            pushLine(hx + rk, hyPos, hx + rk, -hyNeg, 10);
             if (fracLim < 0.45) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = -(Math.PI / 2) * (s / arcSteps);
-                pushPt(hx + rk * Math.cos(a), -hy + rk * Math.sin(a));
+                pushPt(hx + rk * Math.cos(a), -hyNeg + rk * Math.sin(a));
             }
-            pushLine(hx, -hy - rk, -hx, -hy - rk, 8);
+            pushLine(hx, -hyNeg - rk, -hx, -hyNeg - rk, 8);
             if (fracLim < 0.7) break;
 
             for (let s = 1; s <= arcSteps; s++) {
                 const a = -Math.PI / 2 - (Math.PI / 2) * (s / arcSteps);
-                pushPt(-hx + rk * Math.cos(a), -hy + rk * Math.sin(a));
+                pushPt(-hx + rk * Math.cos(a), -hyNeg + rk * Math.sin(a));
             }
-            pushLine(-hx - rk, -hy, -hx - rk, hy, 10);
+            pushLine(-hx - rk, -hyNeg, -hx - rk, hyPos, 10);
 
             const endStep = isLast ? Math.round(arcSteps * 0.56) : arcSteps;
             for (let s = 1; s <= endStep; s++) {
@@ -1948,14 +1985,15 @@ function generateContinuousSpiralPath(cx, cy, innerW, innerH, turns, W, S, clear
                 const nx = -(r0 + pitch) * ca;
                 const ny = r0 * sa;
                 const nlen = Math.hypot(nx, ny) || 1;
-                pushPt(-hx + x0 + k * pitch * (nx / nlen), hy + y0 + k * pitch * (ny / nlen));
+                pushPt(-hx + x0 + k * pitch * (nx / nlen), hyPos + y0 + k * pitch * (ny / nlen));
             }
         }
     }
 
-    const finalPts = pts.map(([x, y]) => (
-        flip180 ? [cx - x, cy - y] : [cx + x, cy + y]
-    ));
+    const finalPts = pts.map(([x, y]) => {
+        const mx = mirrorX ? -x : x;
+        return flip180 ? [cx - mx, cy - y] : [cx + mx, cy + y];
+    });
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     let turnLen = 0;
@@ -2033,50 +2071,432 @@ function buildFlatSpiralMesh(pts, yCenter, width, thickness, material) {
     return new THREE.Mesh(geom, material);
 }
 
+function calcInnerViaDims(W, S, clearance, maxDia = 2.0) {
+    const maxFromTrace = W + Math.min(S, 0.25) * 0.35;
+    const maxFromEdge = Math.max(0.50, (clearance + W / 2 - 0.52) * 2);
+    const size = Math.max(0.50, Math.min(maxDia, W * 0.90, maxFromTrace, maxFromEdge));
+    const drill = Math.max(0.25, Math.min(size - 0.24, size * 0.48));
+    return { size, drill, r: size / 2 };
+}
+
+function buildPlanarFootprintLayout(s) {
+    const coreArg = s.mode === 'air_spiral' ? null : s.core;
+    const body = coreBodySize(s.core);
+    const nLayers = s.layersList.length;
+    const isoGap = Math.max(s.S_mm, 0.55) + 0.25;
+    const isPolarGeom = Boolean(
+        (coreArg && coreArg.centerShape === 'round' && coreArg.family !== 'CustomAir') ||
+        s.spiralShape === 'circular' || s.spiralShape === 'octagonal' || s.spiralShape === 'hexagonal'
+    );
+    const baseHalfY = isPolarGeom ? (Math.max(s.Dx_cut, s.Dy_cut) / 2) : (s.Dy_cut / 2);
+
+    const viaPriD = Math.max(2.0, calcSafeViaRadius(s.W_pri_mm, s.S_mm, s.clearance_mm) * 2);
+    const drillPriD = Math.max(0.8, viaPriD * 0.46);
+    const viaSecD = s.mode === 'transformer'
+        ? Math.max(2.0, calcSafeViaRadius(s.W_sec_mm, s.S_mm, s.clearance_mm) * 2)
+        : viaPriD;
+    const drillSecD = Math.max(0.8, viaSecD * 0.46);
+
+    const terminalPads = [];
+    const internalVias = [];
+    const layers = [];
+
+    if (s.mode === 'air_spiral') {
+        const l0 = s.layersList[0];
+        const l1 = s.layersList[1] || { W: l0.W * 1.5 };
+        const sp = generateContinuousSpiralPath(
+            0, 0, s.Dx_cut, s.Dy_cut,
+            l0.turns, l0.W, s.S_mm, 0, s.spiralShape, null, false, false, 0, false
+        );
+        const innerV = calcInnerViaDims(l0.W, s.S_mm, 0.55, 1.4);
+        const padD = Math.max(1.6, Math.min(2.4, viaPriD));
+        const drillD = Math.max(0.7, padD * 0.46);
+        const padOffsetX = Math.max(padD + 1.5, Math.min(s.d_out_mm * 0.28, 6.0));
+        const yPad = Math.max(Math.abs(sp.minY), Math.abs(sp.maxY)) + l0.W / 2 + isoGap + padD / 2;
+
+        const P1 = { name: 'P1', label: 'P1', isSec: false, x: -padOffsetX, y: yPad, size: padD, drill: drillD, mask: true };
+        const P2 = { name: 'P2', label: 'P2', isSec: false, x: +padOffsetX, y: yPad, size: padD, drill: drillD, mask: true };
+        const PV1 = { name: 'P2', label: 'PV1', isSec: false, x: sp.startPt[0], y: sp.startPt[1], size: innerV.size, drill: innerV.drill, mask: false, kind: 'inner' };
+
+        terminalPads.push(P1, P2);
+        internalVias.push(PV1);
+
+        layers.push({
+            idx: 0, kiLayer: 'F.Cu', isSec: false, turns: l0.turns, W: l0.W, sp,
+            padName: 'P1', anchorPad: P1,
+            segments: [
+                { pts: sp.pts, width: l0.W },
+                { pts: [sp.endPt, [sp.endPt[0], P1.y], [P1.x, P1.y]], width: l0.W }
+            ]
+        });
+        layers.push({
+            idx: 1, kiLayer: 'B.Cu', isSec: false, turns: 0.5, W: l1.W, sp: null,
+            padName: 'P2', anchorPad: P2,
+            segments: [
+                { pts: [[PV1.x, PV1.y], [PV1.x, P2.y], [P2.x, P2.y]], width: Math.min(l1.W, padD) }
+            ]
+        });
+
+        const bounds = {
+            minX: Math.min(sp.minX - l0.W / 2, P1.x - padD / 2) - 2.0,
+            maxX: Math.max(sp.maxX + l0.W / 2, P2.x + padD / 2) + 2.0,
+            minY: sp.minY - l0.W / 2 - 2.5,
+            maxY: yPad + padD / 2 + 2.5
+        };
+        return {
+            hasSec: false, layers, terminalPads, internalVias, bounds,
+            textTopY: -(Math.abs(bounds.minY) + 1.5),
+            textBotY: yPad + padD / 2 + 2.5
+        };
+    }
+
+    // B) Ferrite core with Planar Transformer /  Inductor
+    const hasSec = (s.mode === 'transformer' && s.layersList.some(l => l.isPri === false));
+
+    const analyzeWinding = (isSec) => {
+        const plan = isSec ? s.secPlan : s.priPlan;
+        const ser = Math.max(1, plan?.seriesPerBranch || 1);
+        const W = isSec ? s.W_sec_mm : s.W_pri_mm;
+        const termD = isSec ? viaSecD : viaPriD;
+        const termDrill = isSec ? drillSecD : drillPriD;
+        let seq = 0;
+        const items = [];
+        s.layersList.forEach((l, idx) => {
+            const layerIsSec = (l.isPri === false && s.mode === 'transformer');
+            if (layerIsSec !== isSec) return;
+            const kiLayer = idx === 0 ? 'F.Cu' : (idx === nLayers - 1 ? 'B.Cu' : `In${idx}.Cu`);
+            const seqIdx = seq++;
+            const seriesStep = seqIdx % ser;
+            items.push({ idx, kiLayer, isSec, seqIdx, seriesStep, ser, turns: l.turns, W: l.W });
+        });
+        const allSingleTurn = items.length > 0 && items.every(it => Math.abs(it.turns - 1.0) < 1e-3);
+        const needsInnerVia = !allSingleTurn && ser >= 2;
+        const needsInnerTerminal = !allSingleTurn && (ser % 2 === 1);
+        const innerCount = (needsInnerVia ? Math.floor(ser / 2) : 0) + (needsInnerTerminal ? 1 : 0);
+        const innerDims = needsInnerTerminal
+            ? calcInnerViaDims(W, s.S_mm, s.clearance_mm, termD)
+            : calcInnerViaDims(W, s.S_mm, s.clearance_mm, 2.0);
+        const yInnerMag = baseHalfY + s.clearance_mm + W / 2;
+        return {
+            isSec, items, ser, W, termD, termDrill,
+            allSingleTurn, needsInnerVia, needsInnerTerminal, innerCount,
+            innerDims, yInnerMag, dir: isSec ? -1 : +1
+        };
+    };
+
+    const priMeta = analyzeWinding(false);
+    const secMeta = hasSec ? analyzeWinding(true) : null;
+
+    const baseInnerEdge = baseHalfY + s.clearance_mm;
+    const secExtraBotY = (priMeta.innerCount > 0)
+        ? Math.max(0, (priMeta.yInnerMag + priMeta.innerDims.r + isoGap) - baseInnerEdge)
+        : 0;
+    const priExtraTopY = (secMeta && secMeta.innerCount > 0)
+        ? Math.max(0, (secMeta.yInnerMag + secMeta.innerDims.r + isoGap) - baseInnerEdge)
+        : 0;
+
+    const buildSpirals = (meta, oppKeepoutY) => {
+        if (!meta) return;
+        meta.items.forEach(item => {
+            const isSingle = Math.abs(item.turns - 1.0) < 1e-3;
+            const mirrorX = !meta.allSingleTurn && meta.ser > 1 && (item.seriesStep % 2 === 1);
+            const connectInnerCenter = !meta.allSingleTurn && isSingle && meta.ser > 1;
+            item.mirrorX = mirrorX;
+            item.connectInnerCenter = connectInnerCenter;
+            item.sp = generateContinuousSpiralPath(
+                0, 0, s.Dx_cut, s.Dy_cut,
+                item.turns, item.W, s.S_mm, s.clearance_mm,
+                s.spiralShape, coreArg, meta.isSec, mirrorX, oppKeepoutY, connectInnerCenter
+            );
+        });
+    };
+    buildSpirals(priMeta, priExtraTopY);
+    buildSpirals(secMeta, secExtraBotY);
+
+    let globalMaxBotY = body.h / 2;
+    let globalMaxTopY = body.h / 2;
+    const allItems = [...priMeta.items, ...(secMeta ? secMeta.items : [])];
+    allItems.forEach(({ sp, W }) => {
+        const halfW = W / 2;
+        globalMaxBotY = Math.max(globalMaxBotY, sp.maxY + halfW);
+        globalMaxTopY = Math.max(globalMaxTopY, -sp.minY + halfW);
+    });
+
+    const finalizeWinding = (meta) => {
+        if (!meta || meta.items.length === 0) return null;
+        const { isSec, items, ser, W, termD, termDrill, allSingleTurn, needsInnerTerminal, innerDims, yInnerMag, dir } = meta;
+        const pPrefix = isSec ? 'S' : 'P';
+        const leftName = isSec ? 'S2' : 'P1';
+        const rightName = isSec ? 'S1' : 'P2';
+        const outerEvenName = isSec ? 'S1' : 'P1';
+        const outerOddName = isSec ? 'S2' : 'P2';
+
+        const extBridgeCount = allSingleTurn
+            ? Math.max(0, ser - 1)
+            : (ser >= 3 ? Math.floor((ser - 1) / 2) : 0);
+
+        const W_lead = allSingleTurn
+            ? Math.min(W, Math.max(termD * 1.05, 2.4))
+            : Math.min(W, Math.max(termD * 1.25, 3.6));
+
+        const bridgeDia = Math.max(1.6, Math.min(termD, Math.max(W_lead * 0.85, 1.8)));
+        const bridgeDrill = Math.max(0.7, bridgeDia * 0.46);
+        const stepPitch = Math.max(termD, bridgeDia, W_lead) + isoGap + 0.7;
+        const minHalfSpan = ((extBridgeCount + 1) * stepPitch) / 2;
+        const maxStubX = allSingleTurn
+            ? Math.max(...items.map(it => Math.max(Math.abs(it.sp.startPt[0]), Math.abs(it.sp.endPt[0]))))
+            : 0;
+        const padOffsetX = Math.max(
+            minHalfSpan,
+            Math.min(body.w * 0.34, 7.8),
+            allSingleTurn ? (maxStubX + 0.6) : 0
+        );
+
+        const maxSideY = isSec ? globalMaxTopY : globalMaxBotY;
+        const yTurn = dir * (maxSideY + isoGap + W_lead / 2);
+        const yPad = extBridgeCount > 0
+            ? dir * (Math.abs(yTurn) + W_lead / 2 + Math.max(termD / 2, bridgeDia / 2, W_lead / 2) + isoGap)
+            : dir * (maxSideY + isoGap + Math.max(termD / 2, W_lead / 2) + 0.4);
+
+        const leftPad = { name: leftName, label: leftName, isSec, x: -padOffsetX, y: yPad, size: termD, drill: termDrill, mask: true };
+        const rightPad = { name: rightName, label: rightName, isSec, x: +padOffsetX, y: yPad, size: termD, drill: termDrill, mask: true };
+        const padMap = { [leftName]: leftPad, [rightName]: rightPad };
+
+        const extBridges = [];
+        for (let b = 0; b < extBridgeCount; b++) {
+            const frac = (b + 1) / (extBridgeCount + 1);
+            const bx = -padOffsetX + frac * (2 * padOffsetX);
+            const bPadName = (b % 2 === 0) ? rightName : leftName;
+            const bv = {
+                name: bPadName, label: `${pPrefix}B${b + 1}`, isSec,
+                x: bx, y: yPad, size: bridgeDia, drill: bridgeDrill, mask: false, kind: 'bridge'
+            };
+            extBridges.push(bv);
+            internalVias.push(bv);
+        }
+
+        const innerViaCount = (!allSingleTurn && ser >= 2) ? Math.floor(ser / 2) : 0;
+        const totalInnerNodes = innerViaCount + (needsInnerTerminal ? 1 : 0);
+        const innerPitch = innerDims.size + isoGap;
+        const innerXAt = (k) => totalInnerNodes <= 1 ? 0 : ((k - (totalInnerNodes - 1) / 2) * innerPitch);
+        const yInner = dir * yInnerMag;
+
+        const innerVias = [];
+        for (let v = 0; v < innerViaCount; v++) {
+            const iv = {
+                name: outerEvenName, label: `${pPrefix}V${v + 1}`, isSec,
+                x: innerXAt(v), y: yInner, size: innerDims.size, drill: innerDims.drill, mask: false, kind: 'inner'
+            };
+            innerVias.push(iv);
+            internalVias.push(iv);
+        }
+
+        let innerTermPad = null;
+        if (needsInnerTerminal) {
+            const targetObj = padMap[outerOddName];
+            targetObj.x = innerXAt(innerViaCount);
+            targetObj.y = yInner;
+            targetObj.size = innerDims.size;
+            targetObj.drill = innerDims.drill;
+            innerTermPad = targetObj;
+        }
+
+        terminalPads.push(padMap[`${pPrefix}1`], padMap[`${pPrefix}2`]);
+
+        items.forEach(item => {
+            const { idx, kiLayer, seriesStep, turns, W: lW, sp } = item;
+            const segments = [{ pts: sp.pts, width: lW }];
+            let padName = outerEvenName;
+            let anchorPad = padMap[outerEvenName];
+
+            if (allSingleTurn) {
+                const leftPt = sp.startPt[0] <= sp.endPt[0] ? sp.startPt : sp.endPt;
+                const rightPt = sp.startPt[0] <= sp.endPt[0] ? sp.endPt : sp.startPt;
+
+                if (ser === 1) {
+                    segments.push({ pts: [leftPt, [leftPt[0], leftPad.y], [leftPad.x, leftPad.y]], width: W_lead });
+                    segments.push({ pts: [rightPt, [rightPt[0], rightPad.y], [rightPad.x, rightPad.y]], width: W_lead });
+                    padName = rightPad.name;
+                    anchorPad = rightPad;
+                } else {
+                    const chain = [leftPad, ...extBridges, rightPad];
+                    const fromNode = chain[seriesStep];
+                    const toNode = chain[seriesStep + 1];
+
+                    if (fromNode === leftPad) {
+                        segments.push({
+                            pts: [leftPt, [leftPt[0], yTurn], [fromNode.x, yTurn], [fromNode.x, fromNode.y]],
+                            width: W_lead
+                        });
+                    } else {
+                        segments.push({
+                            pts: [leftPt, [leftPt[0], fromNode.y], [fromNode.x, fromNode.y]],
+                            width: W_lead
+                        });
+                    }
+
+                    if (toNode === rightPad) {
+                        segments.push({
+                            pts: [rightPt, [rightPt[0], yTurn], [toNode.x, yTurn], [toNode.x, toNode.y]],
+                            width: W_lead
+                        });
+                    } else {
+                        segments.push({
+                            pts: [rightPt, [rightPt[0], toNode.y], [toNode.x, toNode.y]],
+                            width: W_lead
+                        });
+                    }
+
+                    if (fromNode === leftPad) {
+                        padName = leftPad.name;
+                        anchorPad = leftPad;
+                    } else if (toNode === rightPad) {
+                        padName = rightPad.name;
+                        anchorPad = rightPad;
+                    } else {
+                        padName = fromNode.name;
+                        anchorPad = fromNode;
+                    }
+                }
+            } else if (ser === 1) {
+                const outerPad = padMap[outerEvenName];
+                segments.push({ pts: [sp.endPt, [sp.endPt[0], outerPad.y], [outerPad.x, outerPad.y]], width: W_lead });
+                if (innerTermPad && Math.hypot(sp.startPt[0] - innerTermPad.x, sp.startPt[1] - innerTermPad.y) > 0.05) {
+                    segments.push({ pts: [sp.startPt, [innerTermPad.x, innerTermPad.y]], width: Math.min(lW, innerDims.size) });
+                }
+                padName = outerPad.name;
+                anchorPad = outerPad;
+            } else {
+                const isEven = (seriesStep % 2 === 0);
+                const pairIdx = Math.floor(seriesStep / 2);
+                const outerTarget = isEven
+                    ? (seriesStep === 0 ? padMap[outerEvenName] : extBridges[pairIdx - 1])
+                    : (seriesStep === ser - 1 ? padMap[outerOddName] : extBridges[pairIdx]);
+                const innerTarget = (isEven && seriesStep === ser - 1) ? innerTermPad : innerVias[pairIdx];
+
+                segments.push({ pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead });
+                if (innerTarget && Math.hypot(sp.startPt[0] - innerTarget.x, sp.startPt[1] - innerTarget.y) > 0.05) {
+                    segments.push({ pts: [sp.startPt, [innerTarget.x, innerTarget.y]], width: Math.min(lW, innerDims.size) });
+                }
+                padName = isEven ? outerEvenName : outerOddName;
+                anchorPad = outerTarget;
+            }
+
+            layers.push({ idx, kiLayer, isSec, turns, W: lW, sp, padName, anchorPad, segments });
+        });
+
+        return { yPad, maxPadR: Math.max(termD, bridgeDia) / 2 };
+    };
+
+    const priExtent = finalizeWinding(priMeta);
+    const secExtent = hasSec ? finalizeWinding(secMeta) : null;
+    layers.sort((a, b) => a.idx - b.idx);
+
+    let minX = -body.w / 2 - 1.6, maxX = body.w / 2 + 1.6;
+    let minY = -body.h / 2 - 1.6, maxY = body.h / 2 + 1.6;
+    layers.forEach(l => {
+        l.segments.forEach(seg => {
+            const hw = seg.width / 2;
+            seg.pts.forEach(([x, y]) => {
+                if (x - hw < minX) minX = x - hw;
+                if (x + hw > maxX) maxX = x + hw;
+                if (y - hw < minY) minY = y - hw;
+                if (y + hw > maxY) maxY = y + hw;
+            });
+        });
+    });
+    [...terminalPads, ...internalVias].forEach(p => {
+        const r = p.size / 2;
+        if (p.x - r < minX) minX = p.x - r;
+        if (p.x + r > maxX) maxX = p.x + r;
+        if (p.y - r < minY) minY = p.y - r;
+        if (p.y + r > maxY) maxY = p.y + r;
+    });
+
+    const textTopY = secExtent ? (secExtent.yPad - secExtent.maxPadR - 2.5) : (minY - 2.5);
+    const textBotY = priExtent ? (priExtent.yPad + priExtent.maxPadR + 2.5) : (maxY + 2.5);
+
+    return {
+        hasSec, layers, terminalPads, internalVias,
+        bounds: { minX: minX - 2.0, maxX: maxX + 2.0, minY: minY - 2.5, maxY: maxY + 2.5 },
+        textTopY, textBotY
+    };
+}
+
 window.render2DFootprint = function () {
     const container = document.getElementById('footprintSvgContainer');
     if (!container || !lastPlanarState) return;
     const s = lastPlanarState;
     const showDims = document.getElementById('showDimsCheck')?.checked ?? true;
-    const viewLayer = document.getElementById('viewLayerSelect')?.value || 'layer_0';
-    let layerObj = s.layersList[0];
-    if (viewLayer.startsWith('layer_')) {
-        const lIdx = parseInt(viewLayer.split('_')[1]) || 0;
-        layerObj = s.layersList[lIdx] || s.layersList[0];
-    } else if (viewLayer === 'sec' && s.mode === 'transformer') {
-        layerObj = s.layersList.find(l => l.isPri === false) || s.layersList[0];
-    }
-    const isSec = (layerObj.isPri === false && s.mode === 'transformer');
-    const turns = layerObj.turns;
-    const W = layerObj.W;
-    const S = s.S_mm;
-    const traceColor = isSec ? '#2979ff' : '#c9332e';
+    const viewLayer = document.getElementById('viewLayerSelect')?.value || 'all';
+    const layout = buildPlanarFootprintLayout(s);
 
-    const innerW = s.Dx_cut;
-    const innerH = s.Dy_cut;
-    const coreArg = s.mode === 'air_spiral' ? null : s.core;
-
-    const spiral = generateContinuousSpiralPath(0, 0, innerW, innerH, turns, W, S, s.clearance_mm, s.spiralShape, coreArg, isSec);
-    const viaOuterR = calcSafeViaRadius(W, S, s.clearance_mm);
-    const padMargin = viaOuterR + W * 0.75 + 2.2;
-
-    let minX = spiral.minX - padMargin;
-    let minY = spiral.minY - padMargin;
-    let maxX = spiral.maxX + padMargin;
-    let maxY = spiral.maxY + padMargin;
-    if (s.mode !== 'air_spiral') {
-        const body = coreBodySize(s.core);
-        minX = Math.min(minX, -body.w / 2 - 1.6);
-        maxX = Math.max(maxX, body.w / 2 + 1.6);
-        minY = Math.min(minY, -body.h / 2 - 1.6);
-        maxY = Math.max(maxY, body.h / 2 + 1.6);
-    }
-
+    const { minX, maxX, minY, maxY } = layout.bounds;
     const totalSpanX = Math.max(8, maxX - minX);
     const totalSpanY = Math.max(8, maxY - minY);
     const strokeSilk = Math.max(0.13, Math.min(totalSpanX, totalSpanY) * 0.0055);
+    const innerW = s.Dx_cut;
+    const innerH = s.Dy_cut;
     const fontSizeHoriz = Math.max(0.95, Math.min(innerW * 0.185, totalSpanX * 0.038));
     const fontSizeVert = Math.max(1.05, Math.min(innerH * 0.16, innerW * 0.24, totalSpanX * 0.042));
+
+    let activeIdx = -1;
+    if (viewLayer.startsWith('layer_')) {
+        activeIdx = parseInt(viewLayer.split('_')[1], 10);
+    } else if (viewLayer === 'sec' && s.mode === 'transformer') {
+        activeIdx = layout.layers.findIndex(l => l.isSec);
+    }
+    const isAllView = (viewLayer === 'all' || activeIdx < 0);
+
+    const layerColorsPri = ['#c9332e', '#e67e22', '#d35400', '#e74c3c'];
+    const layerColorsSec = ['#2979ff', '#26c6da', '#00acc1', '#4fc3f7'];
+    let pColIdx = 0, sColIdx = 0;
+    const colorByLayer = new Map();
+    layout.layers.forEach(l => {
+        const col = l.isSec
+            ? layerColorsSec[(sColIdx++) % layerColorsSec.length]
+            : layerColorsPri[(pColIdx++) % layerColorsPri.length];
+        colorByLayer.set(l.idx, col);
+    });
+
+    const ptsToD = (pts) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(3)} ${p[1].toFixed(3)}`).join(' ');
+
+    const orderedLayers = isAllView
+        ? layout.layers.slice().reverse()
+        : [...layout.layers.filter(l => l.idx !== activeIdx), ...layout.layers.filter(l => l.idx === activeIdx)];
+
+    let tracesSvg = '';
+    orderedLayers.forEach(l => {
+        const col = colorByLayer.get(l.idx);
+        const opacity = isAllView ? 0.72 : (l.idx === activeIdx ? 0.96 : 0.16);
+        l.segments.forEach(seg => {
+            if (!seg.pts || seg.pts.length < 2) return;
+            tracesSvg += `<path d="${ptsToD(seg.pts)}" fill="none" stroke="${col}" stroke-width="${seg.width.toFixed(3)}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>`;
+        });
+    });
+
+    let viasSvg = '';
+    layout.internalVias.forEach(v => {
+        const r = v.size / 2;
+        const dr = v.drill / 2;
+        const ringCol = v.isSec ? '#4fc3f7' : '#ffb74d';
+        viasSvg += `
+            <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${r.toFixed(3)}" fill="${ringCol}" stroke="#102030" stroke-width="${(strokeSilk * 0.6).toFixed(3)}"/>
+            <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${dr.toFixed(3)}" fill="#02101e"/>
+            <text x="${v.x.toFixed(3)}" y="${(v.y - r - 0.55).toFixed(3)}" fill="${ringCol}" font-family="Consolas, monospace" font-size="${Math.max(0.85, r * 0.95).toFixed(2)}" text-anchor="middle">${v.label}</text>`;
+    });
+
+    // (P1, P2, S1, S2)
+    let padsSvg = '';
+    layout.terminalPads.forEach(p => {
+        const r = p.size / 2;
+        const dr = p.drill / 2;
+        const lblFs = Math.max(0.95, Math.min(1.6, r * 0.95));
+        padsSvg += `
+            <circle cx="${p.x.toFixed(3)}" cy="${p.y.toFixed(3)}" r="${r.toFixed(3)}" fill="#d4af37" stroke="#8d6e63" stroke-width="${(strokeSilk * 0.6).toFixed(3)}"/>
+            <circle cx="${p.x.toFixed(3)}" cy="${p.y.toFixed(3)}" r="${dr.toFixed(3)}" fill="#02101e"/>
+            <text x="${p.x.toFixed(3)}" y="${(p.y + (p.y >= 0 ? r + lblFs * 1.15 : -(r + 0.5))).toFixed(3)}" fill="#ffe082" font-family="Consolas, monospace" font-weight="bold" font-size="${lblFs.toFixed(2)}" text-anchor="middle">${p.label}</text>`;
+    });
 
     let cutoutsSvg = '';
     if (s.mode !== 'air_spiral') {
@@ -2119,15 +2539,11 @@ window.render2DFootprint = function () {
         }
     }
 
-    const viaDrillR = viaOuterR * 0.46;
-
     container.innerHTML = `
     <svg id="planarFootprintSvg" xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(2)} ${minY.toFixed(2)} ${totalSpanX.toFixed(2)} ${totalSpanY.toFixed(2)}" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; background:#02101e;">
-        <path d="${spiral.d}" fill="none" stroke="${traceColor}" stroke-width="${W.toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="${spiral.startPt[0].toFixed(3)}" cy="${spiral.startPt[1].toFixed(3)}" r="${viaOuterR.toFixed(3)}" fill="#d4af37" stroke="#8d6e63" stroke-width="${(strokeSilk * 0.55).toFixed(3)}"/>
-        <circle cx="${spiral.startPt[0].toFixed(3)}" cy="${spiral.startPt[1].toFixed(3)}" r="${viaDrillR.toFixed(3)}" fill="#02101e"/>
-        <circle cx="${spiral.endPt[0].toFixed(3)}" cy="${spiral.endPt[1].toFixed(3)}" r="${viaOuterR.toFixed(3)}" fill="#d4af37" stroke="#8d6e63" stroke-width="${(strokeSilk * 0.55).toFixed(3)}"/>
-        <circle cx="${spiral.endPt[0].toFixed(3)}" cy="${spiral.endPt[1].toFixed(3)}" r="${viaDrillR.toFixed(3)}" fill="#02101e"/>
+        ${tracesSvg}
+        ${viasSvg}
+        ${padsSvg}
         ${cutoutsSvg}
         ${dimsSvg}
     </svg>`;
@@ -2876,7 +3292,7 @@ window.selectCatalogPlanarCore = function (coreId) {
 };
 
 // ----------------------------------------------------------------
-// 11. SVG VE Multiple Layer KiCad (.kicad_mod) Footprint Export
+// 11. SVG and (.kicad_mod) Footprint Export
 // ----------------------------------------------------------------
 window.exportPlanarSVG = function () {
     const svgEl = document.getElementById('planarFootprintSvg');
@@ -2896,13 +3312,16 @@ window.exportKiCadFootprint = function () {
     const fpName = `ATAQ_Planar_${(s.core?.name || 'Spiral').replace(/\W+/g, '_')}`;
     const hw = s.Dx_cut / 2;
     const hh = s.Dy_cut / 2;
-    const coreArg = s.mode === 'air_spiral' ? null : s.core;
     const body = coreBodySize(s.core);
+    const layout = buildPlanarFootprintLayout(s);
 
     let kicad = `(footprint "${fpName}" (version 20221018) (generator "ATAQ_Planar_Tool")\n`;
     kicad += `  (layer "F.Cu")\n`;
-    kicad += `  (fp_text reference "TR1" (at 0 ${(-body.h / 2 - 4.5).toFixed(2)}) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))\n`;
-    kicad += `  (fp_text value "${fpName}" (at 0 ${(body.h / 2 + 4.5).toFixed(2)}) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))\n`;
+    kicad += layout.hasSec
+        ? `  (net_tie_pad_groups "P1,P2" "S1,S2")\n`
+        : `  (net_tie_pad_groups "P1,P2")\n`;
+    kicad += `  (fp_text reference "TR1" (at 0 ${layout.textTopY.toFixed(2)}) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))\n`;
+    kicad += `  (fp_text value "${fpName}" (at 0 ${layout.textBotY.toFixed(2)}) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))\n`;
 
     if (s.mode !== 'air_spiral') {
         if (s.core.family === 'RM') {
@@ -2925,38 +3344,34 @@ window.exportKiCadFootprint = function () {
         });
     }
 
-    const nLayers = s.layersList.length;
-    let firstPriSpiral = null;
-    let firstSecSpiral = null;
-
-    s.layersList.forEach((l, idx) => {
-        if (s.mode === 'air_spiral' && idx > 0) return;
-        const kiLayer = idx === 0 ? 'F.Cu' : (idx === nLayers - 1 ? 'B.Cu' : `In${idx}.Cu`);
-        const isSec = (l.isPri === false);
-        const sp = generateContinuousSpiralPath(0, 0, s.Dx_cut, s.Dy_cut, l.turns, l.W, s.S_mm, s.clearance_mm, s.spiralShape, coreArg, isSec);
-        if (!isSec && !firstPriSpiral) firstPriSpiral = sp;
-        if (isSec && !firstSecSpiral) firstSecSpiral = sp;
-
-        for (let i = 1; i < sp.pts.length; i++) {
-            const [x1, y1] = sp.pts[i - 1];
-            const [x2, y2] = sp.pts[i];
-            kicad += `  (fp_line (start ${x1.toFixed(3)} ${y1.toFixed(3)}) (end ${x2.toFixed(3)} ${y2.toFixed(3)}) (stroke (width ${l.W.toFixed(3)}) (type solid)) (layer "${kiLayer}"))\n`;
-        }
+    layout.layers.forEach(l => {
+        const px = l.anchorPad.x;
+        const py = l.anchorPad.y;
+        const minSegW = Math.min(...l.segments.map(seg => seg.width));
+        const anchorD = Math.max(0.30, Math.min(l.anchorPad.size * 0.6, minSegW)).toFixed(3);
+        kicad += `  (pad "${l.padName}" smd custom (at ${px.toFixed(3)} ${py.toFixed(3)}) (size ${anchorD} ${anchorD}) (layers "${l.kiLayer}")\n`;
+        kicad += `    (options (clearance outline) (anchor circle))\n`;
+        kicad += `    (primitives\n`;
+        l.segments.forEach(seg => {
+            for (let i = 1; i < seg.pts.length; i++) {
+                const x1 = (seg.pts[i - 1][0] - px).toFixed(3);
+                const y1 = (seg.pts[i - 1][1] - py).toFixed(3);
+                const x2 = (seg.pts[i][0] - px).toFixed(3);
+                const y2 = (seg.pts[i][1] - py).toFixed(3);
+                kicad += `      (gr_line (start ${x1} ${y1}) (end ${x2} ${y2}) (width ${seg.width.toFixed(3)}))\n`;
+            }
+        });
+        kicad += `    )\n`;
+        kicad += `  )\n`;
     });
 
-    if (firstPriSpiral) {
-        const viaPriD = calcSafeViaRadius(s.W_pri_mm, s.S_mm, s.clearance_mm) * 2;
-        const drillPriD = Math.max(0.25, viaPriD * 0.46);
-        kicad += `  (pad "P1" thru_hole circle (at ${firstPriSpiral.endPt[0].toFixed(3)} ${firstPriSpiral.endPt[1].toFixed(3)}) (size ${viaPriD.toFixed(3)} ${viaPriD.toFixed(3)}) (drill ${drillPriD.toFixed(3)}) (layers "*.Cu" "*.Mask"))\n`;
-        kicad += `  (pad "P2" thru_hole circle (at ${firstPriSpiral.startPt[0].toFixed(3)} ${firstPriSpiral.startPt[1].toFixed(3)}) (size ${viaPriD.toFixed(3)} ${viaPriD.toFixed(3)}) (drill ${drillPriD.toFixed(3)}) (layers "*.Cu" "*.Mask"))\n`;
-    }
+    layout.internalVias.forEach(v => {
+        kicad += `  (pad "${v.name}" thru_hole circle (at ${v.x.toFixed(3)} ${v.y.toFixed(3)}) (size ${v.size.toFixed(3)} ${v.size.toFixed(3)}) (drill ${v.drill.toFixed(3)}) (layers "*.Cu"))\n`;
+    });
 
-    if (s.mode === 'transformer' && firstSecSpiral) {
-        const viaSecD = calcSafeViaRadius(s.W_sec_mm, s.S_mm, s.clearance_mm) * 2;
-        const drillSecD = Math.max(0.25, viaSecD * 0.46);
-        kicad += `  (pad "S1" thru_hole circle (at ${firstSecSpiral.endPt[0].toFixed(3)} ${firstSecSpiral.endPt[1].toFixed(3)}) (size ${viaSecD.toFixed(3)} ${viaSecD.toFixed(3)}) (drill ${drillSecD.toFixed(3)}) (layers "*.Cu" "*.Mask"))\n`;
-        kicad += `  (pad "S2" thru_hole circle (at ${firstSecSpiral.startPt[0].toFixed(3)} ${firstSecSpiral.startPt[1].toFixed(3)}) (size ${viaSecD.toFixed(3)} ${viaSecD.toFixed(3)}) (drill ${drillSecD.toFixed(3)}) (layers "*.Cu" "*.Mask"))\n`;
-    }
+    layout.terminalPads.forEach(p => {
+        kicad += `  (pad "${p.name}" thru_hole circle (at ${p.x.toFixed(3)} ${p.y.toFixed(3)}) (size ${p.size.toFixed(3)} ${p.size.toFixed(3)}) (drill ${p.drill.toFixed(3)}) (layers "*.Cu" "*.Mask"))\n`;
+    });
 
     kicad += `)\n`;
 
