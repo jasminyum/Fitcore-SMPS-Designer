@@ -1681,7 +1681,8 @@ function planarCutoutSvg(core, stroke, sw) {
 function generateContinuousSpiralPath(
     cx, cy, innerW, innerH, turns, W, S, clearance,
     shapeKey = 'stadium', core = null, flip180 = false,
-    mirrorX = false, oppKeepoutY = 0, connectInnerCenter = false
+    mirrorX = false, oppKeepoutY = 0, connectInnerCenter = false,
+    selfKeepoutY = 0, startXOverride = 0
 ) {
     const pts = [];
     const pitch = W + S;
@@ -1690,6 +1691,7 @@ function generateContinuousSpiralPath(
     const isRoundCore = Boolean(core && core.centerShape === 'round' && core.family !== 'CustomAir');
     const usePolar = isRoundCore || shapeKey === 'circular' || shapeKey === 'octagonal' || shapeKey === 'hexagonal';
     const keepout = Math.max(0, Number(oppKeepoutY) || 0);
+    const selfKeepout = Math.max(0, Number(selfKeepoutY) || 0);
 
     const pushPt = (x, y) => {
         if (pts.length === 0 || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - y) > 1e-5) {
@@ -1703,32 +1705,40 @@ function generateContinuousSpiralPath(
         }
     };
 
-    const polarOppBump = (theta, baseR) => {
-        if (keepout <= 0) return 0;
-        let openHalf = Math.PI * 0.30;
+    const polarSideBump = (theta, baseR, targetAng, amount) => {
+        if (amount <= 0) return 0;
+        let openHalf = Math.PI * 0.32;
         if (isRoundCore) {
             const rCav = (core.E || (baseR * 2 + 4)) / 2;
             const xOpen = (core.W_open || core.E_min || core.E * 0.75) / 2;
             openHalf = Math.max(0.35, Math.asin(Math.min(0.92, Math.max(0.40, xOpen / rCav))) * 0.90);
         }
-        let d = ((theta + Math.PI / 2) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-        if (Math.abs(d) >= openHalf) return 0;
-        return keepout * 0.5 * (1 + Math.cos(Math.PI * d / openHalf));
+        let d = ((theta - targetAng) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+        const absD = Math.abs(d);
+        if (absD >= openHalf) return 0;
+        const plateau = openHalf * 0.32;
+        if (absD <= plateau) return amount;
+        const t = (absD - plateau) / Math.max(1e-4, openHalf - plateau);
+        return amount * 0.5 * (1 + Math.cos(Math.PI * t));
     };
 
-    // A) (turns === 1.0)
+    const polarTotalBump = (theta, baseR) =>
+        polarSideBump(theta, baseR, -Math.PI / 2, keepout) +
+        polarSideBump(theta, baseR, Math.PI / 2, selfKeepout);
+
+    // A) Tek turlu sargı (turns === 1.0)
     if (Math.abs(safeTurns - 1.0) < 1e-3) {
         if (usePolar) {
             const baseR = Math.max(innerW, innerH) / 2;
             const R = baseR + r0;
             const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
-            const halfGap = Math.min(R * 0.58, Math.max(W / 2 + Math.max(S, 0.55) / 2, W * 0.60));
-            const gapAng = Math.asin(Math.min(0.84, halfGap / Math.max(R, 0.5)));
+            const halfGap = Math.min((R + selfKeepout) * 0.58, Math.max(W / 2 + Math.max(S, 0.55) / 2, W * 0.60));
+            const gapAng = Math.asin(Math.min(0.84, halfGap / Math.max(R + selfKeepout, 0.5)));
             const aStart = connectInnerCenter ? (Math.PI / 2) : (Math.PI / 2 - gapAng);
             const aEnd = -1.5 * Math.PI + gapAng;
 
             const polarPt = (theta) => {
-                let R_eff = R + polarOppBump(theta, baseR);
+                let R_eff = R + polarTotalBump(theta, baseR);
                 if (nSides > 0 && !isRoundCore) {
                     const sector = (2 * Math.PI) / nSides;
                     let mod = (theta + Math.PI / nSides) % sector;
@@ -1742,7 +1752,7 @@ function generateContinuousSpiralPath(
 
             const pStartArc = polarPt(aStart);
             const pEndArc = polarPt(aEnd);
-            const yStub = Math.max(pEndArc[1], R) + Math.max(1.3, Math.min(3.0, W * 0.30 + 0.9));
+            const yStub = Math.max(pEndArc[1], R + selfKeepout) + Math.max(1.3, Math.min(3.0, W * 0.30 + 0.9));
 
             if (connectInnerCenter) {
                 pushPt(pStartArc[0], pStartArc[1]);
@@ -1759,7 +1769,7 @@ function generateContinuousSpiralPath(
             pushLine(pEndArc[0], pEndArc[1], pEndArc[0], yStub, 4);
         } else {
             const hx = innerW / 2;
-            const hyPos = innerH / 2;
+            const hyPos = innerH / 2 + selfKeepout;
             const hyNeg = innerH / 2 + keepout;
             const isSquare = (shapeKey === 'square');
             const arcSteps = 24;
@@ -1788,8 +1798,9 @@ function generateContinuousSpiralPath(
             }
 
             if (connectInnerCenter) {
-                pushPt(0, yLoop);
-                pushLine(0, yLoop, hx, yLoop, 5);
+                const xStart1T = Math.max(-hx, Math.min(hx, Number(startXOverride) || 0));
+                pushPt(xStart1T, yLoop);
+                pushLine(xStart1T, yLoop, hx, yLoop, 5);
                 for (let s = 1; s <= arcSteps; s++) {
                     const p = cornerPt(hx, hyPos, r0, (Math.PI / 2) * (1 - s / arcSteps));
                     pushPt(p[0], p[1]);
@@ -1825,7 +1836,7 @@ function generateContinuousSpiralPath(
             pushLine(-xTerm, yJoin, -xTerm, yStub, 4);
         }
     }
-    // B) (ER/EQ/RM)
+    // B) Çok turlu polar spiral (ER/EQ/RM)
     else if (usePolar) {
         const baseR = Math.max(innerW, innerH) / 2;
         const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
@@ -1840,7 +1851,9 @@ function generateContinuousSpiralPath(
         const stepsPerTurn = 180;
         const rampFrac = rampSpan / (2 * Math.PI);
         const nonRamp = 1 - rampFrac;
-        const thetaStart = Math.PI / 2; // x = 0 inner
+        const rStart = baseR + r0 + selfKeepout;
+        const startAngOff = Math.asin(Math.max(-0.42, Math.min(0.42, (Number(startXOverride) || 0) / Math.max(rStart, 0.5))));
+        const thetaStart = Math.PI / 2 - startAngOff;
 
         const baseTurnPts = [];
         for (let m = 0; m <= stepsPerTurn; m++) {
@@ -1854,7 +1867,7 @@ function generateContinuousSpiralPath(
                 rBase = baseR + r0 + sVal * pitch;
             }
             const theta = thetaStart - frac * 2 * Math.PI;
-            let R_eff = rBase + polarOppBump(theta, baseR);
+            let R_eff = rBase + polarTotalBump(theta, baseR);
             if (nSides > 0 && !isRoundCore) {
                 const sector = (2 * Math.PI) / nSides;
                 let mod = (theta + Math.PI / nSides) % sector;
@@ -1887,16 +1900,18 @@ function generateContinuousSpiralPath(
             pushPt(bx + k * pitch * nx, by + k * pitch * ny);
         }
     }
+    // C) Çok turlu kare spiral
     else if (shapeKey === 'square') {
         const hx = innerW / 2;
-        const hyPos = innerH / 2;
+        const hyPos = innerH / 2 + selfKeepout;
         const hyNeg = innerH / 2 + keepout;
         const fullTurns = Math.floor(safeTurns);
         const rem = safeTurns - fullTurns;
         const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
         const chamBase = Math.max(0.15, Math.min(W * 0.45, Math.min(hx, hyPos) * 0.35));
         const t225 = Math.SQRT2 - 1;
-        const xStart = 0;
+        const maxXStart = Math.max(0, hx + r0 - chamBase - 0.15);
+        const xStart = Math.max(-maxXStart, Math.min(maxXStart, Number(startXOverride) || 0));
 
         for (let k = 0; k < totalLoops; k++) {
             const isLast = (k === totalLoops - 1);
@@ -1932,16 +1947,16 @@ function generateContinuousSpiralPath(
             }
         }
     }
-
+    // D) Çok turlu stadium spiral (ELP / dikdörtgen)
     else {
         const hx = innerW / 2;
-        const hyPos = innerH / 2;
+        const hyPos = innerH / 2 + selfKeepout;
         const hyNeg = innerH / 2 + keepout;
         const fullTurns = Math.floor(safeTurns);
         const rem = safeTurns - fullTurns;
         const totalLoops = fullTurns + (rem > 1e-3 ? 1 : 0);
         const arcSteps = 28;
-        const xStart = 0;
+        const xStart = Math.max(-hx, Math.min(hx, Number(startXOverride) || 0));
 
         for (let k = 0; k < totalLoops; k++) {
             const isLast = (k === totalLoops - 1);
@@ -2102,8 +2117,6 @@ function buildPlanarFootprintLayout(s) {
     const internalVias = [];
     const layers = [];
 
-    // Farklı ped numaralı iki ucu birleştiren spiralleri her iki delikten en uzak noktada
-    // iki custom pad'e böler (KiCad hole_clearance ihlalini tamamen sıfırlar)
     const buildSplitKicadPads = (spPts, mainW, startNode, startLead, endNode, endLead) => {
         const allSegs = [];
         if (startLead && startLead.pts && startLead.pts.length >= 2) allSegs.push(startLead);
@@ -2215,18 +2228,35 @@ function buildPlanarFootprintLayout(s) {
             const seriesStep = seqIdx % ser;
             items.push({ idx, kiLayer, isSec, seqIdx, seriesStep, ser, turns: l.turns, W: l.W });
         });
+
         const allSingleTurn = items.length > 0 && items.every(it => Math.abs(it.turns - 1.0) < 1e-3);
+        const lastSeriesItem = items.find(it => it.seriesStep === ser - 1);
+        const lastLayerSingle = !allSingleTurn && ser >= 3 && (ser % 2 === 1) &&
+            Boolean(lastSeriesItem && Math.abs(lastSeriesItem.turns - 1.0) < 1e-3);
         const needsInnerVia = !allSingleTurn && ser >= 2;
-        const needsInnerTerminal = !allSingleTurn && (ser % 2 === 1);
-        const innerCount = (needsInnerVia ? Math.floor(ser / 2) : 0) + (needsInnerTerminal ? 1 : 0);
-        const innerDims = needsInnerTerminal
-            ? calcInnerViaDims(W, s.S_mm, s.clearance_mm, termD)
-            : calcInnerViaDims(W, s.S_mm, s.clearance_mm, 2.0);
-        const yInnerMag = baseHalfY + s.clearance_mm + W / 2;
+        const needsInnerTerminal = !allSingleTurn && (ser % 2 === 1) && !lastLayerSingle;
+        const innerViaCount = needsInnerVia ? Math.floor(ser / 2) : 0;
+        const innerCount = innerViaCount + (needsInnerTerminal ? 1 : 0);
+        const useInnerPocket = !allSingleTurn && (innerCount >= 2 || lastLayerSingle);
+
+        let maxInnerDia = needsInnerTerminal ? termD : 2.0;
+        if (innerCount >= 2) {
+            const maxFitDia = ((s.Dx_cut - 0.6) - (innerCount - 1) * isoGap) / innerCount;
+            maxInnerDia = Math.max(0.65, Math.min(maxInnerDia, maxFitDia));
+        }
+        const innerDims = calcInnerViaDims(W, s.S_mm, s.clearance_mm, maxInnerDia);
+        const yInnerMag = useInnerPocket
+            ? (baseHalfY + s.clearance_mm + innerDims.r)
+            : (baseHalfY + s.clearance_mm + W / 2);
+        const selfKeepoutY = useInnerPocket ? (innerDims.size + isoGap) : 0;
+        const innerPitch = innerDims.size + isoGap;
+        const innerXAt = (k) => innerCount <= 1 ? 0 : ((k - (innerCount - 1) / 2) * innerPitch);
+
         return {
             isSec, items, ser, W, termD, termDrill,
-            allSingleTurn, needsInnerVia, needsInnerTerminal, innerCount,
-            innerDims, yInnerMag, dir: isSec ? -1 : +1
+            allSingleTurn, lastLayerSingle, needsInnerVia, needsInnerTerminal,
+            innerViaCount, innerCount, useInnerPocket, selfKeepoutY,
+            innerDims, yInnerMag, innerXAt, dir: isSec ? -1 : +1
         };
     };
 
@@ -2245,14 +2275,29 @@ function buildPlanarFootprintLayout(s) {
         if (!meta) return;
         meta.items.forEach(item => {
             const isSingle = Math.abs(item.turns - 1.0) < 1e-3;
-            const mirrorX = !meta.allSingleTurn && meta.ser > 1 && (item.seriesStep % 2 === 1);
-            const connectInnerCenter = !meta.allSingleTurn && isSingle && meta.ser > 1;
+            const isLastSingle = meta.lastLayerSingle && (item.seriesStep === meta.ser - 1);
+            const mirrorX = !meta.allSingleTurn && !isLastSingle && meta.ser > 1 && (item.seriesStep % 2 === 1);
+            const connectInnerCenter = !meta.allSingleTurn && isSingle && meta.ser > 1 && !isLastSingle;
+
+            let targetInnerX = 0;
+            if (!meta.allSingleTurn && !isLastSingle && meta.innerCount > 0) {
+                const isEven = (item.seriesStep % 2 === 0);
+                const pairIdx = Math.floor(item.seriesStep / 2);
+                const nodeIdx = (isEven && item.seriesStep === meta.ser - 1 && meta.needsInnerTerminal)
+                    ? meta.innerViaCount
+                    : Math.min(meta.innerCount - 1, pairIdx);
+                targetInnerX = meta.innerXAt(nodeIdx);
+            }
+            const xSign = (meta.isSec ? -1 : 1) * (mirrorX ? -1 : 1);
+            const localStartX = meta.useInnerPocket ? (xSign * targetInnerX) : 0;
+
             item.mirrorX = mirrorX;
             item.connectInnerCenter = connectInnerCenter;
             item.sp = generateContinuousSpiralPath(
                 0, 0, s.Dx_cut, s.Dy_cut,
                 item.turns, item.W, s.S_mm, s.clearance_mm,
-                s.spiralShape, coreArg, meta.isSec, mirrorX, oppKeepoutY, connectInnerCenter
+                s.spiralShape, coreArg, meta.isSec, mirrorX, oppKeepoutY, connectInnerCenter,
+                meta.selfKeepoutY, localStartX
             );
         });
     };
@@ -2270,7 +2315,11 @@ function buildPlanarFootprintLayout(s) {
 
     const finalizeWinding = (meta) => {
         if (!meta || meta.items.length === 0) return null;
-        const { isSec, items, ser, W, termD, termDrill, allSingleTurn, needsInnerTerminal, innerDims, yInnerMag, dir } = meta;
+        const {
+            isSec, items, ser, W, termD, termDrill,
+            allSingleTurn, lastLayerSingle, needsInnerTerminal,
+            innerViaCount, innerDims, yInnerMag, innerXAt, dir
+        } = meta;
         const pPrefix = isSec ? 'S' : 'P';
         const leftName = isSec ? 'S2' : 'P1';
         const rightName = isSec ? 'S1' : 'P2';
@@ -2281,7 +2330,7 @@ function buildPlanarFootprintLayout(s) {
             ? Math.max(0, ser - 1)
             : (ser >= 3 ? Math.floor((ser - 1) / 2) : 0);
 
-        const W_lead = allSingleTurn
+        const W_lead = (allSingleTurn || lastLayerSingle)
             ? Math.min(W, Math.max(termD * 1.05, 2.4))
             : Math.min(W, Math.max(termD * 1.25, 3.6));
 
@@ -2289,13 +2338,16 @@ function buildPlanarFootprintLayout(s) {
         const bridgeDrill = Math.max(0.7, bridgeDia * 0.46);
         const stepPitch = Math.max(termD, bridgeDia, W_lead) + isoGap + 0.7;
         const minHalfSpan = ((extBridgeCount + 1) * stepPitch) / 2;
-        const maxStubX = allSingleTurn
-            ? Math.max(...items.map(it => Math.max(Math.abs(it.sp.startPt[0]), Math.abs(it.sp.endPt[0]))))
+        const hasOuterSingle = allSingleTurn || lastLayerSingle;
+        const maxStubX = hasOuterSingle
+            ? Math.max(...items
+                .filter(it => Math.abs(it.turns - 1.0) < 1e-3)
+                .map(it => Math.max(Math.abs(it.sp.startPt[0]), Math.abs(it.sp.endPt[0]))))
             : 0;
         const padOffsetX = Math.max(
             minHalfSpan,
             Math.min(body.w * 0.34, 7.8),
-            allSingleTurn ? (maxStubX + 0.6) : 0
+            hasOuterSingle ? (maxStubX + Math.max(termD, bridgeDia) / 2 + W_lead / 2 + isoGap) : 0
         );
 
         const maxSideY = isSec ? globalMaxTopY : globalMaxBotY;
@@ -2321,16 +2373,12 @@ function buildPlanarFootprintLayout(s) {
             internalVias.push(bv);
         }
 
-        const innerViaCount = (!allSingleTurn && ser >= 2) ? Math.floor(ser / 2) : 0;
-        const totalInnerNodes = innerViaCount + (needsInnerTerminal ? 1 : 0);
-        const innerPitch = innerDims.size + isoGap;
-        const innerXAt = (k) => totalInnerNodes <= 1 ? 0 : ((k - (totalInnerNodes - 1) / 2) * innerPitch);
         const yInner = dir * yInnerMag;
-
         const innerVias = [];
         for (let v = 0; v < innerViaCount; v++) {
+            const vPadName = (v % 2 === 0) ? outerEvenName : outerOddName;
             const iv = {
-                name: outerEvenName, label: `${pPrefix}V${v + 1}`, isSec,
+                name: vPadName, label: `${pPrefix}V${v + 1}`, isSec,
                 x: innerXAt(v), y: yInner, size: innerDims.size, drill: innerDims.drill, mask: false, kind: 'inner'
             };
             innerVias.push(iv);
@@ -2383,6 +2431,29 @@ function buildPlanarFootprintLayout(s) {
                     padName = (fromNode === leftPad) ? leftPad.name : (toNode === rightPad ? rightPad.name : fromNode.name);
                     anchorPad = (fromNode === leftPad) ? leftPad : (toNode === rightPad ? rightPad : fromNode);
                 }
+            } else if (lastLayerSingle && seriesStep === ser - 1) {
+                const orderedPts = sp.startPt[0] <= sp.endPt[0] ? sp.pts : sp.pts.slice().reverse();
+                const leftPt = orderedPts[0];
+                const rightPt = orderedPts[orderedPts.length - 1];
+                const bridgeNode = extBridges[extBridges.length - 1];
+                const outerTermNode = padMap[outerOddName];
+
+                let sNode, eNode, startLead, endLead;
+                if (!isSec) {
+                    sNode = bridgeNode;
+                    eNode = outerTermNode;
+                    startLead = { pts: [[sNode.x, sNode.y], [leftPt[0], sNode.y], leftPt], width: W_lead };
+                    endLead = { pts: [rightPt, [rightPt[0], yTurn], [eNode.x, yTurn], [eNode.x, eNode.y]], width: W_lead };
+                } else {
+                    sNode = outerTermNode;
+                    eNode = bridgeNode;
+                    startLead = { pts: [[sNode.x, sNode.y], [sNode.x, yTurn], [leftPt[0], yTurn], leftPt], width: W_lead };
+                    endLead = { pts: [rightPt, [rightPt[0], eNode.y], [eNode.x, eNode.y]], width: W_lead };
+                }
+
+                built = buildSplitKicadPads(orderedPts, lW, sNode, startLead, eNode, endLead);
+                padName = outerTermNode.name;
+                anchorPad = outerTermNode;
             } else if (ser === 1) {
                 const outerPad = padMap[outerEvenName];
                 const startLead = (innerTermPad && Math.hypot(sp.startPt[0] - innerTermPad.x, sp.startPt[1] - innerTermPad.y) > 0.05)
@@ -2403,7 +2474,9 @@ function buildPlanarFootprintLayout(s) {
                 const startLead = (innerTarget && Math.hypot(sp.startPt[0] - innerTarget.x, sp.startPt[1] - innerTarget.y) > 0.05)
                     ? { pts: [[innerTarget.x, innerTarget.y], sp.startPt], width: Math.min(lW, innerDims.size) }
                     : null;
-                const endLead = { pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead };
+                const endLead = extBridgeCount > 0
+                    ? { pts: [sp.endPt, [sp.endPt[0], yTurn], [outerTarget.x, yTurn], [outerTarget.x, outerTarget.y]], width: W_lead }
+                    : { pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead };
                 built = buildSplitKicadPads(sp.pts, lW, innerTarget || outerTarget, startLead, outerTarget, endLead);
                 padName = isEven ? outerEvenName : outerOddName;
                 anchorPad = outerTarget;
