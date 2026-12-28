@@ -1734,7 +1734,8 @@ function generateContinuousSpiralPath(
             const nSides = shapeKey === 'octagonal' ? 8 : (shapeKey === 'hexagonal' ? 6 : 0);
             const halfGap = Math.min((R + selfKeepout) * 0.58, Math.max(W / 2 + Math.max(S, 0.55) / 2, W * 0.60));
             const gapAng = Math.asin(Math.min(0.84, halfGap / Math.max(R + selfKeepout, 0.5)));
-            const aStart = connectInnerCenter ? (Math.PI / 2) : (Math.PI / 2 - gapAng);
+            const startAngOff1T = Math.asin(Math.max(-0.42, Math.min(0.42, (Number(startXOverride) || 0) / Math.max(R + selfKeepout, 0.5))));
+            const aStart = connectInnerCenter ? (Math.PI / 2 - startAngOff1T) : (Math.PI / 2 - gapAng);
             const aEnd = -1.5 * Math.PI + gapAng;
 
             const polarPt = (theta) => {
@@ -2351,10 +2352,58 @@ function buildPlanarFootprintLayout(s) {
         );
 
         const maxSideY = isSec ? globalMaxTopY : globalMaxBotY;
-        const yTurn = dir * (maxSideY + isoGap + W_lead / 2);
+        const yChan1 = dir * (maxSideY + isoGap + W_lead / 2);
+        const yChan2 = dir * (Math.abs(yChan1) + W_lead + isoGap);
         const yPad = extBridgeCount > 0
-            ? dir * (Math.abs(yTurn) + W_lead / 2 + Math.max(termD / 2, bridgeDia / 2, W_lead / 2) + isoGap)
+            ? dir * (Math.abs(yChan2) + W_lead / 2 + Math.max(termD / 2, bridgeDia / 2, W_lead / 2) + isoGap)
             : dir * (maxSideY + isoGap + Math.max(termD / 2, W_lead / 2) + 0.4);
+
+        const cleanPolyline = (pts) => {
+            const out = [];
+            for (let i = 0; i < pts.length; i++) {
+                if (!out.length || Math.hypot(pts[i][0] - out[out.length - 1][0], pts[i][1] - out[out.length - 1][1]) > 1e-4) {
+                    out.push(pts[i]);
+                }
+            }
+            return out;
+        };
+
+        // İki ucu dışarı çıkan 1T katmanları pedlerin önündeki iki kanaldan (yChan1/yChan2)
+        // geçirip her pede dikey indirir (4L..16L tüm katman sayılarında 0 delik/iz çakışması)
+        const routeOuterSingleTurnLeads = (leftPt, rightPt, fromNode, toNode) => {
+            const minSep = W_lead + isoGap;
+            let yStart = yChan1;
+            let yEnd = yChan1;
+
+            if (fromNode.x + minSep > rightPt[0]) {
+                yEnd = yChan1;
+                yStart = yChan2;
+            } else if (leftPt[0] + minSep > toNode.x) {
+                yStart = yChan1;
+                yEnd = yChan2;
+            }
+
+            return {
+                startLead: {
+                    pts: cleanPolyline([
+                        [fromNode.x, fromNode.y],
+                        [fromNode.x, yStart],
+                        [leftPt[0], yStart],
+                        leftPt
+                    ]),
+                    width: W_lead
+                },
+                endLead: {
+                    pts: cleanPolyline([
+                        rightPt,
+                        [rightPt[0], yEnd],
+                        [toNode.x, yEnd],
+                        [toNode.x, toNode.y]
+                    ]),
+                    width: W_lead
+                }
+            };
+        };
 
         const leftPad = { name: leftName, label: leftName, isSec, x: -padOffsetX, y: yPad, size: termD, drill: termDrill, mask: true };
         const rightPad = { name: rightName, label: rightName, isSec, x: +padOffsetX, y: yPad, size: termD, drill: termDrill, mask: true };
@@ -2409,8 +2458,8 @@ function buildPlanarFootprintLayout(s) {
                 const rightPt = orderedPts[orderedPts.length - 1];
 
                 if (ser === 1) {
-                    const startLead = { pts: [[leftPad.x, leftPad.y], [leftPt[0], leftPad.y], leftPt], width: W_lead };
-                    const endLead = { pts: [rightPt, [rightPt[0], rightPad.y], [rightPad.x, rightPad.y]], width: W_lead };
+                    const startLead = { pts: cleanPolyline([[leftPad.x, leftPad.y], [leftPt[0], leftPad.y], leftPt]), width: W_lead };
+                    const endLead = { pts: cleanPolyline([rightPt, [rightPt[0], rightPad.y], [rightPad.x, rightPad.y]]), width: W_lead };
                     built = buildSplitKicadPads(orderedPts, lW, leftPad, startLead, rightPad, endLead);
                     padName = rightPad.name;
                     anchorPad = rightPad;
@@ -2418,15 +2467,7 @@ function buildPlanarFootprintLayout(s) {
                     const chain = [leftPad, ...extBridges, rightPad];
                     const fromNode = chain[seriesStep];
                     const toNode = chain[seriesStep + 1];
-
-                    const startLead = (fromNode === leftPad)
-                        ? { pts: [[fromNode.x, fromNode.y], [fromNode.x, yTurn], [leftPt[0], yTurn], leftPt], width: W_lead }
-                        : { pts: [[fromNode.x, fromNode.y], [leftPt[0], fromNode.y], leftPt], width: W_lead };
-
-                    const endLead = (toNode === rightPad)
-                        ? { pts: [rightPt, [rightPt[0], yTurn], [toNode.x, yTurn], [toNode.x, toNode.y]], width: W_lead }
-                        : { pts: [rightPt, [rightPt[0], toNode.y], [toNode.x, toNode.y]], width: W_lead };
-
+                    const { startLead, endLead } = routeOuterSingleTurnLeads(leftPt, rightPt, fromNode, toNode);
                     built = buildSplitKicadPads(orderedPts, lW, fromNode, startLead, toNode, endLead);
                     padName = (fromNode === leftPad) ? leftPad.name : (toNode === rightPad ? rightPad.name : fromNode.name);
                     anchorPad = (fromNode === leftPad) ? leftPad : (toNode === rightPad ? rightPad : fromNode);
@@ -2437,19 +2478,9 @@ function buildPlanarFootprintLayout(s) {
                 const rightPt = orderedPts[orderedPts.length - 1];
                 const bridgeNode = extBridges[extBridges.length - 1];
                 const outerTermNode = padMap[outerOddName];
-
-                let sNode, eNode, startLead, endLead;
-                if (!isSec) {
-                    sNode = bridgeNode;
-                    eNode = outerTermNode;
-                    startLead = { pts: [[sNode.x, sNode.y], [leftPt[0], sNode.y], leftPt], width: W_lead };
-                    endLead = { pts: [rightPt, [rightPt[0], yTurn], [eNode.x, yTurn], [eNode.x, eNode.y]], width: W_lead };
-                } else {
-                    sNode = outerTermNode;
-                    eNode = bridgeNode;
-                    startLead = { pts: [[sNode.x, sNode.y], [sNode.x, yTurn], [leftPt[0], yTurn], leftPt], width: W_lead };
-                    endLead = { pts: [rightPt, [rightPt[0], eNode.y], [eNode.x, eNode.y]], width: W_lead };
-                }
+                const sNode = !isSec ? bridgeNode : outerTermNode;
+                const eNode = !isSec ? outerTermNode : bridgeNode;
+                const { startLead, endLead } = routeOuterSingleTurnLeads(leftPt, rightPt, sNode, eNode);
 
                 built = buildSplitKicadPads(orderedPts, lW, sNode, startLead, eNode, endLead);
                 padName = outerTermNode.name;
@@ -2457,9 +2488,9 @@ function buildPlanarFootprintLayout(s) {
             } else if (ser === 1) {
                 const outerPad = padMap[outerEvenName];
                 const startLead = (innerTermPad && Math.hypot(sp.startPt[0] - innerTermPad.x, sp.startPt[1] - innerTermPad.y) > 0.05)
-                    ? { pts: [[innerTermPad.x, innerTermPad.y], sp.startPt], width: Math.min(lW, innerDims.size) }
+                    ? { pts: cleanPolyline([[innerTermPad.x, innerTermPad.y], sp.startPt]), width: Math.min(lW, innerDims.size) }
                     : null;
-                const endLead = { pts: [sp.endPt, [sp.endPt[0], outerPad.y], [outerPad.x, outerPad.y]], width: W_lead };
+                const endLead = { pts: cleanPolyline([sp.endPt, [sp.endPt[0], outerPad.y], [outerPad.x, outerPad.y]]), width: W_lead };
                 built = buildSplitKicadPads(sp.pts, lW, innerTermPad || outerPad, startLead, outerPad, endLead);
                 padName = outerPad.name;
                 anchorPad = outerPad;
@@ -2472,11 +2503,11 @@ function buildPlanarFootprintLayout(s) {
                 const innerTarget = (isEven && seriesStep === ser - 1) ? innerTermPad : innerVias[pairIdx];
 
                 const startLead = (innerTarget && Math.hypot(sp.startPt[0] - innerTarget.x, sp.startPt[1] - innerTarget.y) > 0.05)
-                    ? { pts: [[innerTarget.x, innerTarget.y], sp.startPt], width: Math.min(lW, innerDims.size) }
+                    ? { pts: cleanPolyline([[innerTarget.x, innerTarget.y], sp.startPt]), width: Math.min(lW, innerDims.size) }
                     : null;
                 const endLead = extBridgeCount > 0
-                    ? { pts: [sp.endPt, [sp.endPt[0], yTurn], [outerTarget.x, yTurn], [outerTarget.x, outerTarget.y]], width: W_lead }
-                    : { pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead };
+                    ? { pts: cleanPolyline([sp.endPt, [sp.endPt[0], yChan1], [outerTarget.x, yChan1], [outerTarget.x, outerTarget.y]]), width: W_lead }
+                    : { pts: cleanPolyline([sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]]), width: W_lead };
                 built = buildSplitKicadPads(sp.pts, lW, innerTarget || outerTarget, startLead, outerTarget, endLead);
                 padName = isEven ? outerEvenName : outerOddName;
                 anchorPad = outerTarget;
