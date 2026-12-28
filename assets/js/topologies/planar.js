@@ -2627,6 +2627,38 @@ function ensureCCW2D(pts) {
     return area >= 0 ? pts : pts.slice().reverse();
 }
 
+function buildCopperTraceGroup(pts, yCenter, width, thickness, material) {
+    const group = new THREE.Group();
+    const cleanPts = [];
+    for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (!cleanPts.length || Math.hypot(p[0] - cleanPts[cleanPts.length - 1][0], p[1] - cleanPts[cleanPts.length - 1][1]) > 1e-4) {
+            cleanPts.push(p);
+        }
+    }
+    if (cleanPts.length < 2) return group;
+
+    const capGeom = new THREE.CylinderGeometry(width / 2, width / 2, thickness, 16);
+    const addCap = (pt) => {
+        const cap = new THREE.Mesh(capGeom, material);
+        cap.position.set(pt[0], yCenter, pt[1]);
+        group.add(cap);
+    };
+
+    // Kısa/köşeli çıkış izlerinde 90° bükümlerde daralma olmaması için segment + yuvarlak köşe kapağı
+    if (cleanPts.length <= 12) {
+        for (let i = 1; i < cleanPts.length; i++) {
+            group.add(buildFlatSpiralMesh([cleanPts[i - 1], cleanPts[i]], yCenter, width, thickness, material));
+        }
+        cleanPts.forEach(addCap);
+    } else {
+        group.add(buildFlatSpiralMesh(cleanPts, yCenter, width, thickness, material));
+        addCap(cleanPts[0]);
+        addCap(cleanPts[cleanPts.length - 1]);
+    }
+    return group;
+}
+
 window.render3DPlanarModel = async function () {
     if (!lastPlanarState) return;
     try {
@@ -2641,10 +2673,15 @@ window.render3DPlanarModel = async function () {
     if (!host) return;
 
     if (p3dAnimId) cancelAnimationFrame(p3dAnimId);
+    if (p3dControls) {
+        p3dControls.dispose();
+        p3dControls = null;
+    }
     if (p3dRenderer) p3dRenderer.dispose();
     host.innerHTML = '';
 
     const s = lastPlanarState;
+    const layout = buildPlanarFootprintLayout(s);
     const scene = new THREE.Scene();
     p3dScene = scene;
 
@@ -2673,34 +2710,23 @@ window.render3DPlanarModel = async function () {
     const F_win = s.core.F_win || 8.5;
     const backThick = Math.max(1.5, (B_set - F_win) / 2);
 
-    const coreArg = s.mode === 'air_spiral' ? null : s.core;
-    const topLayerInfo = s.layersList[0] || { turns: s.turnsPerPriLayer, W: s.W_pri_mm, isPri: true };
-    const botLayerInfo = s.layersList.length > 1 ? s.layersList[s.layersList.length - 1] : null;
-
-    const topSpiral = generateContinuousSpiralPath(0, 0, s.Dx_cut, s.Dy_cut, topLayerInfo.turns, topLayerInfo.W, s.S_mm, s.clearance_mm, s.spiralShape, coreArg, topLayerInfo.isPri === false);
-    const botSpiral = (s.mode !== 'air_spiral' && botLayerInfo && botLayerInfo.turns > 0)
-        ? generateContinuousSpiralPath(0, 0, s.Dx_cut, s.Dy_cut, botLayerInfo.turns, botLayerInfo.W, s.S_mm, s.clearance_mm, s.spiralShape, coreArg, botLayerInfo.isPri === false)
-        : null;
-
     const body = coreBodySize(s.core);
-    const tracePad = Math.max(s.W_pri_mm, s.W_sec_mm || 0) / 2 + 2.4;
-    let pcbHalfW = Math.max(body.w / 2 + 3.2, Math.abs(topSpiral.minX), Math.abs(topSpiral.maxX)) + tracePad;
-    let pcbHalfL = Math.max(body.h / 2 + 3.2, Math.abs(topSpiral.minY), Math.abs(topSpiral.maxY)) + tracePad;
-    if (botSpiral) {
-        pcbHalfW = Math.max(pcbHalfW, Math.abs(botSpiral.minX) + tracePad, Math.abs(botSpiral.maxX) + tracePad);
-        pcbHalfL = Math.max(pcbHalfL, Math.abs(botSpiral.minY) + tracePad, Math.abs(botSpiral.maxY) + tracePad);
-    }
-    const pcbW = pcbHalfW * 2;
-    const pcbL = pcbHalfL * 2;
+    const boardMinX = Math.min(-body.w / 2 - 2.6, layout.bounds.minX);
+    const boardMaxX = Math.max(body.w / 2 + 2.6, layout.bounds.maxX);
+    const boardMinY = Math.min(-body.h / 2 - 2.6, layout.bounds.minY);
+    const boardMaxY = Math.max(body.h / 2 + 2.6, layout.bounds.maxY);
+    const pcbW = boardMaxX - boardMinX;
+    const pcbL = boardMaxY - boardMinY;
     const pcbThick = Math.min(F_win * 0.85, Math.max(1.4, s.totalPcbThick_mm || 1.6));
-    const cuThick = Math.max(0.05, (s.t_cu_um || 70) / 1000);
+    const cuThick = Math.min(0.14, Math.max(0.05, (s.t_cu_um || 70) / 1000));
+    const xray = document.getElementById('xrayCoreCheck')?.checked || false;
 
     const pcbGroup = new THREE.Group();
     const boardShape = new THREE.Shape();
-    boardShape.moveTo(-pcbW / 2, -pcbL / 2);
-    boardShape.lineTo(pcbW / 2, -pcbL / 2);
-    boardShape.lineTo(pcbW / 2, pcbL / 2);
-    boardShape.lineTo(-pcbW / 2, pcbL / 2);
+    boardShape.moveTo(boardMinX, boardMinY);
+    boardShape.lineTo(boardMaxX, boardMinY);
+    boardShape.lineTo(boardMaxX, boardMaxY);
+    boardShape.lineTo(boardMinX, boardMaxY);
     boardShape.closePath();
 
     if (s.mode !== 'air_spiral') {
@@ -2727,40 +2753,81 @@ window.render3DPlanarModel = async function () {
     const pcbGeom = new THREE.ExtrudeGeometry(boardShape, { depth: pcbThick, bevelEnabled: false });
     pcbGeom.rotateX(Math.PI / 2);
     pcbGeom.translate(0, pcbThick / 2, 0);
-    const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0d5c2f, roughness: 0.45, metalness: 0.15 });
+    const pcbMat = new THREE.MeshStandardMaterial({
+        color: 0x0d5c2f, roughness: 0.45, metalness: 0.15,
+        transparent: xray, opacity: xray ? 0.34 : 1.0, depthWrite: !xray
+    });
     pcbGroup.add(new THREE.Mesh(pcbGeom, pcbMat));
 
-    const copperMatPri = new THREE.MeshStandardMaterial({ color: 0xd96b38, roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide });
-    const copperMatSec = new THREE.MeshStandardMaterial({ color: 0x4fc3f7, roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide });
+    const copperMatsPri = [
+        new THREE.MeshStandardMaterial({ color: 0xd96b38, roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide }),
+        new THREE.MeshStandardMaterial({ color: 0xe68a3e, roughness: 0.3, metalness: 0.82, side: THREE.DoubleSide })
+    ];
+    const copperMatsSec = [
+        new THREE.MeshStandardMaterial({ color: 0x2979ff, roughness: 0.3, metalness: 0.78, side: THREE.DoubleSide }),
+        new THREE.MeshStandardMaterial({ color: 0x4fc3f7, roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide })
+    ];
     const padMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.25, metalness: 0.9 });
+    const viaPriMat = new THREE.MeshStandardMaterial({ color: 0xffb74d, roughness: 0.28, metalness: 0.85 });
+    const viaSecMat = new THREE.MeshStandardMaterial({ color: 0x4fc3f7, roughness: 0.28, metalness: 0.82 });
+    const drillMat = new THREE.MeshStandardMaterial({ color: 0x040b14, roughness: 0.95, metalness: 0.0 });
 
-    const addSpiralOnBoard = (spiral, yCenter, width, mat) => {
-        const group = new THREE.Group();
-        group.add(buildFlatSpiralMesh(spiral.pts, yCenter, width, cuThick, mat));
-        const viaR = calcSafeViaRadius(width, s.S_mm, s.clearance_mm);
-        const viaGeom = new THREE.CylinderGeometry(viaR, viaR, pcbThick + cuThick * 2.2, 18);
-        const viaMesh = new THREE.Mesh(viaGeom, padMat);
-        viaMesh.position.set(spiral.startPt[0], 0, spiral.startPt[1]);
-        group.add(viaMesh);
-        const padGeom = new THREE.CylinderGeometry(viaR, viaR, cuThick * 1.5, 18);
-        const endPad = new THREE.Mesh(padGeom, padMat);
-        endPad.position.set(spiral.endPt[0], yCenter, spiral.endPt[1]);
-        group.add(endPad);
-        return group;
+    // Tüm katmanların (F.Cu, In*.Cu, B.Cu) spirallerini ve çıkış izlerini gerçek kotlarında ekle
+    const totalLayers = Math.max(1, s.layersList.length);
+    let pMatIdx = 0, sMatIdx = 0;
+    layout.layers.forEach((l) => {
+        let yCenter;
+        if (totalLayers === 1 || l.idx === 0) {
+            yCenter = pcbThick / 2 + cuThick / 2;
+        } else if (l.idx === totalLayers - 1) {
+            yCenter = -pcbThick / 2 - cuThick / 2;
+        } else {
+            const frac = l.idx / (totalLayers - 1);
+            yCenter = (pcbThick / 2 - cuThick) * (1 - 2 * frac);
+        }
+
+        const mat = l.isSec
+            ? copperMatsSec[(sMatIdx++) % copperMatsSec.length]
+            : copperMatsPri[(pMatIdx++) % copperMatsPri.length];
+
+        l.segments.forEach((seg) => {
+            if (!seg.pts || seg.pts.length < 2) return;
+            pcbGroup.add(buildCopperTraceGroup(seg.pts, yCenter, seg.width, cuThick, mat));
+        });
+    });
+
+    // Delik içi terminal pedleri (P1, P2, S1, S2) ve ara/köprü viaları (PV, SB)
+    const addPlatedHole = (item, ringMat, isTerminal) => {
+        const hOuter = isTerminal ? (pcbThick + cuThick * 2.8) : (pcbThick + cuThick * 1.6);
+        const outerMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(item.size / 2, item.size / 2, hOuter, 24),
+            ringMat
+        );
+        outerMesh.position.set(item.x, 0, item.y);
+        pcbGroup.add(outerMesh);
+
+        const drillMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(item.drill / 2, item.drill / 2, hOuter + 0.04, 18),
+            drillMat
+        );
+        drillMesh.position.set(item.x, 0, item.y);
+        pcbGroup.add(drillMesh);
     };
 
-    pcbGroup.add(addSpiralOnBoard(topSpiral, pcbThick / 2 + cuThick / 2, topLayerInfo.W, topLayerInfo.isPri !== false ? copperMatPri : copperMatSec));
-    if (botSpiral && botLayerInfo) {
-        pcbGroup.add(addSpiralOnBoard(botSpiral, -pcbThick / 2 - cuThick / 2, botLayerInfo.W, botLayerInfo.isPri !== false ? copperMatPri : copperMatSec));
-    }
+    layout.internalVias.forEach((v) => {
+        addPlatedHole(v, v.isSec ? viaSecMat : viaPriMat, false);
+    });
+    layout.terminalPads.forEach((p) => {
+        addPlatedHole(p, padMat, true);
+    });
+
     scene.add(pcbGroup);
 
-    p3dParts = { topCore: null, botCore: null, pcbGroup, coreMats: [] };
+    p3dParts = { topCore: null, botCore: null, pcbGroup, coreMats: [], pcbMat };
     if (s.mode !== 'air_spiral') {
-        const xray = document.getElementById('xrayCoreCheck')?.checked || false;
         const ferriteMat = new THREE.MeshStandardMaterial({
             color: 0x4a5360, roughness: 0.48, metalness: 0.28,
-            transparent: xray, opacity: xray ? 0.35 : 1.0
+            transparent: xray, opacity: xray ? 0.32 : 1.0, depthWrite: !xray
         });
         p3dParts.coreMats = [ferriteMat];
 
@@ -2858,8 +2925,15 @@ window.toggle3DXray = function (enabled) {
     p3dParts.coreMats.forEach(m => {
         m.transparent = enabled;
         m.opacity = enabled ? 0.32 : 1.0;
+        m.depthWrite = !enabled;
         m.needsUpdate = true;
     });
+    if (p3dParts.pcbMat) {
+        p3dParts.pcbMat.transparent = enabled;
+        p3dParts.pcbMat.opacity = enabled ? 0.34 : 1.0;
+        p3dParts.pcbMat.depthWrite = !enabled;
+        p3dParts.pcbMat.needsUpdate = true;
+    }
 };
 
 // ----------------------------------------------------------------
