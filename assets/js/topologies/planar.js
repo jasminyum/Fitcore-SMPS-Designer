@@ -2079,6 +2079,7 @@ function calcInnerViaDims(W, S, clearance, maxDia = 2.0) {
     return { size, drill, r: size / 2 };
 }
 
+
 function buildPlanarFootprintLayout(s) {
     const coreArg = s.mode === 'air_spiral' ? null : s.core;
     const body = coreBodySize(s.core);
@@ -2101,6 +2102,50 @@ function buildPlanarFootprintLayout(s) {
     const internalVias = [];
     const layers = [];
 
+    // Farklı ped numaralı iki ucu birleştiren spiralleri her iki delikten en uzak noktada
+    // iki custom pad'e böler (KiCad hole_clearance ihlalini tamamen sıfırlar)
+    const buildSplitKicadPads = (spPts, mainW, startNode, startLead, endNode, endLead) => {
+        const allSegs = [];
+        if (startLead && startLead.pts && startLead.pts.length >= 2) allSegs.push(startLead);
+        allSegs.push({ pts: spPts, width: mainW });
+        if (endLead && endLead.pts && endLead.pts.length >= 2) allSegs.push(endLead);
+
+        if (!startNode || !endNode || startNode.name === endNode.name || spPts.length < 3) {
+            const anchor = endNode || startNode;
+            return {
+                segments: allSegs,
+                kicadPads: [{ padName: anchor.name, anchorPad: anchor, segments: allSegs }]
+            };
+        }
+
+        let splitIdx = Math.floor(spPts.length / 2);
+        let bestMinDist = -1;
+        for (let i = 1; i < spPts.length - 1; i++) {
+            const dStart = Math.hypot(spPts[i][0] - startNode.x, spPts[i][1] - startNode.y);
+            const dEnd = Math.hypot(spPts[i][0] - endNode.x, spPts[i][1] - endNode.y);
+            const minD = Math.min(dStart, dEnd);
+            if (minD > bestMinDist) {
+                bestMinDist = minD;
+                splitIdx = i;
+            }
+        }
+
+        const segs1 = [];
+        if (startLead && startLead.pts && startLead.pts.length >= 2) segs1.push(startLead);
+        segs1.push({ pts: spPts.slice(0, splitIdx + 1), width: mainW });
+
+        const segs2 = [{ pts: spPts.slice(splitIdx), width: mainW }];
+        if (endLead && endLead.pts && endLead.pts.length >= 2) segs2.push(endLead);
+
+        return {
+            segments: allSegs,
+            kicadPads: [
+                { padName: startNode.name, anchorPad: startNode, segments: segs1 },
+                { padName: endNode.name, anchorPad: endNode, segments: segs2 }
+            ]
+        };
+    };
+
     if (s.mode === 'air_spiral') {
         const l0 = s.layersList[0];
         const l1 = s.layersList[1] || { W: l0.W * 1.5 };
@@ -2121,20 +2166,21 @@ function buildPlanarFootprintLayout(s) {
         terminalPads.push(P1, P2);
         internalVias.push(PV1);
 
+        const endLeadAir = { pts: [sp.endPt, [sp.endPt[0], P1.y], [P1.x, P1.y]], width: l0.W };
+        const l0Built = buildSplitKicadPads(sp.pts, l0.W, PV1, null, P1, endLeadAir);
+
         layers.push({
             idx: 0, kiLayer: 'F.Cu', isSec: false, turns: l0.turns, W: l0.W, sp,
             padName: 'P1', anchorPad: P1,
-            segments: [
-                { pts: sp.pts, width: l0.W },
-                { pts: [sp.endPt, [sp.endPt[0], P1.y], [P1.x, P1.y]], width: l0.W }
-            ]
+            segments: l0Built.segments,
+            kicadPads: l0Built.kicadPads
         });
+        const l1Segs = [{ pts: [[PV1.x, PV1.y], [PV1.x, P2.y], [P2.x, P2.y]], width: Math.min(l1.W, padD) }];
         layers.push({
             idx: 1, kiLayer: 'B.Cu', isSec: false, turns: 0.5, W: l1.W, sp: null,
             padName: 'P2', anchorPad: P2,
-            segments: [
-                { pts: [[PV1.x, PV1.y], [PV1.x, P2.y], [P2.x, P2.y]], width: Math.min(l1.W, padD) }
-            ]
+            segments: l1Segs,
+            kicadPads: [{ padName: 'P2', anchorPad: P2, segments: l1Segs }]
         });
 
         const bounds = {
@@ -2150,7 +2196,7 @@ function buildPlanarFootprintLayout(s) {
         };
     }
 
-    // B) Ferrite core with Planar Transformer /  Inductor
+    // B) Ferrit nüveli Planar Trafo / Bobin
     const hasSec = (s.mode === 'transformer' && s.layersList.some(l => l.isPri === false));
 
     const analyzeWinding = (isSec) => {
@@ -2305,17 +2351,19 @@ function buildPlanarFootprintLayout(s) {
 
         items.forEach(item => {
             const { idx, kiLayer, seriesStep, turns, W: lW, sp } = item;
-            const segments = [{ pts: sp.pts, width: lW }];
+            let built;
             let padName = outerEvenName;
             let anchorPad = padMap[outerEvenName];
 
             if (allSingleTurn) {
-                const leftPt = sp.startPt[0] <= sp.endPt[0] ? sp.startPt : sp.endPt;
-                const rightPt = sp.startPt[0] <= sp.endPt[0] ? sp.endPt : sp.startPt;
+                const orderedPts = sp.startPt[0] <= sp.endPt[0] ? sp.pts : sp.pts.slice().reverse();
+                const leftPt = orderedPts[0];
+                const rightPt = orderedPts[orderedPts.length - 1];
 
                 if (ser === 1) {
-                    segments.push({ pts: [leftPt, [leftPt[0], leftPad.y], [leftPad.x, leftPad.y]], width: W_lead });
-                    segments.push({ pts: [rightPt, [rightPt[0], rightPad.y], [rightPad.x, rightPad.y]], width: W_lead });
+                    const startLead = { pts: [[leftPad.x, leftPad.y], [leftPt[0], leftPad.y], leftPt], width: W_lead };
+                    const endLead = { pts: [rightPt, [rightPt[0], rightPad.y], [rightPad.x, rightPad.y]], width: W_lead };
+                    built = buildSplitKicadPads(orderedPts, lW, leftPad, startLead, rightPad, endLead);
                     padName = rightPad.name;
                     anchorPad = rightPad;
                 } else {
@@ -2323,47 +2371,25 @@ function buildPlanarFootprintLayout(s) {
                     const fromNode = chain[seriesStep];
                     const toNode = chain[seriesStep + 1];
 
-                    if (fromNode === leftPad) {
-                        segments.push({
-                            pts: [leftPt, [leftPt[0], yTurn], [fromNode.x, yTurn], [fromNode.x, fromNode.y]],
-                            width: W_lead
-                        });
-                    } else {
-                        segments.push({
-                            pts: [leftPt, [leftPt[0], fromNode.y], [fromNode.x, fromNode.y]],
-                            width: W_lead
-                        });
-                    }
+                    const startLead = (fromNode === leftPad)
+                        ? { pts: [[fromNode.x, fromNode.y], [fromNode.x, yTurn], [leftPt[0], yTurn], leftPt], width: W_lead }
+                        : { pts: [[fromNode.x, fromNode.y], [leftPt[0], fromNode.y], leftPt], width: W_lead };
 
-                    if (toNode === rightPad) {
-                        segments.push({
-                            pts: [rightPt, [rightPt[0], yTurn], [toNode.x, yTurn], [toNode.x, toNode.y]],
-                            width: W_lead
-                        });
-                    } else {
-                        segments.push({
-                            pts: [rightPt, [rightPt[0], toNode.y], [toNode.x, toNode.y]],
-                            width: W_lead
-                        });
-                    }
+                    const endLead = (toNode === rightPad)
+                        ? { pts: [rightPt, [rightPt[0], yTurn], [toNode.x, yTurn], [toNode.x, toNode.y]], width: W_lead }
+                        : { pts: [rightPt, [rightPt[0], toNode.y], [toNode.x, toNode.y]], width: W_lead };
 
-                    if (fromNode === leftPad) {
-                        padName = leftPad.name;
-                        anchorPad = leftPad;
-                    } else if (toNode === rightPad) {
-                        padName = rightPad.name;
-                        anchorPad = rightPad;
-                    } else {
-                        padName = fromNode.name;
-                        anchorPad = fromNode;
-                    }
+                    built = buildSplitKicadPads(orderedPts, lW, fromNode, startLead, toNode, endLead);
+                    padName = (fromNode === leftPad) ? leftPad.name : (toNode === rightPad ? rightPad.name : fromNode.name);
+                    anchorPad = (fromNode === leftPad) ? leftPad : (toNode === rightPad ? rightPad : fromNode);
                 }
             } else if (ser === 1) {
                 const outerPad = padMap[outerEvenName];
-                segments.push({ pts: [sp.endPt, [sp.endPt[0], outerPad.y], [outerPad.x, outerPad.y]], width: W_lead });
-                if (innerTermPad && Math.hypot(sp.startPt[0] - innerTermPad.x, sp.startPt[1] - innerTermPad.y) > 0.05) {
-                    segments.push({ pts: [sp.startPt, [innerTermPad.x, innerTermPad.y]], width: Math.min(lW, innerDims.size) });
-                }
+                const startLead = (innerTermPad && Math.hypot(sp.startPt[0] - innerTermPad.x, sp.startPt[1] - innerTermPad.y) > 0.05)
+                    ? { pts: [[innerTermPad.x, innerTermPad.y], sp.startPt], width: Math.min(lW, innerDims.size) }
+                    : null;
+                const endLead = { pts: [sp.endPt, [sp.endPt[0], outerPad.y], [outerPad.x, outerPad.y]], width: W_lead };
+                built = buildSplitKicadPads(sp.pts, lW, innerTermPad || outerPad, startLead, outerPad, endLead);
                 padName = outerPad.name;
                 anchorPad = outerPad;
             } else {
@@ -2374,15 +2400,20 @@ function buildPlanarFootprintLayout(s) {
                     : (seriesStep === ser - 1 ? padMap[outerOddName] : extBridges[pairIdx]);
                 const innerTarget = (isEven && seriesStep === ser - 1) ? innerTermPad : innerVias[pairIdx];
 
-                segments.push({ pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead });
-                if (innerTarget && Math.hypot(sp.startPt[0] - innerTarget.x, sp.startPt[1] - innerTarget.y) > 0.05) {
-                    segments.push({ pts: [sp.startPt, [innerTarget.x, innerTarget.y]], width: Math.min(lW, innerDims.size) });
-                }
+                const startLead = (innerTarget && Math.hypot(sp.startPt[0] - innerTarget.x, sp.startPt[1] - innerTarget.y) > 0.05)
+                    ? { pts: [[innerTarget.x, innerTarget.y], sp.startPt], width: Math.min(lW, innerDims.size) }
+                    : null;
+                const endLead = { pts: [sp.endPt, [sp.endPt[0], outerTarget.y], [outerTarget.x, outerTarget.y]], width: W_lead };
+                built = buildSplitKicadPads(sp.pts, lW, innerTarget || outerTarget, startLead, outerTarget, endLead);
                 padName = isEven ? outerEvenName : outerOddName;
                 anchorPad = outerTarget;
             }
 
-            layers.push({ idx, kiLayer, isSec, turns, W: lW, sp, padName, anchorPad, segments });
+            layers.push({
+                idx, kiLayer, isSec, turns, W: lW, sp, padName, anchorPad,
+                segments: built.segments,
+                kicadPads: built.kicadPads
+            });
         });
 
         return { yPad, maxPadR: Math.max(termD, bridgeDia) / 2 };
@@ -2422,6 +2453,7 @@ function buildPlanarFootprintLayout(s) {
         textTopY, textBotY
     };
 }
+
 
 window.render2DFootprint = function () {
     const container = document.getElementById('footprintSvgContainer');
@@ -3419,24 +3451,30 @@ window.exportKiCadFootprint = function () {
     }
 
     layout.layers.forEach(l => {
-        const px = l.anchorPad.x;
-        const py = l.anchorPad.y;
-        const minSegW = Math.min(...l.segments.map(seg => seg.width));
-        const anchorD = Math.max(0.30, Math.min(l.anchorPad.size * 0.6, minSegW)).toFixed(3);
-        kicad += `  (pad "${l.padName}" smd custom (at ${px.toFixed(3)} ${py.toFixed(3)}) (size ${anchorD} ${anchorD}) (layers "${l.kiLayer}")\n`;
-        kicad += `    (options (clearance outline) (anchor circle))\n`;
-        kicad += `    (primitives\n`;
-        l.segments.forEach(seg => {
-            for (let i = 1; i < seg.pts.length; i++) {
-                const x1 = (seg.pts[i - 1][0] - px).toFixed(3);
-                const y1 = (seg.pts[i - 1][1] - py).toFixed(3);
-                const x2 = (seg.pts[i][0] - px).toFixed(3);
-                const y2 = (seg.pts[i][1] - py).toFixed(3);
-                kicad += `      (gr_line (start ${x1} ${y1}) (end ${x2} ${y2}) (width ${seg.width.toFixed(3)}))\n`;
-            }
+        const padsToEmit = (l.kicadPads && l.kicadPads.length)
+            ? l.kicadPads
+            : [{ padName: l.padName, anchorPad: l.anchorPad, segments: l.segments }];
+
+        padsToEmit.forEach(kp => {
+            const px = kp.anchorPad.x;
+            const py = kp.anchorPad.y;
+            const minSegW = Math.min(...kp.segments.map(seg => seg.width));
+            const anchorD = Math.max(0.30, Math.min(kp.anchorPad.size * 0.6, minSegW)).toFixed(3);
+            kicad += `  (pad "${kp.padName}" smd custom (at ${px.toFixed(3)} ${py.toFixed(3)}) (size ${anchorD} ${anchorD}) (layers "${l.kiLayer}")\n`;
+            kicad += `    (options (clearance outline) (anchor circle))\n`;
+            kicad += `    (primitives\n`;
+            kp.segments.forEach(seg => {
+                for (let i = 1; i < seg.pts.length; i++) {
+                    const x1 = (seg.pts[i - 1][0] - px).toFixed(3);
+                    const y1 = (seg.pts[i - 1][1] - py).toFixed(3);
+                    const x2 = (seg.pts[i][0] - px).toFixed(3);
+                    const y2 = (seg.pts[i][1] - py).toFixed(3);
+                    kicad += `      (gr_line (start ${x1} ${y1}) (end ${x2} ${y2}) (width ${seg.width.toFixed(3)}))\n`;
+                }
+            });
+            kicad += `    )\n`;
+            kicad += `  )\n`;
         });
-        kicad += `    )\n`;
-        kicad += `  )\n`;
     });
 
     layout.internalVias.forEach(v => {
