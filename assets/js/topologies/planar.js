@@ -42,6 +42,7 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / çift katmanlı Series',
         planar_inner_pad_hint_trafo: 'çift seri katman (Series) veya katman başı 1T',
         planar_air_conn: 'Bobin / Anten Katman Bağlantısı',
+        planar_air_no_core_alert: 'Hava nüveli PCB spiral modu ferrit nüve kullanmaz. Dış çap, sarım sayısı, iz genişliği ve katman sayısını doğrudan ayarlayın.',
     },
     en: {
         planar_ve_core_lbl: 'Ve (core)',
@@ -72,6 +73,7 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / even-layer Series',
         planar_inner_pad_hint_trafo: 'even-layer Series or 1T per layer',
         planar_air_conn: 'Coil / Antenna Layer Connection',
+        planar_air_no_core_alert: 'Air-core PCB spiral mode does not use a ferrite core. Adjust outer diameter, turns, trace width, and layer count directly.',
     },
     de: {
         planar_ve_core_lbl: 'Ve (Kern)',
@@ -102,6 +104,7 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / geradzahliges Series',
         planar_inner_pad_hint_trafo: 'geradzahliges Series oder 1W/Lage',
         planar_air_conn: 'Spulen-/Antennen-Lagenverbindung',
+        planar_air_no_core_alert: 'Der Luftspulen-Modus verwendet keinen Ferritkern. Außendurchmesser, Windungszahl, Leiterbahnbreite und Lagenzahl direkt anpassen.',
     }
 };
 
@@ -287,6 +290,7 @@ window.onPlanarModeChange = function () {
 
     const connSel = document.getElementById('secConnectionMode');
     if (isAir) {
+        window._airForcedManual = true;
         document.getElementById('testOwnDesignCheck').checked = true;
         document.getElementById('manualWindingBox').style.display = 'flex';
         document.getElementById('spiralShape').value = 'square';
@@ -296,14 +300,28 @@ window.onPlanarModeChange = function () {
         document.getElementById('manual_W').value = '0.30';
         document.getElementById('traceSpacing').value = '0.20';
         if (connSel) connSel.value = 'series';
-    } else if (isInd) {
-        if ((parseFloat(document.getElementById('airGapMm').value) || 0) <= 0) {
-            document.getElementById('airGapMm').value = '0.35';
+    } else {
+        if (window._airForcedManual) {
+            window._airForcedManual = false;
+            document.getElementById('testOwnDesignCheck').checked = false;
+            document.getElementById('manualWindingBox').style.display = 'none';
+            document.getElementById('pcbLayers').value = '4';
+            document.getElementById('copperOz').value = '2';
+            document.getElementById('traceSpacing').value = '0.25';
+            const preset = getSelectedCoreGeometry();
+            if (preset) {
+                document.getElementById('spiralShape').value = preset.centerShape === 'round' ? 'circular' : 'stadium';
+            }
         }
-        if (connSel) connSel.value = 'parallel';
-    } else if (isTrafo) {
-        document.getElementById('airGapMm').value = '0.00';
-        if (connSel) connSel.value = 'parallel';
+        if (isInd) {
+            if ((parseFloat(document.getElementById('airGapMm').value) || 0) <= 0) {
+                document.getElementById('airGapMm').value = '0.35';
+            }
+            if (connSel) connSel.value = 'parallel';
+        } else if (isTrafo) {
+            document.getElementById('airGapMm').value = '0.00';
+            if (connSel) connSel.value = 'parallel';
+        }
     }
 
     syncGapInputUI();
@@ -676,7 +694,7 @@ function calcMultilayerAirSpiral(N_total, pcbLayers, airConnMode, d_out_mm, W_mm
 function calcPlanarDowellFr(t_m, delta_m, eta_fill, m_eff) {
     const X = (t_m / Math.max(delta_m, 1e-7)) * Math.sqrt(Math.max(0.1, Math.min(1.0, eta_fill)));
     if (X < 0.05) return 1.0;
-    if (X > 15) return X;
+    if (X > 15) return X * (1 + (2 * (m_eff * m_eff - 1)) / 3);
 
     const sinh2X = Math.sinh(2 * X), sin2X = Math.sin(2 * X);
     const cosh2X = Math.cosh(2 * X), cos2X = Math.cos(2 * X);
@@ -1496,7 +1514,11 @@ function updatePlanarUI(scrollToAlert = false) {
         document.getElementById('ptotLossOut').innerText = (s.P_cu_W || 0).toFixed(2);
         document.getElementById('pfeOut').innerText = "0";
         document.getElementById('pcuOut').innerText = (s.P_cu_W || 0).toFixed(2);
-        if (dtOutEl) dtOutEl.innerText = `${planarT('planar_dt_lbl', 'ΔT (est.)')}: +${(s.deltaT_est_C || 0).toFixed(1)} °C`;
+        if (dtOutEl) {
+            const dtVal = s.deltaT_est_C || 0;
+            dtOutEl.style.color = dtVal > 45 ? '#ef5350' : (dtVal > 30 ? '#ffb74d' : '#81c784');
+            dtOutEl.innerText = `${planarT('planar_dt_lbl', 'ΔT (est.)')}: +${dtVal.toFixed(1)} °C`;
+        }
         document.getElementById('footprintAreaOut').innerText = `${s.d_out_mm.toFixed(1)}×${s.d_out_mm.toFixed(1)}`;
         document.getElementById('totalHeightOut').innerText = (s.totalPcbThick_mm || 1.6).toFixed(2);
         document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_q', 'Q Factor & C_tune');
