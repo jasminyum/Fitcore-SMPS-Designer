@@ -43,6 +43,18 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_trafo: 'çift seri katman (Series) veya katman başı 1T',
         planar_air_conn: 'Bobin / Anten Katman Bağlantısı',
         planar_air_no_core_alert: 'Hava nüveli PCB spiral modu ferrit nüve kullanmaz. Dış çap, sarım sayısı, iz genişliği ve katman sayısını doğrudan ayarlayın.',
+        planar_coreless_no_core_alert: 'Çekirdeksiz PCB Trafo modu ferrit nüve kullanmaz. Dış çap, sarım sayısı, dielektrik ve katman sayısını doğrudan ayarlayın.',
+        planar_toroid_buried_via_note: 'VHF Toroid KiCad Notu: KiCad .kicad_mod footprint formatı gömülü via (buried via) desteklemez. Kısa devreyi önlemek için iç primer viaları (L2–L{n}) deliksiz iç-katman SMD yakalama pedi + User.Eco1 işaretçisi olarak dışa aktarılır; PCB Editor’da "Allow blind/buried vias" açılıp bu koordinatlara gömülü via eklenmelidir.',
+        planar_toroid_drc_err: 'VHF Toroid yerleşim/boşluk uyarısı: Seçilen dış çap ({d} mm) ve sarım sayısı ({n1}:{n2}) ile primer–sekonder via/iz izolasyonu sağlanamıyor (min. boşluk: {minc} mm, çakışma: {cnt}). Dış çapı büyütün veya sarım sayısını azaltın.',
+        planar_mode_coreless_xfmr: 'Çekirdeksiz PCB Trafo (MHz / VHF, hava nüve)',
+        planar_dielectric: 'PCB Dielektrik (εr / tanδ)',
+        planar_coreless_geom: 'Çekirdeksiz Yapı',
+        planar_coreless_spiral: 'Çok Katmanlı Spiral (Kotte / Kwon)',
+        planar_coreless_toroid: 'VHF PCB Toroid (Pejtersen)',
+        planar_alert_coreless_ok_title: 'Çekirdeksiz PCB Trafo doğrulandı ({style}):',
+        planar_alert_coreless_ok: 'Kuplaj k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Oyuk oranı Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_toroid_layers: 'VHF PCB Toroid (iç+dış koaksiyel toroid) en az 4 PCB katmanı gerektirir (L1/L4 dış, L2/L3 gömülü iç toroid).',
+        planar_alert_freq_mat_warn: 'Frekans-malzeme uyarısı: {mat} ({type}) için önerilen üst sınır ≈ {fmax} MHz, çalışma frekansı {f} MHz. 4 MHz üstünde NiZn (4F1 / 61 / 67) veya 10 MHz üstünde Çekirdeksiz PCB Trafo önerilir.',
     },
     en: {
         planar_ve_core_lbl: 'Ve (core)',
@@ -74,6 +86,18 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_trafo: 'even-layer Series or 1T per layer',
         planar_air_conn: 'Coil / Antenna Layer Connection',
         planar_air_no_core_alert: 'Air-core PCB spiral mode does not use a ferrite core. Adjust outer diameter, turns, trace width, and layer count directly.',
+        planar_coreless_no_core_alert: 'Coreless PCB Transformer mode does not use a ferrite core. Adjust outer diameter, turns, dielectric, and layer count directly.',
+        planar_toroid_buried_via_note: 'VHF Toroid KiCad Note: KiCad .kicad_mod footprints do not support buried vias. To prevent shorts, inner primary vias (L2–L{n}) are exported as non-drilled inner-layer SMD capture pads plus User.Eco1 markers; enable "Allow blind/buried vias" in PCB Editor and place buried vias at those coordinates.',
+        planar_toroid_drc_err: 'VHF Toroid clearance warning: With outer diameter {d} mm and turns {n1}:{n2}, primary–secondary via/trace clearance cannot be met (min clearance: {minc} mm, contacts: {cnt}). Increase outer diameter or reduce turns.',
+        planar_mode_coreless_xfmr: 'Coreless PCB Transformer (MHz / VHF, air-core)',
+        planar_dielectric: 'PCB Dielectric (εr / tanδ)',
+        planar_coreless_geom: 'Coreless Structure',
+        planar_coreless_spiral: 'Multilayer Spiral (Kotte / Kwon)',
+        planar_coreless_toroid: 'VHF PCB Toroid (Pejtersen)',
+        planar_alert_coreless_ok_title: 'Coreless PCB Transformer verified ({style}):',
+        planar_alert_coreless_ok: 'Coupling k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hollow ratio Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_toroid_layers: 'VHF PCB Toroid (nested inner/outer toroid) requires at least 4 PCB layers (L1/L4 outer, L2/L3 buried inner toroid).',
+        planar_alert_freq_mat_warn: 'Frequency-material warning: {mat} ({type}) recommended upper limit is ≈ {fmax} MHz vs {f} MHz operating frequency. Above 4 MHz use NiZn (4F1 / 61 / 67), or above 10 MHz use Coreless PCB Transformer.',
     },
     de: {
         planar_ve_core_lbl: 'Ve (Kern)',
@@ -105,6 +129,18 @@ const PLANAR_I18N_EXT = {
         planar_inner_pad_hint_trafo: 'geradzahliges Series oder 1W/Lage',
         planar_air_conn: 'Spulen-/Antennen-Lagenverbindung',
         planar_air_no_core_alert: 'Der Luftspulen-Modus verwendet keinen Ferritkern. Außendurchmesser, Windungszahl, Leiterbahnbreite und Lagenzahl direkt anpassen.',
+        planar_coreless_no_core_alert: 'Der kernlose PCB-Transformator verwendet keinen Ferritkern. Außendurchmesser, Windungszahl, Dielektrikum und Lagenzahl direkt anpassen.',
+        planar_toroid_buried_via_note: 'VHF-Toroid KiCad-Hinweis: Das KiCad-.kicad_mod-Format unterstützt keine vergrabenen Vias (Buried Vias). Um Kurzschlüsse zu vermeiden, werden die inneren Primär-Vias (L2–L{n}) als ungebohrte Innenlagen-SMD-Pads plus User.Eco1-Marker exportiert; im PCB-Editor „Allow blind/buried vias“ aktivieren und Buried Vias an diesen Koordinaten setzen.',
+        planar_toroid_drc_err: 'VHF-Toroid Abstandswarnung: Bei Außendurchmesser {d} mm und Windungen {n1}:{n2} reicht der Primär-Sekundär-Abstand nicht aus (Min.-Abstand: {minc} mm, Kontakte: {cnt}). Außendurchmesser vergrößern oder Windungszahl reduzieren.',
+        planar_mode_coreless_xfmr: 'Kernloser PCB-Transformator (MHz / VHF, Luftkern)',
+        planar_dielectric: 'PCB-Dielektrikum (εr / tanδ)',
+        planar_coreless_geom: 'Kernlose Struktur',
+        planar_coreless_spiral: 'Mehrlagige Spirale (Kotte / Kwon)',
+        planar_coreless_toroid: 'VHF-PCB-Ringkern (Pejtersen)',
+        planar_alert_coreless_ok_title: 'Kernloser PCB-Transformator geprüft ({style}):',
+        planar_alert_coreless_ok: 'Kopplung k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hohlfaktor Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_toroid_layers: 'VHF-PCB-Ringkern (Innen-/Außen-Toroid) benötigt mindestens 4 PCB-Lagen (L1/L4 außen, L2/L3 vergraben innen).',
+        planar_alert_freq_mat_warn: 'Frequenz-Material-Hinweis: {mat} ({type}) empfohlen bis ≈ {fmax} MHz (Betrieb: {f} MHz). Über 4 MHz NiZn (4F1 / 61 / 67) oder über 10 MHz kernlosen PCB-Trafo wählen.',
     }
 };
 
@@ -151,11 +187,28 @@ const PLANAR_CORE_CATALOG = [
 ];
 
 const PLANAR_MATERIALS = {
-    N87: { name: "N87 / 3C90", k: 0.169, alpha: 1.65, beta: 2.50, Bsat: 0.39, mu_r: 2200 },
-    N97: { name: "N97 / PC95 / 3C95", k: 0.115, alpha: 1.66, beta: 2.52, Bsat: 0.41, mu_r: 2400 },
-    N49: { name: "N49 / 3F36", k: 0.045, alpha: 1.78, beta: 2.65, Bsat: 0.38, mu_r: 1500 },
-    PC200: { name: "PC200 / 3F46", k: 0.012, alpha: 1.92, beta: 2.70, Bsat: 0.34, mu_r: 800 }
+    N87: { name: "N87 / 3C90", type: "MnZn", k: 0.169, alpha: 1.65, beta: 2.50, Bsat: 0.39, mu_r: 2200, fMin_kHz: 25, fMax_kHz: 500 },
+    N97: { name: "N97 / PC95 / 3C95", type: "MnZn", k: 0.115, alpha: 1.66, beta: 2.52, Bsat: 0.41, mu_r: 2400, fMin_kHz: 25, fMax_kHz: 700 },
+    N49: { name: "N49 / 3F36", type: "MnZn", k: 0.045, alpha: 1.78, beta: 2.65, Bsat: 0.38, mu_r: 1500, fMin_kHz: 200, fMax_kHz: 2000 },
+    PC200: { name: "PC200 / 3F46", type: "MnZn", k: 0.012, alpha: 1.92, beta: 2.70, Bsat: 0.34, mu_r: 800, fMin_kHz: 500, fMax_kHz: 4000 },
+    "4F1": { name: "4F1 (NiZn)", type: "NiZn", k: 0.038, alpha: 1.85, beta: 2.60, Bsat: 0.32, mu_r: 80, fMin_kHz: 3000, fMax_kHz: 12000 },
+    "61": { name: "Fair-Rite 61", type: "NiZn", k: 0.048, alpha: 1.82, beta: 2.55, Bsat: 0.24, mu_r: 125, fMin_kHz: 1000, fMax_kHz: 15000 },
+    "67": { name: "Fair-Rite 67", type: "NiZn", k: 0.0012, alpha: 1.95, beta: 2.65, Bsat: 0.23, mu_r: 40, fMin_kHz: 10000, fMax_kHz: 50000 }
 };
+
+const PLANAR_DIELECTRICS = {
+    FR4: { name: "FR-4 (Standard)", er: 4.40, tanD: 0.0200, breakdown_kV_mm: 50 },
+    FR408HR: { name: "Isola FR408HR", er: 3.68, tanD: 0.0092, breakdown_kV_mm: 45 },
+    RO4350B: { name: "Rogers RO4350B", er: 3.48, tanD: 0.0037, breakdown_kV_mm: 31 },
+    RO4003C: { name: "Rogers RO4003C", er: 3.38, tanD: 0.0027, breakdown_kV_mm: 31 },
+    MEGTRON6: { name: "Megtron 6", er: 3.40, tanD: 0.0020, breakdown_kV_mm: 40 },
+    POLYIMIDE: { name: "Polyimide (Flex)", er: 3.50, tanD: 0.0080, breakdown_kV_mm: 70 }
+};
+
+function getSelectedDielectric() {
+    const key = document.getElementById('pcbDielectric')?.value || 'FR4';
+    return PLANAR_DIELECTRICS[key] || PLANAR_DIELECTRICS.FR4;
+}
 
 const MOHAN_COEFFS = {
     square: { K1: 2.34, K2: 2.75, c1: 1.27, c2: 2.07, c3: 0.18, c4: 0.13, kp: 4.00 },
@@ -241,10 +294,10 @@ function syncGapInputUI() {
     const gapInput = document.getElementById('airGapMm');
     if (!gapBox || !gapInput) return { showGap: false };
 
-    const isAir = (compMode === 'air_spiral');
+    const isCoreless = (compMode === 'air_spiral' || compMode === 'coreless_transformer');
     const isInd = (compMode === 'inductor_core');
     const isFlybackTrafo = (compMode === 'transformer' && topo === 'flyback');
-    const showGap = !isAir && (isInd || isFlybackTrafo);
+    const showGap = !isCoreless && (isInd || isFlybackTrafo);
 
     gapBox.style.display = showGap ? 'block' : 'none';
 
@@ -258,20 +311,64 @@ function syncGapInputUI() {
     return { showGap, isFlybackTrafo, isInd };
 }
 
+window.onCorelessStyleChange = function () {
+    const style = document.getElementById('corelessGeomStyle')?.value || 'spiral';
+    const isToroid = (style === 'toroid');
+    const shapeSel = document.getElementById('spiralShape');
+    const interleaveEl = document.getElementById('interleavingMode');
+    if (shapeSel) shapeSel.disabled = isToroid;
+    if (interleaveEl) interleaveEl.disabled = isToroid;
+    const secConnEl = document.getElementById('secConnectionMode');
+    if (secConnEl) secConnEl.disabled = isToroid;
+
+    if (isToroid) {
+        if ((parseInt(document.getElementById('pcbLayers')?.value, 10) || 4) < 4) {
+            document.getElementById('pcbLayers').value = '4';
+        }
+        document.getElementById('airDout').value = '18.0';
+        document.getElementById('manual_N1').value = '10';
+        document.getElementById('manual_N2').value = '10';
+        if ((parseFloat(document.getElementById('f_khz')?.value) || 0) < 10000) {
+            document.getElementById('f_khz').value = '27120';
+        }
+    } else {
+        document.getElementById('airDout').value = '20.0';
+        document.getElementById('manual_N1').value = '24';
+        document.getElementById('manual_N2').value = '6';
+        document.getElementById('manual_W').value = '0.34';
+        document.getElementById('traceSpacing').value = '0.17';
+        document.getElementById('prepregThickness').value = '0.40';
+        document.getElementById('spiralShape').value = 'circular';
+        if ((parseFloat(document.getElementById('f_khz')?.value) || 0) > 15000) {
+            document.getElementById('f_khz').value = '2600';
+        }
+    }
+    hesapla(false);
+};
+
 window.onPlanarModeChange = function () {
     const mode = document.getElementById('planarComponentMode').value;
     const isAir = (mode === 'air_spiral');
+    const isCorelessTrafo = (mode === 'coreless_transformer');
+    const isCoreless = (isAir || isCorelessTrafo);
     const isInd = (mode === 'inductor_core');
-    const isTrafo = (mode === 'transformer');
+    const isTrafo = (mode === 'transformer' || isCorelessTrafo);
+    const isToroid = isCorelessTrafo && ((document.getElementById('corelessGeomStyle')?.value || 'spiral') === 'toroid');
 
     document.getElementById('planarTopology').disabled = (isAir || isInd);
     const interleaveEl = document.getElementById('interleavingMode');
-    if (interleaveEl) interleaveEl.disabled = !isTrafo;
+    if (interleaveEl) interleaveEl.disabled = (!isTrafo || isToroid);
     const clrEl = document.getElementById('coreClearance');
-    if (clrEl) clrEl.disabled = isAir;
+    if (clrEl) clrEl.disabled = isCoreless;
+    const shapeSel = document.getElementById('spiralShape');
+    if (shapeSel) shapeSel.disabled = isToroid;
+    const secConnEl = document.getElementById('secConnectionMode');
+    if (secConnEl) secConnEl.disabled = isToroid;
 
-    document.getElementById('corePresetGroup').style.display = isAir ? 'none' : 'block';
-    document.getElementById('airOuterBox').style.display = isAir ? 'block' : 'none';
+    document.getElementById('corePresetGroup').style.display = isCoreless ? 'none' : 'block';
+    document.getElementById('airOuterBox').style.display = isCoreless ? 'block' : 'none';
+    const corelessGeomBox = document.getElementById('corelessGeomBox');
+    if (corelessGeomBox) corelessGeomBox.style.display = isCorelessTrafo ? 'block' : 'none';
     document.getElementById('manualN2Col').style.display = isTrafo ? 'block' : 'none';
     document.getElementById('rfTargetFreqBox').style.display = isAir ? 'block' : 'none';
 
@@ -300,6 +397,31 @@ window.onPlanarModeChange = function () {
         document.getElementById('manual_W').value = '0.30';
         document.getElementById('traceSpacing').value = '0.20';
         if (connSel) connSel.value = 'series';
+    } else if (isCorelessTrafo) {
+        window._airForcedManual = true;
+        document.getElementById('testOwnDesignCheck').checked = true;
+        document.getElementById('manualWindingBox').style.display = 'flex';
+        document.getElementById('pcbLayers').value = '4';
+        document.getElementById('copperOz').value = '2';
+        document.getElementById('interleavingMode').value = 'sandwich';
+        if (connSel) connSel.value = 'parallel';
+        if (isToroid) {
+            document.getElementById('airDout').value = '18.0';
+            document.getElementById('manual_N1').value = '10';
+            document.getElementById('manual_N2').value = '10';
+            document.getElementById('f_khz').value = '27120';
+        } else {
+            document.getElementById('spiralShape').value = 'circular';
+            document.getElementById('airDout').value = '20.0';
+            document.getElementById('manual_N1').value = '24';
+            document.getElementById('manual_N2').value = '6';
+            document.getElementById('manual_W').value = '0.34';
+            document.getElementById('traceSpacing').value = '0.17';
+            document.getElementById('prepregThickness').value = '0.40';
+            if ((parseFloat(document.getElementById('f_khz').value) || 0) < 1000) {
+                document.getElementById('f_khz').value = '2600';
+            }
+        }
     } else {
         if (window._airForcedManual) {
             window._airForcedManual = false;
@@ -308,6 +430,11 @@ window.onPlanarModeChange = function () {
             document.getElementById('pcbLayers').value = '4';
             document.getElementById('copperOz').value = '2';
             document.getElementById('traceSpacing').value = '0.25';
+            document.getElementById('prepregThickness').value = '0.20';
+            document.getElementById('interleavingMode').value = 'interleaved';
+            if ((parseFloat(document.getElementById('f_khz').value) || 0) >= 2000) {
+                document.getElementById('f_khz').value = '250';
+            }
             const preset = getSelectedCoreGeometry();
             if (preset) {
                 document.getElementById('spiralShape').value = preset.centerShape === 'round' ? 'circular' : 'stadium';
@@ -691,6 +818,228 @@ function calcMultilayerAirSpiral(N_total, pcbLayers, airConnMode, d_out_mm, W_mm
     };
 }
 
+function calcMultilayerCorelessTrafo(
+    N1, N2, pcbLayers, interleaving, secConnMode,
+    d_out_mm, W_pri_in, isManualW, S_mm, shapeKey, h_ins_mm, t_cu_um, diel
+) {
+    const plan = planPlanarWindings('transformer', pcbLayers, N1, N2, secConnMode);
+    const { priLayers, secLayers, priPlan, secPlan } = plan;
+    const roles = buildRoleSequence(priLayers, secLayers, interleaving, 'transformer');
+    const maxTPri = Math.max(...priPlan.turnsList);
+    const maxTSec = Math.max(...secPlan.turnsList);
+
+    let W_pri_mm, W_sec_mm, radialSpan;
+    if (isManualW) {
+        W_pri_mm = Math.max(0.10, W_pri_in);
+        radialSpan = maxTPri * W_pri_mm + Math.max(0, maxTPri - 1) * S_mm;
+        W_sec_mm = Math.max(0.12, (radialSpan - Math.max(0, maxTSec - 1) * S_mm) / Math.max(1, maxTSec));
+    } else {
+        // Kotte 2013 optimum hollow factor Rin/Rout ≈ 0.42
+        radialSpan = d_out_mm * 0.29;
+        W_pri_mm = Math.max(0.12, (radialSpan - Math.max(0, maxTPri - 1) * S_mm) / Math.max(1, maxTPri));
+        W_sec_mm = Math.max(0.15, (radialSpan - Math.max(0, maxTSec - 1) * S_mm) / Math.max(1, maxTSec));
+    }
+
+    const d_in_mm = d_out_mm - 2 * radialSpan;
+    if (d_in_mm <= 0.6) {
+        return {
+            valid: false, roles, plan, d_in_mm, W_pri_mm, W_sec_mm,
+            Lp_uH: 0, Ls_uH: 0, M_uH: 0, k: 0, n_eff: N1 / Math.max(1, N2),
+            Lm_uH: 0, L_lkp_uH: 0, L_lks_uH: 0, L_lk_uH: 0,
+            C_ww_pF: 0, hollowFactor: 0, rho: 1,
+            traceLenPri_mm: 0, traceLenSec_mm: 0, layerSpirals: [], p_int: 1,
+            m_eff_pri: 1, m_eff_sec: 1
+        };
+    }
+
+    const t_cu_mm = t_cu_um / 1000;
+    const zPitch = h_ins_mm + t_cu_mm;
+    let pSeq = 0, sSeq = 0;
+
+    const layerItems = roles.map((r, idx) => {
+        const isPri = (r === 'P');
+        const t = isPri ? (priPlan.turnsList[pSeq++] || 1) : (secPlan.turnsList[sSeq++] || 1);
+        const W = isPri ? W_pri_mm : W_sec_mm;
+        const spanL = t * W + Math.max(0, t - 1) * S_mm;
+        const d_out_l = d_in_mm + 2 * spanL;
+        const sp = calcMohanSpiral(t, d_out_l, W, S_mm, shapeKey);
+        const wp = isPri ? (1 / Math.max(1, priPlan.parallelBranches)) : 0;
+        const ws = !isPri ? (1 / Math.max(1, secPlan.parallelBranches)) : 0;
+        return { idx, isPri, t, W, sp, wp, ws };
+    });
+
+    let Lp_uH = 0, Ls_uH = 0, M_uH = 0;
+    const L_cnt = layerItems.length;
+    for (let i = 0; i < L_cnt; i++) {
+        const li = layerItems[i];
+        if (!li.sp.valid) continue;
+        const L_i = li.sp.L_uH;
+        Lp_uH += li.wp * li.wp * L_i;
+        Ls_uH += li.ws * li.ws * L_i;
+
+        for (let j = i + 1; j < L_cnt; j++) {
+            const lj = layerItems[j];
+            if (!lj.sp.valid) continue;
+            const z_ij = (j - i) * zPitch;
+            const dAvgPair = 0.5 * (li.sp.d_avg_mm + lj.sp.d_avg_mm);
+            const wCoilPair = 0.5 * ((li.sp.d_avg_mm * li.sp.rho) + (lj.sp.d_avg_mm * lj.sp.rho));
+            const kc = calcAirSpiralCouplingK(dAvgPair, wCoilPair, t_cu_mm, z_ij);
+            const M_ij = kc * Math.sqrt(Math.max(0, L_i * lj.sp.L_uH));
+
+            Lp_uH += 2 * li.wp * lj.wp * M_ij;
+            Ls_uH += 2 * li.ws * lj.ws * M_ij;
+            M_uH += (li.wp * lj.ws + li.ws * lj.wp) * M_ij;
+        }
+    }
+
+    const k = (Lp_uH > 0 && Ls_uH > 0) ? Math.min(0.995, Math.abs(M_uH) / Math.sqrt(Lp_uH * Ls_uH)) : 0;
+    const n_eff = (Lp_uH > 0 && Ls_uH > 0) ? Math.sqrt(Lp_uH / Ls_uH) : (N1 / Math.max(1, N2));
+    const Lm_uH = k * Lp_uH;
+    const L_lkp_uH = (1 - k) * Lp_uH;
+    const L_lks_uH = (1 - k) * Ls_uH;
+    const L_lk_uH = (1 - k * k) * Lp_uH;
+
+    const priLayersSp = layerItems.filter(x => x.isPri);
+    const secLayersSp = layerItems.filter(x => !x.isPri);
+    let traceLenPri_mm = 0;
+    for (let i = 0; i < priPlan.seriesPerBranch; i++) traceLenPri_mm += (priLayersSp[i]?.sp.length_mm || 0);
+    let traceLenSec_mm = 0;
+    for (let i = 0; i < secPlan.seriesPerBranch; i++) traceLenSec_mm += (secLayersSp[i]?.sp.length_mm || 0);
+
+    const { m_eff_pri, m_eff_sec, p_int } = computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, 'transformer');
+    const areaPri_m2 = (W_pri_mm * 1e-3) * ((priLayersSp[0]?.sp.length_mm || 0) * 1e-3);
+    const areaSec_m2 = (W_sec_mm * 1e-3) * ((secLayersSp[0]?.sp.length_mm || 0) * 1e-3);
+    const overlapArea_m2 = Math.min(areaPri_m2, areaSec_m2);
+    const C_ww_pF = (EPS0 * (diel?.er || 4.4) * (overlapArea_m2 / (h_ins_mm * 1e-3)) * p_int) * 1e12;
+
+    const hollowFactor = d_in_mm / Math.max(d_out_mm, 0.1);
+    const rho = (d_out_mm - d_in_mm) / (d_out_mm + d_in_mm);
+
+    return {
+        valid: true, roles, plan, d_in_mm, W_pri_mm, W_sec_mm,
+        Lp_uH, Ls_uH, M_uH, k, n_eff,
+        Lm_uH, L_lkp_uH, L_lks_uH, L_lk_uH,
+        C_ww_pF, hollowFactor, rho,
+        traceLenPri_mm, traceLenSec_mm, layerItems, p_int,
+        m_eff_pri, m_eff_sec
+    };
+}
+
+function computeToroidRadialLayout(N1, N2, d_out_mm, S_mm) {
+    const n1 = Math.max(1, Math.round(N1));
+    const n2 = Math.max(1, Math.round(N2));
+    const d_os = Math.max(6.0, d_out_mm);
+    const d_is = d_os / 3.0;
+    const rOs = d_os / 2;
+    const rIs = d_is / 2;
+
+    const isoClear = Math.max(S_mm, 0.25) + 0.18;
+
+    // 1) Sekonder (dis) thru-hole via olculeri
+    const chordIn_s = (n2 > 1) ? (2 * rIs * Math.sin(Math.PI / n2)) : (2 * rIs);
+    const viaD_s = Math.max(0.32, Math.min(0.60, (chordIn_s - S_mm) * 0.50, (rOs - rIs) * 0.12));
+    const viaDrill_s = Math.max(0.18, Math.min(viaD_s - 0.16, viaD_s * 0.48));
+    const rInV_s = rIs + viaD_s / 2;
+    const rOutV_s = rOs - viaD_s / 2;
+
+    const dr_s = Math.max(0.2, rOutV_s - rInV_s);
+    const dTh_s = (2 * Math.PI) / n2;
+    const cosPsi_s = dr_s / Math.hypot(dr_s, rInV_s * dTh_s);
+    const chordInV_s = (n2 > 1) ? (2 * rInV_s * Math.sin(Math.PI / n2)) : (2 * rInV_s);
+    const wTrace_s = Math.max(0.15, Math.min(viaD_s, chordInV_s * cosPsi_s - S_mm));
+
+    // 2) Primer radyal sinirlari: sekonder via kenarindan en az isoClear iceride
+    const secInOuterEdge = rInV_s + Math.max(viaD_s, wTrace_s) / 2;
+    const secOutInnerEdge = rOutV_s - Math.max(viaD_s, wTrace_s) / 2;
+    const rIp = secInOuterEdge + isoClear;
+    const rOp = secOutInnerEdge - isoClear;
+    const d_ip = 2 * rIp;
+    const d_op = 2 * rOp;
+    const radialOk = (rOp - rIp) >= 1.20;
+
+    // 3) Primer (ic) gomulu via yakalama pedi ve iz genisligi (wTrace_p <= viaD_p)
+    const chordIn_p = (n1 > 1) ? (2 * Math.max(0.5, rIp) * Math.sin(Math.PI / n1)) : (2 * Math.max(0.5, rIp));
+    const viaD_p = Math.max(0.30, Math.min(0.55, (chordIn_p - S_mm) * 0.50, Math.max(0.30, (rOp - rIp) * 0.16)));
+    const viaDrill_p = Math.max(0.16, Math.min(viaD_p - 0.14, viaD_p * 0.48));
+    const rInV_p = rIp + viaD_p / 2;
+    const rOutV_p = rOp - viaD_p / 2;
+
+    const dr_p = Math.max(0.2, rOutV_p - rInV_p);
+    const dTh_p = (2 * Math.PI) / n1;
+    const cosPsi_p = dr_p / Math.hypot(dr_p, Math.max(0.5, rInV_p) * dTh_p);
+    const chordInV_p = (n1 > 1) ? (2 * Math.max(0.5, rInV_p) * Math.sin(Math.PI / n1)) : (2 * Math.max(0.5, rInV_p));
+    const wTrace_p = Math.max(0.15, Math.min(viaD_p, chordInV_p * cosPsi_p - S_mm));
+
+    // 4) P1/P2 cikisinin sekonder dis vialari arasindaki gecit boslugu kontrolu
+    const gateClear_mm = (n2 >= 2)
+        ? (rOutV_s * Math.sin(Math.PI / n2) - viaD_s / 2 - wTrace_p / 2)
+        : 9.9;
+    const gateOk = gateClear_mm >= S_mm;
+
+    return {
+        d_os, d_is, d_op, d_ip,
+        rOs, rIs, rOp, rIp,
+        isoClear, radialOk, gateOk, gateClear_mm,
+        viaD_s, viaDrill_s, rInV_s, rOutV_s, wTrace_s,
+        viaD_p, viaDrill_p, rInV_p, rOutV_p, wTrace_p
+    };
+}
+
+function calcVhfToroidCorelessTrafo(N1, N2, pcbLayers, d_out_mm, S_mm, h_ins_mm, t_cu_um, diel) {
+    // Pejtersen & Knott (2012) coaxial nested PCB air-core toroid (inner Pri L2..L(n-1), outer Sec L1..Ln)
+    const t_cu_mm = t_cu_um / 1000;
+    const totalH_mm = Math.max(0.8, pcbLayers * t_cu_mm + (pcbLayers - 1) * h_ins_mm + 0.10);
+    const validLayers = pcbLayers >= 4;
+
+    const rad = computeToroidRadialLayout(N1, N2, d_out_mm, S_mm);
+    const { d_os, d_is, d_op, d_ip, wTrace_p, wTrace_s } = rad;
+
+    const h_s = totalH_mm;
+    const h_p = Math.max(0.15, totalH_mm - 2 * (h_ins_mm + t_cu_mm));
+
+    const toroidL = (N, d_o_mm, d_i_mm, h_mm) => {
+        const do_m = Math.max(d_i_mm + 0.1, d_o_mm) * 1e-3;
+        const di_m = Math.max(0.2, d_i_mm) * 1e-3;
+        const h_m = h_mm * 1e-3;
+        const Ln = (N * N * h_m * MU0 / (2 * Math.PI)) * Math.log(do_m / di_m);
+        const L0 = ((di_m + do_m) / 4) * MU0 * Math.max(0.1, Math.log((8 * (do_m + di_m)) / Math.max(do_m - di_m, 1e-5)) - 2);
+        return { Ln_uH: Ln * 1e6, L0_uH: L0 * 1e6, L_uH: (Ln + L0) * 1e6 };
+    };
+
+    const pL = toroidL(N1, d_op, d_ip, h_p);
+    const sL = toroidL(N2, d_os, d_is, h_s);
+
+    const Mn_uH = ((N1 * N2 * (h_p * 1e-3) * MU0) / (2 * Math.PI)) * Math.log(Math.max(d_ip + 0.1, d_op) / Math.max(d_ip, 0.2)) * 1e6;
+    const M0_uH = 0.70 * Math.sqrt(Math.max(0, pL.L0_uH * sL.L0_uH));
+    const M_uH = Math.min(0.96 * Math.sqrt(Math.max(0, pL.L_uH * sL.L_uH)), Mn_uH + M0_uH);
+
+    const k = (pL.L_uH > 0 && sL.L_uH > 0) ? (M_uH / Math.sqrt(pL.L_uH * sL.L_uH)) : 0;
+    const n_eff = (pL.L_uH > 0 && sL.L_uH > 0) ? Math.sqrt(pL.L_uH / sL.L_uH) : (N1 / Math.max(1, N2));
+    const Lm_uH = k * pL.L_uH;
+    const L_lkp_uH = (1 - k) * pL.L_uH;
+    const L_lks_uH = (1 - k) * sL.L_uH;
+    const L_lk_uH = (1 - k * k) * pL.L_uH;
+
+    const W_pri_mm = wTrace_p;
+    const W_sec_mm = wTrace_s;
+    const traceLenPri_mm = N1 * (Math.max(0.5, d_op - d_ip) + 2 * h_p);
+    const traceLenSec_mm = N2 * ((d_os - d_is) + 2 * h_s);
+
+    const overlapArea_m2 = 0.80 * (Math.PI / 4) * Math.max(0, Math.pow(d_op * 1e-3, 2) - Math.pow(d_ip * 1e-3, 2));
+    const C_ww_pF = (2 * EPS0 * (diel?.er || 4.4) * (overlapArea_m2 / (h_ins_mm * 1e-3))) * 1e12;
+
+    return {
+        valid: validLayers && rad.radialOk && rad.gateOk,
+        validLayers,
+        radial: rad,
+        d_os, d_is, d_op, d_ip, h_s, h_p,
+        W_pri_mm, W_sec_mm, traceLenPri_mm, traceLenSec_mm,
+        Lp_uH: pL.L_uH, Ls_uH: sL.L_uH, M_uH, k, n_eff,
+        Lm_uH, L_lkp_uH, L_lks_uH, L_lk_uH,
+        C_ww_pF, hollowFactor: d_is / d_os, rho: (d_os - d_is) / (d_os + d_is)
+    };
+}
+
 function calcPlanarDowellFr(t_m, delta_m, eta_fill, m_eff) {
     const X = (t_m / Math.max(delta_m, 1e-7)) * Math.sqrt(Math.max(0.1, Math.min(1.0, eta_fill)));
     if (X < 0.05) return 1.0;
@@ -709,6 +1058,7 @@ function calcPlanarDowellFr(t_m, delta_m, eta_fill, m_eff) {
 }
 
 window.hesapla = function (scrollToAlert = false) {
+    const diel = getSelectedDielectric();
     const compMode = document.getElementById('planarComponentMode').value;
     const topo = document.getElementById('planarTopology').value;
     const vinMin = parseFloat(document.getElementById('vin_min').value) || 36;
@@ -812,6 +1162,7 @@ window.hesapla = function (scrollToAlert = false) {
             T_c, rho_cu, m_eff_pri: m_eff_air, m_eff_sec: 1.0,
             totalPcbThick_mm,
             d_out_mm,
+            diel, P_diel_W: 0,
             d_in_mm: multi.d_in_mm,
             Dx_cut: d_in_safe,
             Dy_cut: d_in_safe,
@@ -853,6 +1204,244 @@ window.hesapla = function (scrollToAlert = false) {
     }
 
     // ============================================================
+    // A2) CORELESS PCB TRANSFORMER MODE (Spiral & VHF Toroid)
+    // ============================================================
+    if (compMode === 'coreless_transformer') {
+        const corelessStyle = document.getElementById('corelessGeomStyle')?.value || 'spiral';
+        const d_out_mm = parseFloat(document.getElementById('airDout').value) || (corelessStyle === 'toroid' ? 18.0 : 20.0);
+        const f_Hz = f_khz * 1000;
+        const delta_m = Math.sqrt(rho_cu / (Math.PI * f_Hz * MU0));
+        const totalPcbThick_mm = pcbLayers * (t_cu_um / 1000) + (pcbLayers - 1) * h_ins_mm + 0.10;
+
+        const isHalfBridgeLike = (topo === 'half_bridge' || topo === 'llc_hb');
+        const isResonantLLC = (topo === 'llc_fb' || topo === 'llc_hb');
+        const isDAB = (topo === 'dab');
+        const isPwmBridge = (topo === 'full_bridge' || topo === 'half_bridge');
+        const Vd_drop = (topo === 'flyback') ? 0.5 : (isDAB ? 0.0 : 0.4);
+        const v_pri_nom = isHalfBridgeLike ? (vinNom / 2) : vinNom;
+        const v_pri_min = isHalfBridgeLike ? (vinMin / 2) : vinMin;
+
+        let N1 = Math.max(1, parseInt(document.getElementById('manual_N1').value) || 24);
+        let N2 = Math.max(1, parseInt(document.getElementById('manual_N2').value) || 6);
+        if (!isManual) {
+            const nTarget = Math.max(0.25, v_pri_nom / Math.max(vout + Vd_drop, 0.5));
+            N2 = corelessStyle === 'toroid' ? 10 : Math.max(2, Math.min(12, Math.round(12 / Math.max(1, nTarget / 2))));
+            N1 = Math.max(2, Math.round(N2 * nTarget));
+        }
+
+        const W_in = parseFloat(document.getElementById('manual_W').value) || 0.34;
+        let corelessRes, priPlan, secPlan, layersList, W_pri_mm, W_sec_mm, traceLenPri_mm, traceLenSec_mm;
+        let m_eff_pri = 1.0, m_eff_sec = 1.0, d_in_safe = 4.0, interleavingCompare;
+
+        if (corelessStyle === 'toroid') {
+            corelessRes = calcVhfToroidCorelessTrafo(N1, N2, pcbLayers, d_out_mm, S_mm, h_ins_mm, t_cu_um, diel);
+            priPlan = { turnsList: [N1], branchTurns: [N1], connType: 'series', parallelBranches: 1, seriesPerBranch: 1 };
+            secPlan = { turnsList: [N2], branchTurns: [N2], connType: 'series', parallelBranches: 1, seriesPerBranch: 1 };
+            W_pri_mm = corelessRes.W_pri_mm;
+            W_sec_mm = corelessRes.W_sec_mm;
+            traceLenPri_mm = corelessRes.traceLenPri_mm;
+            traceLenSec_mm = corelessRes.traceLenSec_mm;
+            d_in_safe = Math.max(1.5, corelessRes.d_is);
+            const rdcP_mO = ((rho_cu * (traceLenPri_mm * 1e-3)) / ((W_pri_mm * 1e-3) * t_cu_m)) * 1000;
+            const rdcS_mO = ((rho_cu * (traceLenSec_mm * 1e-3)) / ((W_sec_mm * 1e-3) * t_cu_m)) * 1000;
+            const priBotLayerNum = Math.max(3, pcbLayers - 1);
+            layersList = [
+                { layer: 'L1 (Top Cu)', physIdx: 0, role: planarT('planar_role_sec', 'Secondary (Sec)'), isPri: false, isParallelLayer: false, turns: N2, W: W_sec_mm, S: S_mm, len: traceLenSec_mm / 2, rdc: rdcS_mO / 2, via: 'Outer Toroid (Thru Vias)' },
+                { layer: 'L2 (Inner)', physIdx: 1, role: planarT('planar_role_pri', 'Primary (Pri)'), isPri: true, isParallelLayer: false, turns: N1, W: W_pri_mm, S: S_mm, len: traceLenPri_mm / 2, rdc: rdcP_mO / 2, via: 'Inner Toroid (Buried Vias)' },
+                { layer: `L${priBotLayerNum} (Inner)`, physIdx: priBotLayerNum - 1, role: planarT('planar_role_pri', 'Primary (Pri)'), isPri: true, isParallelLayer: false, turns: N1, W: W_pri_mm, S: S_mm, len: traceLenPri_mm / 2, rdc: rdcP_mO / 2, via: 'Inner Toroid Return (Buried)' },
+                { layer: `L${pcbLayers} (Bot Cu)`, physIdx: pcbLayers - 1, role: planarT('planar_role_sec', 'Secondary (Sec)'), isPri: false, isParallelLayer: false, turns: N2, W: W_sec_mm, S: S_mm, len: traceLenSec_mm / 2, rdc: rdcS_mO / 2, via: 'Outer Toroid Return (Thru)' }
+            ];
+        } else {
+            corelessRes = calcMultilayerCorelessTrafo(
+                N1, N2, pcbLayers, interleaving, secConnMode,
+                d_out_mm, W_in, isManual, S_mm, spiralShape, h_ins_mm, t_cu_um, diel
+            );
+            priPlan = corelessRes.plan.priPlan;
+            secPlan = corelessRes.plan.secPlan;
+            W_pri_mm = corelessRes.W_pri_mm;
+            W_sec_mm = corelessRes.W_sec_mm;
+            traceLenPri_mm = corelessRes.traceLenPri_mm;
+            traceLenSec_mm = corelessRes.traceLenSec_mm;
+            m_eff_pri = corelessRes.m_eff_pri;
+            m_eff_sec = corelessRes.m_eff_sec;
+            d_in_safe = Math.max(1.5, corelessRes.valid ? corelessRes.d_in_mm : 3.0);
+
+            let pIdx = 0, sIdx = 0;
+            layersList = corelessRes.roles.map((r, idx) => {
+                const isPri = (r === 'P');
+                const seqIdx = isPri ? pIdx++ : sIdx++;
+                const planRef = isPri ? priPlan : secPlan;
+                const item = corelessRes.layerItems?.[idx];
+                const turns = planRef.turnsList[seqIdx] || 1;
+                const W = isPri ? W_pri_mm : W_sec_mm;
+                const len = item?.sp?.length_mm || 0;
+                const rdc = ((rho_cu * (len * 1e-3)) / ((W * 1e-3) * t_cu_m)) * 1000;
+                const lName = idx === 0 ? 'L1 (Top Cu)' : (idx === pcbLayers - 1 ? `L${idx + 1} (Bot Cu)` : `L${idx + 1} (Inner)`);
+                return {
+                    layer: lName,
+                    role: isPri ? planarT('planar_role_pri', 'Primary (Pri)') : planarT('planar_role_sec', 'Secondary (Sec)'),
+                    isPri,
+                    isParallelLayer: planRef.parallelBranches > 1,
+                    turns, W, S: S_mm, len, rdc,
+                    via: formatWindingConnectionVia(isPri, planRef, seqIdx)
+                };
+            });
+        }
+
+        const priParallelFactor = priPlan.parallelBranches;
+        const secParallelFactor = secPlan.parallelBranches;
+        const R_dc_pri = corelessRes.valid ? ((rho_cu * (traceLenPri_mm * 1e-3)) / ((W_pri_mm * 1e-3) * t_cu_m)) / priParallelFactor : 0;
+        const R_dc_sec = corelessRes.valid ? ((rho_cu * (traceLenSec_mm * 1e-3)) / ((W_sec_mm * 1e-3) * t_cu_m)) / secParallelFactor : 0;
+
+        const calcHFRes = (R_dc, len_mm, W_mm, parF, mEff) => {
+            if (!corelessRes.valid || R_dc <= 0) return { R_ac: 0, Fr: 1 };
+            const R_skin = ((rho_cu * (len_mm * 1e-3)) / ((W_mm * 1e-3) * delta_m * (1 - Math.exp(-t_cu_m / delta_m)))) / parF;
+            const Fr_d = calcPlanarDowellFr(t_cu_m, delta_m, W_mm / (W_mm + S_mm), mEff);
+            const R_ac = Math.max(R_skin, R_dc * Fr_d);
+            return { R_ac, Fr: R_ac / R_dc };
+        };
+
+        const { R_ac: R_ac_pri, Fr: Fr_pri } = calcHFRes(R_dc_pri, traceLenPri_mm, W_pri_mm, priParallelFactor, m_eff_pri);
+        const { R_ac: R_ac_sec, Fr: Fr_sec } = calcHFRes(R_dc_sec, traceLenSec_mm, W_sec_mm, secParallelFactor, m_eff_sec);
+
+        const turnsRatio = N1 / Math.max(1, N2);
+        const n_eff = corelessRes.n_eff || turnsRatio;
+        const Lm_H_now = Math.max(1e-10, corelessRes.Lm_uH * 1e-6);
+
+        let I_pri_rms, I_sec_rms;
+        if (topo === 'flyback') {
+            I_sec_rms = iout * Math.sqrt(4 / (3 * Math.max(1 - D_max, 0.05)));
+            I_pri_rms = (vinMin * D_max / (f_Hz * Lm_H_now)) * Math.sqrt(D_max / 3) + (Iin_avg / Math.sqrt(Math.max(D_max, 0.05)));
+        } else if (isResonantLLC) {
+            const kSin = Math.PI / (2 * Math.SQRT2);
+            const Imag_pk = (v_pri_nom * 0.5) / (2 * f_Hz * Lm_H_now);
+            I_sec_rms = iout * kSin;
+            const I_pri_load = (iout / Math.max(n_eff, 0.15)) * kSin;
+            I_pri_rms = Math.sqrt(I_pri_load * I_pri_load + (Imag_pk * Imag_pk) / 3);
+        } else {
+            const D_bridge_eff = Math.min(0.98, D_max <= 0.50 ? (2 * D_max) : D_max);
+            I_sec_rms = iout * Math.sqrt(D_bridge_eff);
+            const Imag_rms = ((v_pri_nom * 0.25) / (f_Hz * Lm_H_now)) / Math.sqrt(3);
+            const I_pri_ref = I_sec_rms / Math.max(n_eff, 0.15);
+            I_pri_rms = Math.sqrt(I_pri_ref * I_pri_ref + Imag_rms * Imag_rms);
+        }
+
+        const P_cu_pri_W = I_pri_rms * I_pri_rms * R_ac_pri;
+        const P_cu_sec_W = I_sec_rms * I_sec_rms * R_ac_sec;
+        const P_cu_W = P_cu_pri_W + P_cu_sec_W;
+
+        const V_diel_rms = 0.5 * v_pri_nom;
+        const P_diel_W = 2 * Math.PI * f_Hz * (corelessRes.C_ww_pF * 1e-12) * V_diel_rms * V_diel_rms * diel.tanD;
+
+        // Kotte 2010 Eq. (18): magnetic loop radiated power (nW)
+        const a_m = (d_out_mm / 2) * 1e-3;
+        const I_rad = Math.max(I_pri_rms, I_sec_rms);
+        const P_rad_nW = 160 * Math.pow(Math.PI, 6) * I_rad * I_rad * Math.pow((a_m * f_Hz) / 3e8, 4) * 1e9;
+
+        const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
+        const A_cu_sec_mm2 = Math.max(1e-4, W_sec_mm * (t_cu_um / 1000) * secParallelFactor);
+        const J_pri_A_mm2 = I_pri_rms / A_cu_pri_mm2;
+        const J_sec_A_mm2 = I_sec_rms / A_cu_sec_mm2;
+
+        const A_surf_cm2 = Math.max(2.0, 2.0 * Math.pow(d_out_mm / 10, 2));
+        const Rth_est_C_W = 1 / (0.0014 * A_surf_cm2);
+        const deltaT_est_C = (P_cu_W + P_diel_W) * Rth_est_C_W;
+
+        if (corelessStyle === 'spiral') {
+            const evalStack = (modeKey) => {
+                const rM = calcMultilayerCorelessTrafo(
+                    N1, N2, pcbLayers, modeKey, secConnMode,
+                    d_out_mm, W_in, isManual, S_mm, spiralShape, h_ins_mm, t_cu_um, diel
+                );
+                if (!rM.valid) return { llk_nH: 0, pcu_W: 0, cww_pF: 0 };
+                const rdp = ((rho_cu * (rM.traceLenPri_mm * 1e-3)) / ((rM.W_pri_mm * 1e-3) * t_cu_m)) / rM.plan.priPlan.parallelBranches;
+                const rds = ((rho_cu * (rM.traceLenSec_mm * 1e-3)) / ((rM.W_sec_mm * 1e-3) * t_cu_m)) / rM.plan.secPlan.parallelBranches;
+                const racP = calcHFRes(rdp, rM.traceLenPri_mm, rM.W_pri_mm, rM.plan.priPlan.parallelBranches, rM.m_eff_pri).R_ac;
+                const racS = calcHFRes(rds, rM.traceLenSec_mm, rM.W_sec_mm, rM.plan.secPlan.parallelBranches, rM.m_eff_sec).R_ac;
+                return {
+                    llk_nH: rM.L_lk_uH * 1000,
+                    pcu_W: I_pri_rms * I_pri_rms * racP + I_sec_rms * I_sec_rms * racS,
+                    cww_pF: rM.C_ww_pF
+                };
+            };
+            interleavingCompare = {
+                non_interleaved: evalStack('non_interleaved'),
+                sandwich: evalStack('sandwich'),
+                interleaved: evalStack('interleaved')
+            };
+        } else {
+            const mObj = { llk_nH: corelessRes.L_lk_uH * 1000, pcu_W: P_cu_W, cww_pF: corelessRes.C_ww_pF };
+            interleavingCompare = { non_interleaved: mObj, sandwich: mObj, interleaved: mObj };
+        }
+
+        const maxTurnsPerLayerFit = Math.max(1, Math.floor((d_out_mm / 2 - 0.8) / (W_pri_mm + S_mm)));
+        const maxTurnsFit = maxTurnsPerLayerFit * priPlan.seriesPerBranch;
+
+        lastPlanarState = {
+            mode: 'coreless_transformer',
+            corelessStyle,
+            topo,
+            diel,
+            spiralShape: corelessStyle === 'toroid' ? 'circular' : spiralShape,
+            interleaving,
+            secConnMode,
+            T_c, rho_cu, m_eff_pri, m_eff_sec,
+            totalPcbThick_mm,
+            d_out_mm,
+            d_in_mm: corelessStyle === 'toroid' ? corelessRes.d_is : corelessRes.d_in_mm,
+            Dx_cut: d_in_safe,
+            Dy_cut: d_in_safe,
+            N1, N2, turnsRatio, n_eff,
+            pcbLayers, priLayers: priPlan.turnsList.length, secLayers: secPlan.turnsList.length,
+            turnsPerPriLayer: Math.max(...priPlan.turnsList),
+            turnsPerSecLayer: Math.max(...secPlan.turnsList),
+            priPlan, secPlan,
+            priParallelFactor, secParallelFactor,
+            priConnType: priPlan.connType, secConnType: secPlan.connType,
+            W_pri_mm, W_sec_mm, S_mm, clearance_mm: 0.0, t_cu_um, h_ins_mm,
+            L_uH: corelessRes.Lm_uH,
+            Lp_uH: corelessRes.Lp_uH,
+            Ls_uH: corelessRes.Ls_uH,
+            M_uH: corelessRes.M_uH,
+            k_coupling: corelessRes.k,
+            L_lkp_uH: corelessRes.L_lkp_uH,
+            L_lks_uH: corelessRes.L_lks_uH,
+            L_lk_uH: corelessRes.L_lk_uH,
+            C_ww_pF: corelessRes.C_ww_pF,
+            hollowFactor: corelessRes.hollowFactor,
+            rho_fill: corelessRes.rho,
+            traceLenPri_mm, traceLenSec_mm,
+            R_dc_mOhm: (R_dc_pri + R_dc_sec * n_eff * n_eff) * 1000,
+            R_dc_pri_mOhm: R_dc_pri * 1000, R_dc_sec_mOhm: R_dc_sec * 1000,
+            R_ac_mOhm: R_ac_pri * 1000, R_ac_sec_mOhm: R_ac_sec * 1000,
+            Fr: Fr_pri, Fr_sec, f_Hz, delta_um: delta_m * 1e6,
+            B_pk_mT: 0, deltaB_mT: 0,
+            P_fe_W: 0, P_cu_W, P_cu_pri_W, P_cu_sec_W, P_diel_W, P_rad_nW,
+            I_pri_rms, I_sec_rms, Iin_avg,
+            J_pri_A_mm2, J_sec_A_mm2, Rth_est_C_W, deltaT_est_C,
+            VeOpt_mm3: 0, VeCore_mm3: 0,
+            Wmax_uWs: Math.max(1, Math.round(0.5 * corelessRes.Lp_uH * Math.pow(I_pri_rms * 1.4, 2))),
+            maxTurnsFit,
+            windowExceeded: !corelessRes.valid,
+            toroidLayerError: corelessStyle === 'toroid' && !corelessRes.validLayers,
+            toroidGeom: corelessStyle === 'toroid' ? corelessRes : null,
+            interleavingCompare,
+            core: {
+                name: corelessStyle === 'toroid' ? "VHF PCB Toroid" : "Coreless PCB Trafo",
+                family: "CustomAir",
+                A: d_out_mm, C: d_out_mm,
+                Dx: d_in_safe, Dy: d_in_safe, E: d_out_mm,
+                B_set: totalPcbThick_mm, F_win: Math.max(totalPcbThick_mm * 1.5, 4.0), Ve: 0,
+                centerShape: (corelessStyle === 'toroid' || spiralShape === 'circular') ? 'round' : 'rect'
+            },
+            layersList
+        };
+
+        updatePlanarUI(scrollToAlert);
+        return;
+    }
+
+    // ============================================================
     // B) FERRİT Core Transformer / Flyback Inductor Mode
     // ============================================================
     const core = getSelectedCoreGeometry();
@@ -868,9 +1457,12 @@ window.hesapla = function (scrollToAlert = false) {
     let L_fly_req_uH = 0;
 
     const Ae_m2 = core.Ae * 1e-6;
+    const AL_ungapped_nH = (mat.type === 'NiZn')
+        ? Math.min(core.AL, ((MU0 * mat.mu_r * Ae_m2) / Math.max(core.le * 1e-3, 1e-5)) * 1e9)
+        : core.AL;
     const alFromGap = (lgMm) => {
-        if (!(lgMm > 0)) return core.AL;
-        const R_core = 1 / (core.AL * 1e-9);
+        if (!(lgMm > 0)) return AL_ungapped_nH;
+        const R_core = 1 / (AL_ungapped_nH * 1e-9);
         const R_gap = (lgMm * 1e-3) / (MU0 * Ae_m2);
         return (1 / (R_core + R_gap)) * 1e9;
     };
@@ -954,7 +1546,7 @@ window.hesapla = function (scrollToAlert = false) {
         if (topo === 'flyback') {
             const L_fly_H = Math.pow(vinMin * D_max, 2) / (2 * Math.max(Pin, 0.1) * f_Hz);
             L_fly_req_uH = L_fly_H * 1e6;
-            const R_core = 1 / (core.AL * 1e-9);
+            const R_core = 1 / (AL_ungapped_nH * 1e-9);
             const R_target = (N1 * N1) / Math.max(L_fly_H, 1e-9);
             recGap_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_target - R_core) * 1e3);
             if (gap_mm <= 0) {
@@ -972,7 +1564,7 @@ window.hesapla = function (scrollToAlert = false) {
         turnsRatio = 1;
         if (gap_mm <= 0) {
             gapMissing = true;
-            const R_core = 1 / (core.AL * 1e-9);
+            const R_core = 1 / (AL_ungapped_nH * 1e-9);
             const R_target = (N1 * N1) / Math.max(L_target_H, 1e-9);
             recGap_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_target - R_core) * 1e3);
         }
@@ -1152,7 +1744,11 @@ window.hesapla = function (scrollToAlert = false) {
     const areaSec_m2 = compMode === 'transformer' ? ((W_sec_mm * 1e-3) * MLT_sec_m * avgTurnsSecLayer) : 0;
     const overlapArea_m2 = compMode === 'transformer' ? Math.min(areaPri_m2, areaSec_m2) : areaPri_m2;
     const C_ww_pF = compMode === 'transformer'
-        ? (EPS0 * 4.4 * (overlapArea_m2 / (h_ins_mm * 1e-3)) * p_int) * 1e12
+        ? (EPS0 * diel.er * (overlapArea_m2 / (h_ins_mm * 1e-3)) * p_int) * 1e12
+        : 0;
+    const V_diel_rms = compMode === 'transformer' ? (0.5 * v_pri_nom) : 0;
+    const P_diel_W = compMode === 'transformer'
+        ? (2 * Math.PI * f_Hz * (C_ww_pF * 1e-12) * V_diel_rms * V_diel_rms * diel.tanD)
         : 0;
 
     const Lm_H_now = (N1 * N1 * AL_eff_nH) * 1e-9;
@@ -1241,7 +1837,7 @@ window.hesapla = function (scrollToAlert = false) {
 
     const Ve_cm3 = Math.max(0.3, (core.Ve || 1000) / 1000);
     const Rth_est_C_W = 48.0 * Math.pow(Ve_cm3, -0.54);
-    const deltaT_est_C = (P_fe_W + P_cu_W) * Rth_est_C_W;
+    const deltaT_est_C = (P_fe_W + P_cu_W + P_diel_W) * Rth_est_C_W;
 
     // Interleaving graphics and metrics
     const calcModeMetrics = (modeKey) => {
@@ -1254,7 +1850,7 @@ window.hesapla = function (scrollToAlert = false) {
             ? (MU0 * N1 * N1 * (MLT_m / bw_m) * (1 / (pint * pint)) * ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * h_ins_mm * 1e-3))) * 1e9
             : 0;
         const cwwM_pF = compMode === 'transformer'
-            ? (EPS0 * 4.4 * (overlapArea_m2 / (h_ins_mm * 1e-3)) * pint) * 1e12
+            ? (EPS0 * diel.er * (overlapArea_m2 / (h_ins_mm * 1e-3)) * pint) * 1e12
             : 0;
         return { llk_nH: llkM_nH, pcu_W: pcuM, cww_pF: cwwM_pF };
     };
@@ -1307,7 +1903,9 @@ window.hesapla = function (scrollToAlert = false) {
         topoCheck, interleavingCompare,
         windowExceeded, widthExceeded, heightExceeded,
         saturated: B_pk_T > mat.Bsat * 0.92,
-        layersList
+        layersList,
+        diel, P_diel_W, P_cu_pri_W: I_pri_rms * I_pri_rms * R_ac_pri, P_cu_sec_W: I_sec_rms * I_sec_rms * R_ac_sec,
+        freqMatWarning: (mat.fMax_kHz && f_khz > mat.fMax_kHz * 1.15)
     };
 
     updatePlanarUI(scrollToAlert);
@@ -1390,8 +1988,9 @@ function syncAdvancedOptimizerDomFlags(s) {
     const dIlEl = document.getElementById('deltaILMax');
     const iinEl = document.getElementById('iin');
 
-    const isIsoTrafo = (s.mode === 'transformer' && s.topo !== 'flyback');
-    const isFlyback = (s.mode === 'transformer' && s.topo === 'flyback');
+    const isTrafo = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
+    const isIsoTrafo = (isTrafo && s.topo !== 'flyback');
+    const isFlyback = (isTrafo && s.topo === 'flyback');
 
     if (isIsoTrafo) {
         if (veEl) veEl.id = 'VeOpt';
@@ -1431,7 +2030,7 @@ function formatPlanSummaryTag(label, N_eff, plan) {
 }
 
 function detectInnerTerminalTrap(s) {
-    if (!s) {
+    if (!s || s.corelessStyle === 'toroid') {
         return { trappedPads: [], hasPri: false, hasSec: false, underFerrite: false };
     }
 
@@ -1455,7 +2054,8 @@ function detectInnerTerminalTrap(s) {
         const W = isSec ? s.W_sec_mm : s.W_pri_mm;
         const body = coreBodySize(s.core);
         const yApprox = baseHalfY + s.clearance_mm + W / 2;
-        const underCore = Boolean(s.mode !== 'air_spiral' && s.core && s.core.centerShape === 'round' && yApprox < (body.h / 2));
+        const isCoreless = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+        const underCore = Boolean(!isCoreless && s.core && s.core.centerShape === 'round' && yApprox < (body.h / 2));
 
         return { padName, isSec, underCore };
     };
@@ -1463,7 +2063,7 @@ function detectInnerTerminalTrap(s) {
     const list = [];
     const pTrap = checkSide(false);
     if (pTrap) list.push(pTrap);
-    if (s.mode === 'transformer') {
+    if (s.mode === 'transformer' || s.mode === 'coreless_transformer') {
         const sTrap = checkSide(true);
         if (sTrap) list.push(sTrap);
     }
@@ -1478,6 +2078,7 @@ function detectInnerTerminalTrap(s) {
 
 function updatePlanarUI(scrollToAlert = false) {
     const s = lastPlanarState;
+    const pdielEl = document.getElementById('pdielOut');
     if (!s) return;
 
     if (!cachedVeOptEl) cachedVeOptEl = document.getElementById('VeOpt') || document.getElementById('VeOpt_planar');
@@ -1488,6 +2089,8 @@ function updatePlanarUI(scrollToAlert = false) {
     const topoGainEl = document.getElementById('topoGainCheckOut');
     const jOutEl = document.getElementById('currentDensityOut');
     const dtOutEl = document.getElementById('tempRiseOut');
+
+    if (pdielEl) pdielEl.innerText = (s.P_diel_W || 0).toFixed(3);
 
     const lOutEl = document.getElementById('lOutput');
     if (lOutEl) lOutEl.innerText = s.L_uH.toFixed(2);
@@ -1523,7 +2126,47 @@ function updatePlanarUI(scrollToAlert = false) {
         document.getElementById('totalHeightOut').innerText = (s.totalPcbThick_mm || 1.6).toFixed(2);
         document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_q', 'Q Factor & C_tune');
         document.getElementById('extraMetricOut').innerText = `Q ≈ ${s.Q_est.toFixed(0)} | ${s.C_tune_pF.toFixed(1)} pF`;
-        document.getElementById('skinDepthOut').innerText = s.delta_um.toFixed(1);
+        const subExtraEl = document.getElementById('sub_extra_metric');
+        if (subExtraEl) subExtraEl.innerHTML = `δ (Skin): <span id="skinDepthOut">${s.delta_um.toFixed(1)}</span> µm`;
+    } else if (s.mode === 'coreless_transformer') {
+        const llkNhText = ` (${(s.L_lk_uH * 1000).toFixed(1)} nH)`;
+        document.getElementById('lbl_kpi_L').innerText = planarT('planar_kpi_Lm', 'Magnetizing Ind. (Lm)');
+        document.getElementById('lOutput').innerText = s.L_uH < 1 ? s.L_uH.toFixed(3) : s.L_uH.toFixed(2);
+        document.getElementById('sub_L_models').innerHTML =
+            `Lp:${s.Lp_uH.toFixed(2)} / Ls:${s.Ls_uH.toFixed(2)} µH · k:${(s.k_coupling * 100).toFixed(0)}% · L_lk:<span id="llkOutput">${s.L_lk_uH.toFixed(3)}</span> µH${llkNhText}`;
+        const secParBadge = s.secParallelFactor > 1 ? ` · ${s.secParallelFactor}P` : '';
+        document.getElementById('turnsSummary').innerText = `N1:${s.N1} / N2:${s.N2} (${s.pcbLayers}L${secParBadge})`;
+        if (nEl) nEl.innerText = (s.n_eff || s.turnsRatio).toFixed(2);
+        if (topoGainEl) {
+            topoGainEl.style.color = '#4fc3f7';
+            topoGainEl.innerText = `N1/N2: ${s.turnsRatio.toFixed(2)} · Rin/Rout: ${(s.hollowFactor || 0).toFixed(2)}`;
+        }
+        document.getElementById('traceWidthOut').innerText = `P:${s.W_pri_mm.toFixed(2)} / S:${s.W_sec_mm.toFixed(2)}`;
+        document.getElementById('traceLenOut').innerText = `P:${s.traceLenPri_mm.toFixed(0)} / S:${s.traceLenSec_mm.toFixed(0)}`;
+        document.getElementById('fillRatioOut').innerText = (s.rho_fill * 100).toFixed(1);
+        if (jOutEl) jOutEl.innerText = `${planarT('planar_j_lbl', 'J (RMS)')}: P ${s.J_pri_A_mm2.toFixed(1)} / S ${s.J_sec_A_mm2.toFixed(1)} A/mm²`;
+        document.getElementById('racOutput').innerText = s.R_ac_mOhm.toFixed(1);
+        document.getElementById('rdcOutput').innerText = `${s.R_dc_pri_mOhm.toFixed(1)} / ${s.R_dc_sec_mOhm.toFixed(1)}`;
+        document.getElementById('frOutput').innerText = s.Fr.toFixed(2);
+        document.getElementById('bmaxOutput').innerText = `Air (k=${(s.k_coupling * 100).toFixed(0)}%)`;
+        if (veCoreEl) veCoreEl.innerText = "0";
+        if (veEl) veEl.innerText = "0";
+        document.getElementById('ptotLossOut').innerText = (s.P_cu_W + s.P_diel_W).toFixed(2);
+        document.getElementById('pfeOut').innerText = "0";
+        document.getElementById('pcuOut').innerText = s.P_cu_W.toFixed(2);
+        if (pdielEl) pdielEl.innerText = s.P_diel_W.toFixed(3);
+        if (dtOutEl) {
+            const dtVal = s.deltaT_est_C || 0;
+            dtOutEl.style.color = dtVal > 45 ? '#ef5350' : (dtVal > 30 ? '#ffb74d' : '#81c784');
+            dtOutEl.innerText = `${planarT('planar_dt_lbl', 'ΔT (est.)')}: +${dtVal.toFixed(1)} °C (${s.diel?.name || 'FR-4'})`;
+        }
+        document.getElementById('footprintAreaOut').innerText = `${s.d_out_mm.toFixed(1)}×${s.d_out_mm.toFixed(1)}`;
+        document.getElementById('totalHeightOut').innerText = (s.totalPcbThick_mm || 1.6).toFixed(2);
+        document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_cww', 'Winding Capacitance (C_ww)');
+        document.getElementById('extraMetricOut').innerText = `${s.C_ww_pF.toFixed(1)} pF`;
+        const subExtra = document.getElementById('sub_extra_metric');
+        const pRadStr = s.P_rad_nW < 1000 ? `${s.P_rad_nW.toFixed(2)} nW` : `${(s.P_rad_nW / 1000).toFixed(2)} µW`;
+        if (subExtra) subExtra.innerHTML = `δ: <span id="skinDepthOut">${s.delta_um.toFixed(1)}</span> µm | P_rad: ${pRadStr}`;
     } else {
         const body = coreBodySize(s.core);
         const llkNhText = s.mode === 'transformer' ? ` (${(s.L_lk_uH * 1000).toFixed(1)} nH)` : '';
@@ -1573,7 +2216,8 @@ function updatePlanarUI(scrollToAlert = false) {
         if (veCoreEl) veCoreEl.innerText = (s.VeCore_mm3 || Math.round(s.core.Ve || 0)).toFixed(0);
         if (veEl) veEl.innerText = s.VeOpt_mm3.toFixed(0);
 
-        document.getElementById('ptotLossOut').innerText = (s.P_fe_W + s.P_cu_W).toFixed(2);
+        document.getElementById('ptotLossOut').innerText = (s.P_fe_W + s.P_cu_W + (s.P_diel_W || 0)).toFixed(2);
+        if (pdielEl) pdielEl.innerText = (s.P_diel_W || 0).toFixed(3);
         document.getElementById('pfeOut').innerText = s.P_fe_W.toFixed(2);
         document.getElementById('pcuOut').innerText = s.P_cu_W.toFixed(2);
         if (dtOutEl) {
@@ -1592,7 +2236,8 @@ function updatePlanarUI(scrollToAlert = false) {
             document.getElementById('lbl_kpi_extra').innerText = planarT('planar_kpi_energy', 'Stored Energy (W_max)');
             document.getElementById('extraMetricOut').innerText = `${s.Wmax_uWs} µWs`;
         }
-        document.getElementById('skinDepthOut').innerText = s.delta_um.toFixed(1);
+        const subExtraEl = document.getElementById('sub_extra_metric');
+        if (subExtraEl) subExtraEl.innerHTML = `δ (Skin): <span id="skinDepthOut">${s.delta_um.toFixed(1)}</span> µm`;
     }
 
     syncAdvancedOptimizerDomFlags(s);
@@ -1608,7 +2253,8 @@ function updatePlanarUI(scrollToAlert = false) {
             inlineWarn.style.cssText = 'font-size:11px; line-height:1.25;';
             gapBoxEl.appendChild(inlineWarn);
         }
-        if (s.mode !== 'air_spiral' && s.gapMissing) {
+        const isCorelessMode = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+        if (!isCorelessMode && s.gapMissing) {
             gapInputEl.classList.remove('border-secondary', 'text-light');
             gapInputEl.classList.add('border-danger', 'text-warning');
             const warnKey = s.mode === 'transformer' ? 'planar_gap_inline_warn' : 'planar_gap_ind_inline_warn';
@@ -1626,7 +2272,8 @@ function updatePlanarUI(scrollToAlert = false) {
     const racTitleEl = document.getElementById('racOutput')?.closest('.card, .kpi-card, div')?.querySelector('.small, h6, .kpi-label');
     if (racTitleEl) {
         if (!racTitleEl.dataset.origText) racTitleEl.dataset.origText = racTitleEl.innerText;
-        racTitleEl.innerText = s.mode === 'transformer'
+        const isTrafoLike = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
+        racTitleEl.innerText = isTrafoLike
             ? planarT('planar_kpi_rac_pri', 'DCR & R_AC (Pri)')
             : racTitleEl.dataset.origText;
     }
@@ -1637,6 +2284,36 @@ function updatePlanarUI(scrollToAlert = false) {
             alertDiv.innerHTML = `<div class="planar-badge-warn"><b>${planarT('planar_alert_hollow_title', 'Model warning (hollow coil, ρ={rho}%):').replace('{rho}', (s.rho_fill * 100).toFixed(1))}</b> ${planarT('planar_alert_hollow', 'Modified Wheeler ({mw} µH) and Current-Sheet ({cs} µH) models differ by {pct}%. Measure the first PCB prototype before fixing the resonance capacitor.').replace('{mw}', s.L_mw_uH.toFixed(3)).replace('{cs}', s.L_cs_uH.toFixed(3)).replace('{pct}', s.diffPct.toFixed(1))}</div>`;
         } else {
             alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_spiral_ok_title', 'PCB spiral verified:')}</b> ${planarT('planar_alert_spiral_ok', 'Inner opening d_in = {din} mm. The two analytical models agree within {pct}%.').replace('{din}', s.d_in_mm.toFixed(2)).replace('{pct}', s.diffPct.toFixed(2))}</div>`;
+        }
+    } else if (s.mode === 'coreless_transformer') {
+        if (s.toroidLayerError) {
+            alertDiv.innerHTML = `<div class="planar-badge-err"><b>⚠</b> ${planarT('planar_alert_toroid_layers', 'VHF PCB Toroid requires at least 4 PCB layers.')}</div>`;
+        } else if (s.windowExceeded) {
+            alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_geom_title', 'Geometry error:')}</b> ${planarT('planar_alert_geom', 'The selected turns ({n}) and trace width ({w} mm) do not fit the outer diameter ({d} mm). Reduce the trace width or enlarge the outer size.').replace('{n}', s.N1).replace('{w}', s.W_pri_mm.toFixed(2)).replace('{d}', s.d_out_mm)}</div>`;
+        } else {
+            const pRadStr = s.P_rad_nW < 1000 ? `${s.P_rad_nW.toFixed(2)} nW` : `${(s.P_rad_nW / 1000).toFixed(2)} µW`;
+            const styleTxt = s.corelessStyle === 'toroid' ? 'VHF PCB Toroid' : `Multilayer Spiral (${s.interleaving})`;
+            alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_coreless_ok_title', 'Coreless PCB Transformer verified ({style}):').replace('{style}', styleTxt)}</b> ${planarT('planar_alert_coreless_ok', '')
+                .replace('{k}', (s.k_coupling * 100).toFixed(1))
+                .replace('{lp}', s.Lp_uH.toFixed(2))
+                .replace('{ls}', s.Ls_uH.toFixed(2))
+                .replace('{llk}', s.L_lk_uH.toFixed(3))
+                .replace('{hf}', (s.hollowFactor || 0).toFixed(2))
+                .replace('{pdiel}', s.P_diel_W.toFixed(3))
+                .replace('{prad}', pRadStr)}</div>`;
+            if (s.corelessStyle === 'toroid') {
+                const priBotL = Math.max(3, (s.pcbLayers || 4) - 1);
+                alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-warn mt-2"><b>⚠</b> ${planarT('planar_toroid_buried_via_note', '').replace('{n}', priBotL)}</div>`);
+                const tLayout = buildToroidFootprintLayout(s);
+                if (tLayout.drc && (tLayout.drc.shortCount > 0 || tLayout.drc.violationCount > 0)) {
+                    alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-err mt-2"><b>⚠</b> ${planarT('planar_toroid_drc_err', '')
+                        .replace('{d}', s.d_out_mm.toFixed(1))
+                        .replace('{n1}', s.N1)
+                        .replace('{n2}', s.N2)
+                        .replace('{minc}', tLayout.drc.minClearance_mm.toFixed(2))
+                        .replace('{cnt}', tLayout.drc.shortCount + tLayout.drc.violationCount)}</div>`);
+                }
+            }
         }
     } else if (s.gapMissing || s.windowExceeded || s.saturated || (s.topoCheck && s.topoCheck.warnLevel === 'err')) {
         let reasons = [];
@@ -1662,10 +2339,19 @@ function updatePlanarUI(scrollToAlert = false) {
         alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${dabNote}</div>`;
     }
 
+    if (s.freqMatWarning && alertDiv) {
+        alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-warn mt-2"><b>⚠</b> ${planarT('planar_alert_freq_mat_warn', '')
+            .replace('{mat}', s.mat.name)
+            .replace('{type}', s.mat.type)
+            .replace('{fmax}', (s.mat.fMax_kHz / 1000).toFixed(1))
+            .replace('{f}', (s.f_Hz / 1e6).toFixed(2))}</div>`);
+    }
+
+    const isTrafoTbl = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
     const trapInfo = detectInnerTerminalTrap(s);
     if (alertDiv && trapInfo.trappedPads.length > 0) {
         const padsTxt = trapInfo.trappedPads.join(', ');
-        const hintTxt = s.mode === 'transformer'
+        const hintTxt = isTrafoTbl
             ? planarT('planar_inner_pad_hint_trafo', 'even-layer Series or 1T per layer')
             : planarT('planar_inner_pad_hint_ind', 'Series-Parallel (2P×2S) / even-layer Series');
         const msgKey = trapInfo.underFerrite ? 'planar_inner_pad_msg_ferrite' : 'planar_inner_pad_msg_open';
@@ -1697,21 +2383,21 @@ function updatePlanarUI(scrollToAlert = false) {
     }).join('');
 
     if (s.layersList.length > 0) {
-        const effTurnsCol = s.mode === 'transformer' ? `N1:${s.N1} / N2:${s.N2}` : `N:${s.N1}`;
-        const effWCol = s.mode === 'transformer' ? `${s.W_pri_mm.toFixed(2)} / ${s.W_sec_mm.toFixed(2)}` : s.W_pri_mm.toFixed(2);
-        const effLenCol = s.mode === 'transformer'
+        const effTurnsCol = isTrafoTbl ? `N1:${s.N1} / N2:${s.N2}` : `N:${s.N1}`;
+        const effWCol = isTrafoTbl ? `${s.W_pri_mm.toFixed(2)} / ${s.W_sec_mm.toFixed(2)}` : s.W_pri_mm.toFixed(2);
+        const effLenCol = isTrafoTbl
             ? `${s.traceLenPri_mm.toFixed(0)} / ${s.traceLenSec_mm.toFixed(0)}`
             : s.traceLenPri_mm.toFixed(0);
-        const effRdcCol = s.mode === 'transformer'
+        const effRdcCol = isTrafoTbl
             ? `${s.R_dc_pri_mOhm.toFixed(2)} / ${s.R_dc_sec_mOhm.toFixed(2)}`
             : s.R_dc_pri_mOhm.toFixed(2);
         const priSummary = formatPlanSummaryTag(s.mode === 'air_spiral' ? 'Coil' : 'Pri', s.N1, s.priPlan);
-        const secSummary = s.mode === 'transformer' ? ` | ${formatPlanSummaryTag('Sec', s.N2, s.secPlan)}` : '';
+        const secSummary = isTrafoTbl ? ` | ${formatPlanSummaryTag('Sec', s.N2, s.secPlan)}` : '';
 
         tableRowsHtml += `
         <tr style="background: rgba(0, 174, 239, 0.10); border-top: 2px solid #00AEEF; font-weight: 700;">
             <td class="text-info">${planarT('planar_tbl_eff_total', 'Effective Total')}</td>
-            <td class="text-light">${s.mode === 'transformer' ? planarT('planar_tbl_eff_roles', 'Effective Pri / Sec') : (s.mode === 'air_spiral' ? planarT('planar_air_role_coil', 'PCB Spiral Coil') : planarT('planar_role_pri', 'Primary (Pri)'))}</td>
+            <td class="text-light">${isTrafoTbl ? planarT('planar_tbl_eff_roles', 'Effective Pri / Sec') : (s.mode === 'air_spiral' ? planarT('planar_air_role_coil', 'PCB Spiral Coil') : planarT('planar_role_pri', 'Primary (Pri)'))}</td>
             <td class="text-warning">${effTurnsCol}</td>
             <td>${effWCol}</td>
             <td>${s.S_mm.toFixed(2)}</td>
@@ -1742,7 +2428,8 @@ function syncFootprintLayerDropdown(s) {
         ...s.layersList.map((l, idx) => {
             const shortRole = s.mode === 'air_spiral' ? 'Coil' : (l.isPri !== false ? 'Pri' : 'Sec');
             const parTag = l.isParallelLayer ? ' ||' : '';
-            return `<option value="layer_${idx}">L${idx + 1}: ${shortRole} (${l.turns}T${parTag})</option>`;
+            const lNum = (typeof l.physIdx === 'number' ? l.physIdx : idx) + 1;
+            return `<option value="layer_${idx}">L${lNum}: ${shortRole} (${l.turns}T${parTag})</option>`;
         })
     ];
     sel.innerHTML = opts.join('');
@@ -2369,8 +3056,306 @@ function calcInnerViaDims(W, S, clearance, maxDia = 2.0) {
 }
 
 
+function distPointToSeg2D(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const l2 = dx * dx + dy * dy;
+    if (l2 <= 1e-12) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function validateToroidLayoutDRC(layout, minReqClear_mm) {
+    let shortCount = 0;
+    let violationCount = 0;
+    let minClearance_mm = Infinity;
+
+    const checkClr = (clr) => {
+        if (clr < minClearance_mm) minClearance_mm = clr;
+        if (clr <= 0.001) shortCount++;
+        else if (clr < minReqClear_mm - 0.01) violationCount++;
+    };
+
+    // 1) Tum thru-hole delikler (terminal pedler + sekonder thru vialari) vs karsi sargi izleri ve pedleri
+    const thruHoles = [
+        ...layout.terminalPads,
+        ...layout.internalVias.filter(v => v.kind !== 'toroid_buried')
+    ];
+
+    thruHoles.forEach(h => {
+        const rH = h.size / 2;
+        layout.layers.forEach(l => {
+            if (l.isSec === h.isSec) return; // karsi sargiya bak
+            l.segments.forEach(seg => {
+                const hw = seg.width / 2;
+                for (let i = 1; i < seg.pts.length; i++) {
+                    const d = distPointToSeg2D(h.x, h.y, seg.pts[i - 1][0], seg.pts[i - 1][1], seg.pts[i][0], seg.pts[i][1]);
+                    checkClr(d - rH - hw);
+                }
+            });
+        });
+
+        // Thru-hole vs kendi sargisinin karsi katmandaki farkli uc izi (orn. P1 pedi vs L3'teki P2 izi)
+        if (h.mask) {
+            layout.layers.forEach(l => {
+                if (l.isSec !== h.isSec) return;
+                (l.kicadPads || []).forEach(kp => {
+                    if (kp.padName === h.name) return;
+                    kp.segments.forEach(seg => {
+                        const hw = seg.width / 2;
+                        for (let i = 1; i < seg.pts.length; i++) {
+                            const d = distPointToSeg2D(h.x, h.y, seg.pts[i - 1][0], seg.pts[i - 1][1], seg.pts[i][0], seg.pts[i][1]);
+                            checkClr(d - rH - hw);
+                        }
+                    });
+                });
+            });
+        }
+
+        // Thru-hole vs karsi sargi ped/vialari
+        [...layout.terminalPads, ...layout.internalVias].forEach(other => {
+            if (other.isSec === h.isSec) return;
+            const d = Math.hypot(h.x - other.x, h.y - other.y);
+            checkClr(d - rH - other.size / 2);
+        });
+    });
+
+    // 2) Gomulu primer vialari vs ayni ic katmanlardaki (varsa) karsi sargi via/pedleri
+    const buriedVias = layout.internalVias.filter(v => v.kind === 'toroid_buried');
+    buriedVias.forEach(bv => {
+        thruHoles.forEach(h => {
+            if (h.isSec === bv.isSec) return;
+            const d = Math.hypot(bv.x - h.x, bv.y - h.y);
+            checkClr(d - bv.size / 2 - h.size / 2);
+        });
+    });
+
+    return {
+        shortCount,
+        violationCount,
+        minClearance_mm: Number.isFinite(minClearance_mm) ? minClearance_mm : 0
+    };
+}
+
+function buildToroidFootprintLayout(s) {
+    const tg = s.toroidGeom;
+    const rad = tg.radial || computeToroidRadialLayout(s.N1, s.N2, s.d_out_mm, s.S_mm);
+    const totalPcbLayers = Math.max(4, s.pcbLayers || 4);
+    const priBotPhys = totalPcbLayers - 2;
+    const secBotPhys = totalPcbLayers - 1;
+    const kiLayerOf = (physIdx) => physIdx === 0 ? 'F.Cu' : (physIdx === secBotPhys ? 'B.Cu' : `In${physIdx}.Cu`);
+
+    const ptAt = (r, ang) => [r * Math.cos(ang), r * Math.sin(ang)];
+    const archimedeanArm = (r1, a1, r2, a2, segs = 10) => {
+        const pts = [];
+        for (let k = 0; k <= segs; k++) {
+            const t = k / segs;
+            pts.push(ptAt(r1 + (r2 - r1) * t, a1 + (a2 - a1) * t));
+        }
+        return pts;
+    };
+
+    const aBaseSec = -Math.PI / 2;
+    const n2Count = Math.max(1, Math.round(s.N2));
+    const stepSec = (2 * Math.PI) / n2Count;
+
+    // Primer cikisi icin +pi/2 (+Y) yonune en yakin sekonder dis via boslugunun tam orta acisi
+    let aBasePri = Math.PI / 2;
+    if (n2Count >= 2) {
+        let bestDiff = Infinity;
+        for (let k = 0; k < n2Count; k++) {
+            const cand = aBaseSec + (k + 0.5) * stepSec;
+            const diff = Math.abs(Math.atan2(Math.sin(cand - Math.PI / 2), Math.cos(cand - Math.PI / 2)));
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                aBasePri = cand;
+            }
+        }
+    }
+
+    const terminalPads = [];
+    const internalVias = [];
+    const layers = [];
+
+    const buildRingWinding = ({
+        isSec, N, aBase, rInV, rOutV, viaD, viaDrill, wTrace,
+        topListIdx, botListIdx, topPhys, botPhys, viaKind, viaKiLayers
+    }) => {
+        const count = Math.max(1, Math.round(N));
+        const step = (2 * Math.PI) / count;
+        const pPrefix = isSec ? 'S' : 'P';
+        const nameA = `${pPrefix}1`;
+        const nameB = `${pPrefix}2`;
+        const midTurn = Math.max(1, Math.floor(count / 2));
+
+        const termD = Math.max(1.4, Math.min(2.0, wTrace * 2.2));
+        const termDrill = Math.max(0.65, termD * 0.46);
+        const rExit = rad.rOs + termD / 2 + rad.isoClear + 0.45;
+        const pGate = ptAt(rExit, aBase);
+        const tVec = [-Math.sin(aBase), Math.cos(aBase)];
+        const padHalfSpan = Math.max(1.85, termD / 2 + wTrace / 2 + rad.isoClear + 0.45);
+
+        const padA = {
+            name: nameA, label: nameA, isSec,
+            x: pGate[0] + padHalfSpan * tVec[0], y: pGate[1] + padHalfSpan * tVec[1],
+            tailY: pGate[1] + padHalfSpan * tVec[1],
+            size: termD, drill: termDrill, mask: true
+        };
+        const padB = {
+            name: nameB, label: nameB, isSec,
+            x: pGate[0] - padHalfSpan * tVec[0], y: pGate[1] - padHalfSpan * tVec[1],
+            tailY: pGate[1] - padHalfSpan * tVec[1],
+            size: termD, drill: termDrill, mask: true
+        };
+        terminalPads.push(padA, padB);
+
+        const topSegs = [];
+        const topKicadPads = [];
+        const botSegs = [];
+        const botKicadPads = [];
+        const inVias = [];
+        const outVias = [];
+
+        for (let i = 0; i < count; i++) {
+            const ang = aBase + i * step;
+            const netName = (i < midTurn) ? nameA : nameB;
+            const pIn = ptAt(rInV, ang);
+            const pOut = ptAt(rOutV, ang);
+
+            const iv = {
+                name: netName, label: '', isSec,
+                x: pIn[0], y: pIn[1], size: viaD, drill: viaDrill,
+                mask: false, kind: viaKind, kiLayers: viaKiLayers
+            };
+            inVias.push(iv);
+            internalVias.push(iv);
+
+            if (i > 0) {
+                const ov = {
+                    name: netName, label: '', isSec,
+                    x: pOut[0], y: pOut[1], size: viaD, drill: viaDrill,
+                    mask: false, kind: viaKind, kiLayers: viaKiLayers
+                };
+                outVias.push(ov);
+                internalVias.push(ov);
+            } else {
+                outVias.push(null);
+            }
+
+            // Ust katman radyal kol: i=0 ise padA -> pGate -> pOut -> pIn
+            const spokePts = (i === 0)
+                ? [[padA.x, padA.y], pGate, pOut, pIn]
+                : [pOut, pIn];
+            const seg = { pts: spokePts, width: wTrace };
+            topSegs.push(seg);
+            topKicadPads.push({ padName: netName, anchorPad: iv, segments: [seg] });
+        }
+
+        // Alt katman monotonik Arsimet donus kollari: I[i] -> O[i+1], son I[N-1] -> (rOutV, aBase) -> pGate -> padB
+        for (let i = 0; i < count; i++) {
+            const iv = inVias[i];
+            const angStart = aBase + i * step;
+            const angEnd = aBase + (i + 1) * step;
+            const armPts = archimedeanArm(rInV, angStart, rOutV, angEnd, 10);
+            const isLast = (i === count - 1);
+            const isBridge = (!isLast && i === midTurn - 1);
+
+            if (isLast) {
+                const fullPts = [...armPts, pGate, [padB.x, padB.y]];
+                if (count === 1) {
+                    const splitAt = Math.floor(armPts.length / 2);
+                    const seg1 = { pts: armPts.slice(0, splitAt + 1), width: wTrace };
+                    const seg2 = { pts: [...armPts.slice(splitAt), pGate, [padB.x, padB.y]], width: wTrace };
+                    botSegs.push(seg1, seg2);
+                    botKicadPads.push({ padName: nameA, anchorPad: iv, segments: [seg1] });
+                    botKicadPads.push({ padName: nameB, anchorPad: padB, segments: [seg2] });
+                } else {
+                    const seg = { pts: fullPts, width: wTrace };
+                    botSegs.push(seg);
+                    botKicadPads.push({ padName: nameB, anchorPad: padB, segments: [seg] });
+                }
+            } else {
+                const ovNext = outVias[i + 1];
+                if (isBridge) {
+                    const splitAt = Math.floor(armPts.length / 2);
+                    const seg1 = { pts: armPts.slice(0, splitAt + 1), width: wTrace };
+                    const seg2 = { pts: armPts.slice(splitAt), width: wTrace };
+                    botSegs.push(seg1, seg2);
+                    botKicadPads.push({ padName: nameA, anchorPad: iv, segments: [seg1] });
+                    botKicadPads.push({ padName: nameB, anchorPad: ovNext, segments: [seg2] });
+                } else {
+                    const netName = (i < midTurn) ? nameA : nameB;
+                    const seg = { pts: armPts, width: wTrace };
+                    botSegs.push(seg);
+                    botKicadPads.push({ padName: netName, anchorPad: iv, segments: [seg] });
+                }
+            }
+        }
+
+        layers.push({
+            idx: topListIdx, physIdx: topPhys, kiLayer: kiLayerOf(topPhys),
+            isSec, turns: count, W: wTrace,
+            padName: nameA, anchorPad: padA,
+            segments: topSegs, kicadPads: topKicadPads
+        });
+        layers.push({
+            idx: botListIdx, physIdx: botPhys, kiLayer: kiLayerOf(botPhys),
+            isSec, turns: count, W: wTrace,
+            padName: nameB, anchorPad: padB,
+            segments: botSegs, kicadPads: botKicadPads
+        });
+    };
+
+    // Dis Sekonder (L1 / Ln - thru-hole vias)
+    buildRingWinding({
+        isSec: true, N: s.N2, aBase: aBaseSec,
+        rInV: rad.rInV_s, rOutV: rad.rOutV_s,
+        viaD: rad.viaD_s, viaDrill: rad.viaDrill_s, wTrace: rad.wTrace_s,
+        topListIdx: 0, botListIdx: 3, topPhys: 0, botPhys: secBotPhys,
+        viaKind: 'toroid_thru', viaKiLayers: ['*.Cu']
+    });
+
+    // Ic Primer (L2 / L(n-1) - buried vias; KiCad'de deliksiz ic-katman SMD ped + Eco1 isaretci)
+    buildRingWinding({
+        isSec: false, N: s.N1, aBase: aBasePri,
+        rInV: rad.rInV_p, rOutV: rad.rOutV_p,
+        viaD: rad.viaD_p, viaDrill: rad.viaDrill_p, wTrace: rad.wTrace_p,
+        topListIdx: 1, botListIdx: 2, topPhys: 1, botPhys: priBotPhys,
+        viaKind: 'toroid_buried', viaKiLayers: [kiLayerOf(1), kiLayerOf(priBotPhys)]
+    });
+
+    layers.sort((a, b) => a.idx - b.idx);
+
+    let minX = -rad.rOs - 1.2, maxX = rad.rOs + 1.2;
+    let minY = -rad.rOs - 1.2, maxY = rad.rOs + 1.2;
+    [...terminalPads, ...internalVias].forEach(p => {
+        const r = p.size / 2 + 1.4;
+        if (p.x - r < minX) minX = p.x - r;
+        if (p.x + r > maxX) maxX = p.x + r;
+        if (p.y - r < minY) minY = p.y - r;
+        if (p.y + r > maxY) maxY = p.y + r;
+    });
+
+    const layoutOut = {
+        isToroid: true,
+        toroidGeom: tg,
+        hasSec: true,
+        layers,
+        terminalPads,
+        internalVias,
+        bounds: { minX: minX - 1.2, maxX: maxX + 1.2, minY: minY - 1.6, maxY: maxY + 1.6 },
+        textTopY: minY - 1.0,
+        textBotY: maxY + 1.0
+    };
+    layoutOut.drc = validateToroidLayoutDRC(layoutOut, s.S_mm);
+    return layoutOut;
+}
+
 function buildPlanarFootprintLayout(s) {
-    const isAir = (s.mode === 'air_spiral');
+    if (s.mode === 'coreless_transformer' && s.corelessStyle === 'toroid' && s.toroidGeom) {
+        return buildToroidFootprintLayout(s);
+    }
+    const isAir = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+    const isTrafo = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
     const coreArg = isAir ? null : s.core;
     const isInductor = (s.mode === 'inductor_core');
     const body = coreBodySize(s.core);
@@ -2388,10 +3373,12 @@ function buildPlanarFootprintLayout(s) {
     const drillPriD = isAir
         ? Math.max(0.75, viaPriD * 0.46)
         : Math.max(isInductor ? 1.1 : 0.8, viaPriD * 0.46);
-    const viaSecD = s.mode === 'transformer'
-        ? Math.max(2.0, calcSafeViaRadius(s.W_sec_mm, s.S_mm, s.clearance_mm) * 2)
+    const viaSecD = isTrafo
+        ? (isAir
+            ? Math.max(1.6, Math.min(2.4, calcSafeViaRadius(s.W_sec_mm, s.S_mm, 0.55) * 2))
+            : Math.max(2.0, calcSafeViaRadius(s.W_sec_mm, s.S_mm, s.clearance_mm) * 2))
         : viaPriD;
-    const drillSecD = Math.max(0.8, viaSecD * 0.46);
+    const drillSecD = isAir ? Math.max(0.75, viaSecD * 0.46) : Math.max(0.8, viaSecD * 0.46);
 
     const terminalPads = [];
     const internalVias = [];
@@ -2439,7 +3426,7 @@ function buildPlanarFootprintLayout(s) {
         };
     };
 
-    const hasSec = (s.mode === 'transformer' && s.layersList.some(l => l.isPri === false));
+    const hasSec = (isTrafo && s.layersList.some(l => l.isPri === false));
 
     const analyzeWinding = (isSec) => {
         const plan = isSec ? s.secPlan : s.priPlan;
@@ -2450,7 +3437,7 @@ function buildPlanarFootprintLayout(s) {
         let seq = 0;
         const items = [];
         s.layersList.forEach((l, idx) => {
-            const layerIsSec = (l.isPri === false && s.mode === 'transformer');
+            const layerIsSec = (l.isPri === false && isTrafo);
             if (layerIsSec !== isSec) return;
             const kiLayer = idx === 0 ? 'F.Cu' : (idx === nLayers - 1 ? 'B.Cu' : `In${idx}.Cu`);
             const seqIdx = seq++;
@@ -2926,7 +3913,7 @@ window.render2DFootprint = function () {
     let activeIdx = -1;
     if (viewLayer.startsWith('layer_')) {
         activeIdx = parseInt(viewLayer.split('_')[1], 10);
-    } else if (viewLayer === 'sec' && s.mode === 'transformer') {
+    } else if (viewLayer === 'sec' && (s.mode === 'transformer' || s.mode === 'coreless_transformer')) {
         activeIdx = layout.layers.findIndex(l => l.isSec);
     }
     const isAllView = (viewLayer === 'all' || activeIdx < 0);
@@ -2958,15 +3945,22 @@ window.render2DFootprint = function () {
         });
     });
 
+    const activeLayerObj = (!isAllView && activeIdx >= 0) ? layout.layers.find(l => l.idx === activeIdx) : null;
     let viasSvg = '';
     layout.internalVias.forEach(v => {
         const r = v.size / 2;
         const dr = v.drill / 2;
         const ringCol = v.isSec ? '#4fc3f7' : '#ffb74d';
+        let viaOp = 1.0;
+        if (!isAllView && activeLayerObj && v.kind === 'toroid_buried') {
+            viaOp = (Array.isArray(v.kiLayers) && v.kiLayers.includes(activeLayerObj.kiLayer)) ? 1.0 : 0.16;
+        }
         viasSvg += `
-            <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${r.toFixed(3)}" fill="${ringCol}" stroke="#102030" stroke-width="${(strokeSilk * 0.6).toFixed(3)}"/>
-            <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${dr.toFixed(3)}" fill="#02101e"/>
-            ${v.label ? `<text x="${v.x.toFixed(3)}" y="${(v.y - r - 0.55).toFixed(3)}" fill="${ringCol}" font-family="Consolas, monospace" font-size="${Math.max(0.85, r * 0.95).toFixed(2)}" text-anchor="middle">${v.label}</text>` : ''}`;
+            <g opacity="${viaOp}">
+                <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${r.toFixed(3)}" fill="${ringCol}" stroke="#102030" stroke-width="${(strokeSilk * 0.6).toFixed(3)}"/>
+                <circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${dr.toFixed(3)}" fill="#02101e"/>
+                ${v.label ? `<text x="${v.x.toFixed(3)}" y="${(v.y - r - 0.55).toFixed(3)}" fill="${ringCol}" font-family="Consolas, monospace" font-size="${Math.max(0.85, r * 0.95).toFixed(2)}" text-anchor="middle">${v.label}</text>` : ''}
+            </g>`;
     });
 
     // (P1, P2, S1, S2)
@@ -2986,9 +3980,15 @@ window.render2DFootprint = function () {
             <text x="${p.x.toFixed(3)}" y="${textY.toFixed(3)}" fill="#ffe082" font-family="Consolas, monospace" font-weight="bold" font-size="${lblFs.toFixed(2)}" text-anchor="middle">${p.label}</text>`;
     });
 
+    const isCorelessMode = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
     let cutoutsSvg = '';
-    if (s.mode !== 'air_spiral') {
+    if (!isCorelessMode) {
         cutoutsSvg += planarCutoutSvg(s.core, '#dcdca0', strokeSilk);
+    } else if (layout.isToroid && layout.toroidGeom) {
+        const tg = layout.toroidGeom;
+        const dash = `${(strokeSilk * 3).toFixed(2)}`;
+        cutoutsSvg += `<circle cx="0" cy="0" r="${(tg.d_is / 2).toFixed(2)}" fill="none" stroke="#dcdca0" stroke-dasharray="${dash}" stroke-width="${strokeSilk}"/>`;
+        cutoutsSvg += `<circle cx="0" cy="0" r="${(tg.d_os / 2).toFixed(2)}" fill="none" stroke="#7f93ad" stroke-dasharray="${dash}" stroke-width="${(strokeSilk * 0.85).toFixed(3)}" opacity="0.6"/>`;
     } else if (s.spiralShape === 'circular') {
         cutoutsSvg += `<circle cx="0" cy="0" r="${(innerW / 2).toFixed(2)}" fill="none" stroke="#dcdca0" stroke-dasharray="${(strokeSilk * 3).toFixed(2)}" stroke-width="${strokeSilk}"/>`;
     } else {
@@ -2998,7 +3998,7 @@ window.render2DFootprint = function () {
     let dimsSvg = '';
     if (showDims) {
         const aw = Math.min(innerW, innerH) * 0.14;
-        const isCircleCut = (s.mode !== 'air_spiral' && s.core.centerShape === 'round') || (s.mode === 'air_spiral' && s.spiralShape === 'circular');
+        const isCircleCut = (!isCorelessMode && s.core.centerShape === 'round') || (isCorelessMode && s.spiralShape === 'circular');
         if (isCircleCut) {
             const dStr = `⌀${planarDecimal(innerW, 1)} mm`;
             dimsSvg = `
@@ -3073,8 +4073,9 @@ window.render2DStackup = function () {
         layersSvg += `<text x="498" y="${(y + 6).toFixed(1)}" fill="${col}" font-size="11" font-family="sans-serif" font-weight="bold">${l.layer}: ${l.role} (${l.turns}T${parTxt})</text>`;
     });
 
+    const isCorelessMode = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
     let coreSvg = '';
-    if (s.mode !== 'air_spiral') {
+    if (!isCorelessMode) {
         const isEPLT = s.core.assembly === 'EPLT';
         coreSvg = `
             <rect x="90" y="38" width="440" height="38" rx="3" fill="${coreColor}" stroke="#90a4ae"/>
@@ -3091,10 +4092,12 @@ window.render2DStackup = function () {
         `;
     }
 
-    const secConnSuffix = (s.mode === 'transformer' && s.secParallelFactor > 1) ? ` (${s.secParallelFactor}P Sec)` : '';
+    const secConnSuffix = ((s.mode === 'transformer' || s.mode === 'coreless_transformer') && s.secParallelFactor > 1) ? ` (${s.secParallelFactor}P Sec)` : '';
     const stackLabel = s.mode === 'air_spiral'
         ? `AIR-CORE (${s.pcbLayers}L · ${(s.priConnType || 'series').toUpperCase()})`
-        : ((s.interleaving || 'interleaved').toUpperCase() + secConnSuffix);
+        : (s.mode === 'coreless_transformer'
+            ? `CORELESS ${(s.corelessStyle === 'toroid' ? 'VHF TOROID' : (s.interleaving || 'sandwich').toUpperCase())}${secConnSuffix}`
+            : ((s.interleaving || 'interleaved').toUpperCase() + secConnSuffix));
 
     container.innerHTML = `
         <svg viewBox="0 0 ${W_svg} ${H_svg}" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%;">
@@ -3171,6 +4174,7 @@ window.render3DPlanarModel = async function () {
     host.innerHTML = '';
 
     const s = lastPlanarState;
+    const isCorelessMode = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
     const layout = buildPlanarFootprintLayout(s);
     const scene = new THREE.Scene();
     p3dScene = scene;
@@ -3207,7 +4211,7 @@ window.render3DPlanarModel = async function () {
     const boardMaxY = Math.max(body.h / 2 + 2.6, layout.bounds.maxY);
     const pcbW = boardMaxX - boardMinX;
     const pcbL = boardMaxY - boardMinY;
-    const pcbThick = s.mode === 'air_spiral'
+    const pcbThick = isCorelessMode
         ? Math.max(0.8, s.totalPcbThick_mm || 1.6)
         : Math.min(F_win * 0.85, Math.max(1.4, s.totalPcbThick_mm || 1.6));
     const cuThick = Math.min(0.14, Math.max(0.05, (s.t_cu_um || 70) / 1000));
@@ -3221,7 +4225,7 @@ window.render3DPlanarModel = async function () {
     boardShape.lineTo(boardMinX, boardMaxY);
     boardShape.closePath();
 
-    if (s.mode !== 'air_spiral') {
+    if (!isCorelessMode) {
         if (s.core.centerShape === 'round') {
             const hole = new THREE.Path();
             hole.absarc(0, 0, Dx / 2 + PCB_SLOT_TOL, 0, Math.PI * 2, true);
@@ -3264,20 +4268,18 @@ window.render3DPlanarModel = async function () {
     const viaSecMat = new THREE.MeshStandardMaterial({ color: 0x4fc3f7, roughness: 0.28, metalness: 0.82 });
     const drillMat = new THREE.MeshStandardMaterial({ color: 0x040b14, roughness: 0.95, metalness: 0.0 });
 
-    // Tüm katmanların (F.Cu, In*.Cu, B.Cu) spirallerini ve çıkış izlerini gerçek kotlarında ekle
-    const totalLayers = Math.max(1, s.layersList.length);
+    const totalPcbLayers = Math.max(1, s.pcbLayers || s.layersList.length);
+    const layerYCenter = (physIdx) => {
+        if (totalPcbLayers <= 1 || physIdx <= 0) return pcbThick / 2 + cuThick / 2;
+        if (physIdx >= totalPcbLayers - 1) return -pcbThick / 2 - cuThick / 2;
+        const frac = physIdx / (totalPcbLayers - 1);
+        return (pcbThick / 2 - cuThick) * (1 - 2 * frac);
+    };
+
     let pMatIdx = 0, sMatIdx = 0;
     layout.layers.forEach((l) => {
-        let yCenter;
-        if (totalLayers === 1 || l.idx === 0) {
-            yCenter = pcbThick / 2 + cuThick / 2;
-        } else if (l.idx === totalLayers - 1) {
-            yCenter = -pcbThick / 2 - cuThick / 2;
-        } else {
-            const frac = l.idx / (totalLayers - 1);
-            yCenter = (pcbThick / 2 - cuThick) * (1 - 2 * frac);
-        }
-
+        const physIdx = (typeof l.physIdx === 'number') ? l.physIdx : l.idx;
+        const yCenter = layerYCenter(physIdx);
         const mat = l.isSec
             ? copperMatsSec[(sMatIdx++) % copperMatsSec.length]
             : copperMatsPri[(pMatIdx++) % copperMatsPri.length];
@@ -3288,21 +4290,30 @@ window.render3DPlanarModel = async function () {
         });
     });
 
-    // Delik içi terminal pedleri (P1, P2, S1, S2) ve ara/köprü viaları (PV, SB)
+    const yBuriedTop = layerYCenter(1);
+    const yBuriedBot = layerYCenter(Math.max(1, totalPcbLayers - 2));
+    const hBuried = Math.max(cuThick * 2, Math.abs(yBuriedTop - yBuriedBot) + cuThick);
+    const yBuriedMid = 0.5 * (yBuriedTop + yBuriedBot);
+
     const addPlatedHole = (item, ringMat, isTerminal) => {
-        const hOuter = isTerminal ? (pcbThick + cuThick * 2.8) : (pcbThick + cuThick * 1.6);
+        const isBuried = (item.kind === 'toroid_buried');
+        const hOuter = isBuried
+            ? hBuried
+            : (isTerminal ? (pcbThick + cuThick * 2.8) : (pcbThick + cuThick * 1.6));
+        const yPos = isBuried ? yBuriedMid : 0;
+
         const outerMesh = new THREE.Mesh(
             new THREE.CylinderGeometry(item.size / 2, item.size / 2, hOuter, 24),
             ringMat
         );
-        outerMesh.position.set(item.x, 0, item.y);
+        outerMesh.position.set(item.x, yPos, item.y);
         pcbGroup.add(outerMesh);
 
         const drillMesh = new THREE.Mesh(
             new THREE.CylinderGeometry(item.drill / 2, item.drill / 2, hOuter + 0.04, 18),
             drillMat
         );
-        drillMesh.position.set(item.x, 0, item.y);
+        drillMesh.position.set(item.x, yPos, item.y);
         pcbGroup.add(drillMesh);
     };
 
@@ -3316,7 +4327,7 @@ window.render3DPlanarModel = async function () {
     scene.add(pcbGroup);
 
     p3dParts = { topCore: null, botCore: null, pcbGroup, coreMats: [], pcbMat };
-    if (s.mode !== 'air_spiral') {
+    if (!isCorelessMode) {
         const ferriteMat = new THREE.MeshStandardMaterial({
             color: 0x4a5360, roughness: 0.48, metalness: 0.28,
             transparent: xray, opacity: xray ? 0.32 : 1.0, depthWrite: !xray
@@ -3449,6 +4460,16 @@ function updateCharts() {
             dataL.push(Number(sp.L_uH.toFixed(3)));
             const rdc = ((rhoUsed * (sp.branchLength_mm * 1e-3)) / ((s.W_pri_mm * 1e-3) * (s.t_cu_um * 1e-6))) / sp.plan.parallelBranches;
             dataR.push(Number(rdc.toFixed(3)));
+        } else if (s.mode === 'coreless_transformer') {
+            const sp = s.corelessStyle === 'toroid'
+                ? calcVhfToroidCorelessTrafo(n, s.N2, s.pcbLayers, s.d_out_mm, s.S_mm, s.h_ins_mm, s.t_cu_um, s.diel)
+                : calcMultilayerCorelessTrafo(n, s.N2, s.pcbLayers, s.interleaving, s.secConnMode, s.d_out_mm, s.W_pri_mm, true, s.S_mm, s.spiralShape, s.h_ins_mm, s.t_cu_um, s.diel);
+            if (!sp.valid) break;
+            labelsN.push(n);
+            dataL.push(Number(sp.Lp_uH.toFixed(3)));
+            const parP = sp.plan ? sp.plan.priPlan.parallelBranches : 1;
+            const rdc = ((rhoUsed * (sp.traceLenPri_mm * 1e-3)) / ((sp.W_pri_mm * 1e-3) * (s.t_cu_um * 1e-6))) / parP;
+            dataR.push(Number(rdc.toFixed(3)));
         } else {
             labelsN.push(n);
             const AL_eff = s.L_uH / Math.max(1, s.N1 * s.N1);
@@ -3479,29 +4500,58 @@ function updateCharts() {
         }
     });
 
-    const freqs = [25, 50, 100, 250, 500, 1000, 2000, 5000];
-    const mEffUsed = s.m_eff_pri || (s.interleaving === 'interleaved' ? 1 : 2);
-    const racCurve = freqs.map(fk => {
+    const fOpKhz = (s.f_Hz || 250000) / 1000;
+    const freqs = fOpKhz > 5000
+        ? [1000, 2500, 5000, 10000, 20000, 30000, 50000, 100000]
+        : (fOpKhz > 500
+            ? [100, 250, 500, 1000, 2000, 5000, 10000, 20000]
+            : [25, 50, 100, 250, 500, 1000, 2000, 5000]);
+
+    const mEffPri = s.m_eff_pri || (s.interleaving === 'interleaved' ? 1 : 2);
+    const mEffSec = s.m_eff_sec || 1;
+    const isCorelessAny = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+
+    const calcRacPoint = (fk, rdc_mO, len_mm, W_mm, parF, mEff) => {
         const f = fk * 1000;
         const delta = Math.sqrt(rhoUsed / (Math.PI * f * MU0));
-        if (s.mode === 'air_spiral') {
-            const l_m = (s.traceLenPri_mm || 10) * 1e-3;
-            const W_m = (s.W_pri_mm || 0.3) * 1e-3;
-            const rSkin = ((rhoUsed * l_m) / (W_m * delta * (1 - Math.exp(-(s.t_cu_um * 1e-6) / delta)))) / (s.priParallelFactor || 1);
-            const frD = calcPlanarDowellFr(s.t_cu_um * 1e-6, delta, s.W_pri_mm / (s.W_pri_mm + s.S_mm), mEffUsed);
-            const rac = Math.max(rSkin * 1000, s.R_dc_pri_mOhm * frD);
-            return Number(rac.toFixed(2));
+        const frD = calcPlanarDowellFr(s.t_cu_um * 1e-6, delta, W_mm / (W_mm + s.S_mm), mEff);
+        if (isCorelessAny) {
+            const l_m = (len_mm || 10) * 1e-3;
+            const W_m = (W_mm || 0.3) * 1e-3;
+            const rSkin_mO = (((rhoUsed * l_m) / (W_m * delta * (1 - Math.exp(-(s.t_cu_um * 1e-6) / delta)))) / (parF || 1)) * 1000;
+            return Number(Math.max(rSkin_mO, rdc_mO * frD).toFixed(2));
         }
-        const fr = calcPlanarDowellFr(s.t_cu_um * 1e-6, delta, s.W_pri_mm / (s.W_pri_mm + s.S_mm), mEffUsed);
-        return Number((s.R_dc_pri_mOhm * fr).toFixed(2));
-    });
+        return Number((rdc_mO * frD).toFixed(2));
+    };
+
+    const racPriCurve = freqs.map(fk => calcRacPoint(fk, s.R_dc_pri_mOhm, s.traceLenPri_mm, s.W_pri_mm, s.priParallelFactor, mEffPri));
+    const racDatasets = [{
+        label: `R_AC Pri @ ${s.T_c || 85}°C (mΩ)`,
+        data: racPriCurve,
+        borderColor: '#ffb74d',
+        backgroundColor: 'rgba(255,183,77,0.15)',
+        fill: true,
+        tension: 0.3
+    }];
+
+    if ((s.mode === 'transformer' || s.mode === 'coreless_transformer') && s.R_dc_sec_mOhm > 0) {
+        const racSecCurve = freqs.map(fk => calcRacPoint(fk, s.R_dc_sec_mOhm, s.traceLenSec_mm, s.W_sec_mm, s.secParallelFactor, mEffSec));
+        racDatasets.push({
+            label: `R_AC Sec @ ${s.T_c || 85}°C (mΩ)`,
+            data: racSecCurve,
+            borderColor: '#4fc3f7',
+            borderDash: [4, 3],
+            fill: false,
+            tension: 0.3
+        });
+    }
 
     if (chartFreq) chartFreq.destroy();
     chartFreq = new Chart(document.getElementById('freqRacChart'), {
         type: 'line',
         data: {
-            labels: freqs.map(f => f >= 1000 ? `${f / 1000}M` : `${f}k`),
-            datasets: [{ label: `R_AC @ ${s.T_c || 85}°C (mΩ)`, data: racCurve, borderColor: '#ffb74d', backgroundColor: 'rgba(255,183,77,0.15)', fill: true, tension: 0.3 }]
+            labels: freqs.map(f => f >= 1000 ? `${f % 1000 === 0 ? f / 1000 : (f / 1000).toFixed(1)}M` : `${f}k`),
+            datasets: racDatasets
         },
         options: {
             responsive: true,
@@ -3571,7 +4621,7 @@ function updateCharts() {
         }
     };
 
-    const showCww = s.mode === 'transformer' || cwwDataPf.some(v => v > 0);
+    const showCww = (s.mode === 'transformer' || s.mode === 'coreless_transformer') || cwwDataPf.some(v => v > 0);
     if (showCww) {
         datasetsInterleave.push({
             type: 'line',
@@ -3676,9 +4726,11 @@ function installPlanarApiInterceptor() {
 
         if (window._pageType === 'planar' && lastPlanarState) {
             const s = lastPlanarState;
-            const isFly = (s.mode === 'transformer' && s.topo === 'flyback');
-            const isInd = (s.mode !== 'transformer');
-            isIsolatedPlanarTrafo = (!isFly && !isInd);
+            const isTrafoMode = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
+            const isCorelessMode = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+            const isFly = (isTrafoMode && s.topo === 'flyback');
+            const isInd = !isTrafoMode; // yalnızca inductor_core ve air_spiral
+            isIsolatedPlanarTrafo = (isTrafoMode && !isFly);
 
             const f_sw_hz = (payload.f_sw_khz || (s.f_Hz / 1000) || 250) * 1000;
             const D_used = s.D_max || 0.48;
@@ -3686,6 +4738,7 @@ function installPlanarApiInterceptor() {
             const vinMin = s.vinMin || vinNom;
 
             payload.isPlanar = true;
+            payload.isCoreless = isCorelessMode;
             payload.calculateSwitches = false;
             payload.pri_Irms = s.I_pri_rms || 1;
             payload.sec_Irms = s.I_sec_rms || 1;
@@ -3697,7 +4750,7 @@ function installPlanarApiInterceptor() {
                 payload.volt_sec = (s.topo === 'half_bridge' || s.topo === 'llc_hb')
                     ? ((vinNom / 2) * (D_used / f_sw_hz))
                     : ((s.topo === 'forward' ? vinMin : vinNom) * (D_used / f_sw_hz));
-                payload.turnsRatio = s.turnsRatio || 1;
+                payload.turnsRatio = s.n_eff || s.turnsRatio || 1;
 
                 payload.hasVeOpt = true;
                 payload.veOpt = s.VeOpt_mm3 || payload.veOpt || 1000;
@@ -3717,7 +4770,7 @@ function installPlanarApiInterceptor() {
                 payload.topology = 'flyback';
                 payload.D_switch = D_used;
                 payload.volt_sec = vinMin * (D_used / f_sw_hz);
-                payload.turnsRatio = s.turnsRatio || 1;
+                payload.turnsRatio = s.n_eff || s.turnsRatio || 1;
 
                 payload.hasVeOpt = false;
                 payload.veOpt = 0;
@@ -3777,8 +4830,11 @@ function installPlanarApiInterceptor() {
 window.openSelectedPlanarTable = function () {
     if (!lastPlanarState) hesapla(false);
     const s = lastPlanarState;
-    if (s.mode === 'air_spiral') {
-        alert(planarT('planar_air_no_core_alert', 'Air-core PCB spiral mode does not use a ferrite core. Adjust outer diameter, turns, trace width, and layer count directly.'));
+    if (s.mode === 'air_spiral' || s.mode === 'coreless_transformer') {
+        const msgKey = s.mode === 'coreless_transformer'
+            ? 'planar_coreless_no_core_alert'
+            : 'planar_air_no_core_alert';
+        alert(planarT(msgKey, 'Air-core PCB mode does not use a ferrite core. Adjust outer diameter, turns, trace width, and layer count directly.'));
         return;
     }
     syncAdvancedOptimizerDomFlags(s);
@@ -3893,6 +4949,10 @@ window.exportPlanarSVG = function () {
 window.exportKiCadFootprint = function () {
     if (!lastPlanarState) return;
     const s = lastPlanarState;
+    if (s.mode === 'coreless_transformer' && s.corelessStyle === 'toroid' && s.toroidLayerError) {
+        alert(planarT('planar_alert_toroid_layers', 'VHF PCB Toroid requires at least 4 PCB layers.'));
+        return;
+    }
     const fpName = `ATAQ_Planar_${(s.core?.name || 'Spiral').replace(/\W+/g, '_')}`;
     const hw = s.Dx_cut / 2;
     const hh = s.Dy_cut / 2;
@@ -3901,14 +4961,19 @@ window.exportKiCadFootprint = function () {
 
     let kicad = `(footprint "${fpName}" (version 20221018) (generator "ATAQ_Planar_Tool")\n`;
     kicad += `  (layer "F.Cu")\n`;
+    if (layout.isToroid) {
+        const priBotL = Math.max(3, (s.pcbLayers || 4) - 1);
+        const priViaList = layout.internalVias.filter(v => v.kind === 'toroid_buried');
+        kicad += `  (descr "VHF Coaxial PCB Toroid: Outer Sec on F.Cu/B.Cu (thru vias). Inner Pri on In1.Cu/In${priBotL - 1}.Cu (${priViaList.length} buried vias marked on User.Eco1 with non-drilled inner SMD pads; add buried vias in PCB Editor).")\n`;
+    }
     kicad += layout.hasSec
         ? `  (net_tie_pad_groups "P1,P2" "S1,S2")\n`
         : `  (net_tie_pad_groups "P1,P2")\n`;
-    const refDes = s.mode === 'transformer' ? 'TR1' : 'L1';
+    const refDes = (s.mode === 'transformer' || s.mode === 'coreless_transformer') ? 'TR1' : 'L1';
     kicad += `  (fp_text reference "${refDes}" (at 0 ${layout.textTopY.toFixed(2)}) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))\n`;
     kicad += `  (fp_text value "${fpName}" (at 0 ${layout.textBotY.toFixed(2)}) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))\n`;
 
-    if (s.mode !== 'air_spiral') {
+    if (s.mode !== 'air_spiral' && s.mode !== 'coreless_transformer') {
         if (s.core.family === 'RM') {
             const fabPts = rmBodyOutlinePoints(s.core, 0);
             const closedFab = [...fabPts, fabPts[0]].map(p => `(xy ${p[0].toFixed(3)} ${p[1].toFixed(3)})`).join(' ');
@@ -3957,6 +5022,15 @@ window.exportKiCadFootprint = function () {
     });
 
     layout.internalVias.forEach(v => {
+        if (v.kind === 'toroid_buried') {
+            const innerLayers = (Array.isArray(v.kiLayers) && v.kiLayers.length) ? v.kiLayers : ['In1.Cu', 'In2.Cu'];
+            innerLayers.forEach(ly => {
+                kicad += `  (pad "${v.name}" smd circle (at ${v.x.toFixed(3)} ${v.y.toFixed(3)}) (size ${v.size.toFixed(3)} ${v.size.toFixed(3)}) (layers "${ly}"))\n`;
+            });
+            const rDrill = v.drill / 2;
+            kicad += `  (fp_circle (center ${v.x.toFixed(3)} ${v.y.toFixed(3)}) (end ${(v.x + rDrill).toFixed(3)} ${v.y.toFixed(3)}) (stroke (width 0.05) (type solid)) (fill none) (layer "User.Eco1"))\n`;
+            return;
+        }
         kicad += `  (pad "${v.name}" thru_hole circle (at ${v.x.toFixed(3)} ${v.y.toFixed(3)}) (size ${v.size.toFixed(3)} ${v.size.toFixed(3)}) (drill ${v.drill.toFixed(3)}) (layers "*.Cu"))\n`;
     });
 
