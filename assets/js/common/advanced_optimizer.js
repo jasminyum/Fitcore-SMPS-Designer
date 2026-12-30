@@ -667,7 +667,7 @@ window.render3DCore = async function (coreDataString) {
 
     const isPlanarPCBView = (structOverride === "planar") ||
         (structOverride !== "ferrite" && structOverride !== "toroid" && structOverride !== "powder" &&
-            window._pageType === "planar" && family !== "T");
+            window._pageType === "planar" && !["T", "PM", "P", "U"].includes(family));
 
     const nameHasUngapped = /\bungapped\b/i.test(coreData.name || "");
     const isPureTrafo = (coreData.componentType === "trafo" || coreData.componentType === "linear_trafo");
@@ -2617,7 +2617,10 @@ function renderAdvancedResults(res, skinDepthD, states) {
 
     const pageTitle = (document.title || "").toLowerCase();
     const isPlanarPage = (window._pageType || "").toLowerCase() === 'planar' || pageTitle.includes('planar');
-    const planarTopoVal = isPlanarPage ? (document.getElementById('planarTopology')?.value || '').toLowerCase() : '';
+    const planarCompMode = isPlanarPage ? (document.getElementById('planarComponentMode')?.value || 'transformer') : '';
+    const planarTopoVal = (isPlanarPage && planarCompMode === 'transformer')
+        ? (document.getElementById('planarTopology')?.value || '').toLowerCase()
+        : '';
 
     const infoText1 = isPlanarPage
         ? sanitizeHTML(`Deri derinliği (δ): ${(skinDepthD / 2).toFixed(3)} mm — Planar PCB katman kalınlığı için önerilen üst sınır 2δ ≈ ${skinDepthD.toFixed(3)} mm (${Math.max(1, Math.round(skinDepthD / 0.035))} oz Cu).`)
@@ -3033,14 +3036,19 @@ function renderAdvancedResults(res, skinDepthD, states) {
             L_primary_uH = Math.pow(bestCore.n1_calc, 2) * bestCore.al_nH * 1e-3;
         }
         const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
-        const L_required_uH = parseFloat(document.getElementById('lOutput')?.innerText) || parseFloat(document.getElementById('Lr')?.innerText) || 0;
+        const L_required_uH = isPlanarPage
+            ? (parseFloat(document.getElementById('llkOutput')?.innerText) || L_leak_est)
+            : (parseFloat(document.getElementById('lOutput')?.innerText) || parseFloat(document.getElementById('Lr')?.innerText) || 0);
+        const reqLabel = isPlanarPage
+            ? (safeGetT('planar_leakage') && safeGetT('planar_leakage') !== 'planar_leakage' ? `${safeGetT('planar_leakage')}:` : 'Planar Hesaplanan L_lk:')
+            : (safeGetT('adv_leakage_req_l') || 'Gereken Lr:');
         const al_val = bestCore?.al_nH?.toFixed(0) || '?';
         const advice_str = sanitizeHTML((safeGetT('adv_leakage_winding_advice') || "").replace('{0}', L_required_uH.toFixed(2)));
 
         html += `
         <div class="adv-box" style="border: 1px solid var(--color-green); margin-top: 10px; background: rgba(129, 199, 132, 0.05);">
             <h4 style="color:var(--color-green); border-bottom: 1px solid var(--color-green); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_util_title') || 'Kaçak Endüktans Kullanımı')}</h4>
-            <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(safeGetT('adv_leakage_req_l') || 'Gereken Lr:')} <b style="color:var(--text-main);">${L_required_uH.toFixed(2)} µH</b></p>
+            <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(reqLabel)} <b style="color:var(--text-main);">${L_required_uH.toFixed(2)} µH</b></p>
             <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est_natural') || 'Tahmini Kaçak (L_leak):')} <b style="color:#00AEEF;">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">(AL=${sanitizeHTML(al_val)})</span></p>
             <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">${sanitizeHTML(safeGetT('adv_leakage_useful_desc') || 'Rezonans topolojilerinde kaçak endüktans faydalı olarak kullanılabilir.')}</p>
             <p style="font-size:12px; color:var(--color-yellow); margin-top:5px; margin-bottom:0;">${advice_str}</p>
