@@ -36,6 +36,11 @@ const PLANAR_I18N_EXT = {
         planar_reason_ind_no_gap: 'Ferrit nüveli planar bobinde doyumu önlemek için hava boşluğu (Air Gap l_g > 0 mm) girilmelidir (önerilen l_g ≈ {g} mm)',
         planar_ind_conn: 'Bobin Katman Bağlantısı',
         planar_kpi_energy: 'Depolanan Enerji (W_max)',
+        planar_inner_pad_badge_title: 'İç Terminal Notu ({pads}):',
+        planar_inner_pad_msg_open: '{pads} ucu tüm {layers} katmanda çok turlu spiralin içinde kalır. Ayrı modülde THT pin/bara lehimlemek için uygundur; aynı {layers} katmanlı ana kartta PCB yoluyla çıkış almak için ekstra boş katman gerekir veya tüm uçları dışa almak için {hint} seçin.',
+        planar_inner_pad_msg_ferrite: '{pads} ucu tüm {layers} katmanda spiralin içinde ve yuvarlak ferrit nüve gövdesinin altında kalır (dikey THT pin takılamaz). Ana kartta ekstra iç katmanla çıkış alın veya tüm uçları dışa taşımak için {hint} seçin.',
+        planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / çift katmanlı Series',
+        planar_inner_pad_hint_trafo: 'çift seri katman (Series) veya katman başı 1T',
     },
     en: {
         planar_ve_core_lbl: 'Ve (core)',
@@ -60,6 +65,11 @@ const PLANAR_I18N_EXT = {
         planar_reason_ind_no_gap: 'Ferrite-core planar inductors require an air gap (Air Gap l_g > 0 mm) to prevent saturation (recommended l_g ≈ {g} mm)',
         planar_ind_conn: 'Inductor Layer Connection',
         planar_kpi_energy: 'Stored Energy (W_max)',
+        planar_inner_pad_badge_title: 'Inner Terminal Note ({pads}):',
+        planar_inner_pad_msg_open: '{pads} sits inside the multi-turn spiral on all {layers} layers. Suitable for THT pin/busbar soldering on a standalone module; to route out on the same {layers}-layer mainboard, add an extra layer or switch to {hint} so all terminals exit outside.',
+        planar_inner_pad_msg_ferrite: '{pads} is enclosed by the spiral on all {layers} layers and sits under the round ferrite core body (vertical THT pin blocked). Route out on an extra inner mainboard layer or switch to {hint} to move all terminals outside.',
+        planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / even-layer Series',
+        planar_inner_pad_hint_trafo: 'even-layer Series or 1T per layer',
     },
     de: {
         planar_ve_core_lbl: 'Ve (Kern)',
@@ -84,6 +94,11 @@ const PLANAR_I18N_EXT = {
         planar_reason_ind_no_gap: 'Planardrosseln mit Ferritkern benötigen einen Luftspalt (Air Gap l_g > 0 mm) gegen Sättigung (empfohlen l_g ≈ {g} mm)',
         planar_ind_conn: 'Drossel-Lagenverbindung',
         planar_kpi_energy: 'Gespeicherte Energie (W_max)',
+        planar_inner_pad_badge_title: 'Innen-Pad-Hinweis ({pads}):',
+        planar_inner_pad_msg_open: '{pads} liegt auf allen {layers} Lagen innerhalb der Spirale. Für THT-Pin/Stromschiene am Einzelmodul geeignet; für Leiterbahnführung auf derselben {layers}-Lagen-Platine ist eine Zusatzlage nötig oder auf {hint} wechseln.',
+        planar_inner_pad_msg_ferrite: '{pads} liegt auf allen {layers} Lagen in der Spirale und unter dem runden Ferritkern (kein vertikaler THT-Pin). Über eine zusätzliche Innenlage herausführen oder auf {hint} wechseln.',
+        planar_inner_pad_hint_ind: 'Series-Parallel (2P×2S) / geradzahliges Series',
+        planar_inner_pad_hint_trafo: 'geradzahliges Series oder 1W/Lage',
     }
 };
 
@@ -1269,6 +1284,52 @@ function formatPlanSummaryTag(label, N_eff, plan) {
     return `${label}: ${plan.branchTurns.join('+')}=${N_eff}T (${spTag})`;
 }
 
+function detectInnerTerminalTrap(s) {
+    if (!s || s.mode === 'air_spiral') {
+        return { trappedPads: [], hasPri: false, hasSec: false, underFerrite: false };
+    }
+
+    const checkSide = (isSec) => {
+        const plan = isSec ? s.secPlan : s.priPlan;
+        if (!plan || !plan.turnsList || plan.turnsList.length === 0) return null;
+        const ser = Math.max(1, plan.seriesPerBranch || 1);
+        const turnsList = plan.turnsList;
+        const allSingleTurn = turnsList.every(t => Math.abs(t - 1.0) < 1e-3);
+        const lastTurn = turnsList[(ser - 1) % turnsList.length];
+        const lastLayerSingle = !allSingleTurn && ser >= 3 && (ser % 2 === 1) && Math.abs(lastTurn - 1.0) < 1e-3;
+        const needsInnerTerminal = !allSingleTurn && (ser % 2 === 1) && !lastLayerSingle;
+        if (!needsInnerTerminal) return null;
+
+        const padName = isSec ? 'S2' : 'P2';
+        const isPolar = Boolean(
+            (s.core && s.core.centerShape === 'round' && s.core.family !== 'CustomAir') ||
+            s.spiralShape === 'circular' || s.spiralShape === 'octagonal' || s.spiralShape === 'hexagonal'
+        );
+        const baseHalfY = isPolar ? (Math.max(s.Dx_cut, s.Dy_cut) / 2) : (s.Dy_cut / 2);
+        const W = isSec ? s.W_sec_mm : s.W_pri_mm;
+        const body = coreBodySize(s.core);
+        const yApprox = baseHalfY + s.clearance_mm + W / 2;
+        const underCore = Boolean(s.core && s.core.centerShape === 'round' && yApprox < (body.h / 2));
+
+        return { padName, isSec, underCore };
+    };
+
+    const list = [];
+    const pTrap = checkSide(false);
+    if (pTrap) list.push(pTrap);
+    if (s.mode === 'transformer') {
+        const sTrap = checkSide(true);
+        if (sTrap) list.push(sTrap);
+    }
+
+    return {
+        trappedPads: list.map(x => x.padName),
+        hasPri: list.some(x => !x.isSec),
+        hasSec: list.some(x => x.isSec),
+        underFerrite: list.some(x => x.underCore)
+    };
+}
+
 function updatePlanarUI(scrollToAlert = false) {
     const s = lastPlanarState;
     if (!s) return;
@@ -1449,6 +1510,22 @@ function updatePlanarUI(scrollToAlert = false) {
     } else {
         const dabNote = (s.topoCheck && s.topoCheck.dabNote) ? ` ${s.topoCheck.dabNote}` : '';
         alertDiv.innerHTML = `<div class="planar-badge-ok"><b>${planarT('planar_alert_ok_title', 'Planar design OK ({core}):').replace('{core}', s.core.name)}</b> ${planarT('planar_alert_ok', 'PCB thickness {t} mm fits the {h} mm window height. Interleaving keeps leakage at {llk} µH.').replace('{t}', s.totalPcbThick_mm.toFixed(2)).replace('{h}', s.core.F_win.toFixed(2)).replace('{llk}', s.L_lk_uH.toFixed(3))}${dabNote}</div>`;
+    }
+
+    const trapInfo = detectInnerTerminalTrap(s);
+    if (alertDiv && trapInfo.trappedPads.length > 0) {
+        const padsTxt = trapInfo.trappedPads.join(', ');
+        const hintTxt = s.mode === 'transformer'
+            ? planarT('planar_inner_pad_hint_trafo', 'even-layer Series or 1T per layer')
+            : planarT('planar_inner_pad_hint_ind', 'Series-Parallel (2P×2S) / even-layer Series');
+        const msgKey = trapInfo.underFerrite ? 'planar_inner_pad_msg_ferrite' : 'planar_inner_pad_msg_open';
+        const badgeTitle = planarT('planar_inner_pad_badge_title', 'Inner Terminal Note ({pads}):')
+            .replace('{pads}', padsTxt);
+        const badgeBody = planarT(msgKey, '')
+            .replace(/{pads}/g, padsTxt)
+            .replace(/{layers}/g, s.pcbLayers)
+            .replace('{hint}', hintTxt);
+        alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-warn mt-2"><b>⚠ ${badgeTitle}</b> ${badgeBody}</div>`);
     }
 
     const tbody = document.querySelector('#planarStackupTable tbody');
