@@ -623,7 +623,12 @@ function calculateLoss_iGSE_Dynamic(k_steinmetz, alpha, beta, f_kHz, delta_B_mT,
     };
 }
 
-async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, volt_sec, gapRequirement, componentType, dbData, staticDbsPayload, pri_Irms = 0, turnsRatio = 0, topology = "unknown", smpsMode = "CCM", D_switch = 0.5, extraModeParams = {}) {
+async function optimizeCores(
+    reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, volt_sec,
+    gapRequirement, componentType, dbData, staticDbsPayload,
+    pri_Irms = 0, turnsRatio = 0, topology = "unknown", smpsMode = "CCM",
+    D_switch = 0.5, extraModeParams = {}, planarConfig = null
+) {
 
     let candidates = [];
 
@@ -873,8 +878,9 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                     } else {
                         dbMatParams = { k: 0.16917, alpha: 1.65, beta: 2.5 };
                     }
-                    matAbsMinFreq = 10000;
-                    matAbsMaxFreq = 1000000;
+                    const isNiZnMat = /nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d/i.test(matString);
+                    matAbsMinFreq = isNiZnMat ? 1000000 : 10000;
+                    matAbsMaxFreq = isNiZnMat ? 25000000 : 1000000;
                 }
 
                 if (!dbMatParams) return;
@@ -1048,32 +1054,46 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                 let wire_d_pri_mm = 0;
                 let isLitz = false;
 
+                const isExplicitNonPlanar = core.isCustom && core.customStructure && core.customStructure !== "planar";
+                const isPlanarPcbMode = !isExplicitNonPlanar && Boolean(planarConfig);
+
                 if (core.isCustom) {
                     isValid = true;
                 }
 
                 if (isValid) {
-                    // STRUCTURE DETECTION
-                    let isPlanar = core.customStructure === "planar" || coreName.includes("EQ") || coreName.includes("PLANAR");
-                    let isToroid = core.customStructure === "toroid" || core.customStructure === "powder" || coreName.includes("TOROID") || coreName.includes("RING");
+                    const isPlanar = !isExplicitNonPlanar && (
+                        isPlanarPcbMode ||
+                        core.customStructure === "planar" ||
+                        coreName.includes("planar")
+                    );
+
+                    const isToroid = core.customStructure === "toroid" ||
+                        core.customStructure === "powder" ||
+                        (core.functionalDescription?.type || "").toLowerCase() === "toroidal" ||
+                        /^t\s*\d/i.test(coreName) ||
+                        /toroid|ring/i.test(coreName);
 
                     let Aw_mm2 = 0, w_width = 0;
-                    let bobbin_margin_mm = (core.isCustom || isPlanar) ? 0.2 : 1.0;
-                    if (isToroid) bobbin_margin_mm = 0.5; // Toroid epoxy coating margin
+                    let bobbin_margin_mm = isPlanarPcbMode ? 0.0 : ((core.isCustom || isPlanar) ? 0.2 : 1.0);
+                    if (isToroid) bobbin_margin_mm = 0.5;
 
                     // 1. WINDOW AREA CALCULATION
                     if (isToroid) {
-                        let r_inner = dimD > 0 ? (dimD / 2) : (Math.sqrt(Amin || Ae) * 0.8);
+                        let r_inner = dimD > 0
+                            ? (dimD / 2)
+                            : ((dimB > 0 && dimA > dimB) ? (dimB / 2) : (Math.sqrt((Amin || Ae) * 1e6) * 0.8));
                         if (r_inner > bobbin_margin_mm) r_inner -= bobbin_margin_mm;
                         Aw_mm2 = Math.PI * Math.pow(r_inner, 2);
                         w_width = r_inner;
                         w_height = r_inner;
                     } else {
-                        const planarWin = planarWindowMm(shapeInfo, shapeName);
+                        const planarWin = isPlanarPcbMode ? planarWindowMm(shapeInfo, shapeName) : null;
                         if (planarWin && planarWin.width > 0 && planarWin.height > 0) {
                             w_width = planarWin.width;
                             w_height = planarWin.height;
                         } else if (familyType === "RM" || familyType === "PQ" || familyType === "PM") {
+                            // Orijinal standart trafo/bobin pencere hesabı (PM 114/93 vb. ile tam uyumlu)
                             if (dimA > 0 && dimD > 0) w_width = (dimA - dimD) / 3;
                             else if (dimE > 0 && dimD > 0) w_width = (dimE - dimD) / 2;
                             if (dimF > 0) w_height = dimF;
@@ -1091,29 +1111,26 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
 
                     if (Aw_mm2 <= 0 && !core.isCustom) return;
 
-                    // 2. J and Cu area calculations
                     let J_target = getCurrentDensity(f_kHz);
-                    if (volume_cm3 < 3.0) J_target *= 1.25;
+                    if (volume_cm3 < 3.0) J_target *= (isPlanarPcbMode ? 1.15 : 1.25);
                     else if (volume_cm3 > 15.0) J_target *= 0.85;
 
-                    if (core.isCustom || isPlanar) {
-                        J_target *= 1.50; // Planar heat dissipation and custom cores can handle higher current density
+                    if (!isPlanarPcbMode && (core.isCustom || isPlanar)) {
+                        J_target *= 1.50;
                     }
 
                     let N2_calc = turnsRatio > 0 ? Math.round(N1_calc / turnsRatio) : 0;
                     if (turnsRatio > 0) {
                         if (N2_calc < 1) N2_calc = 1;
-                        N1_calc = Math.round(N2_calc * turnsRatio);
+                        N1_calc = Math.max(1, Math.round(N2_calc * turnsRatio));
                     }
 
-                    // [FIX-1] Flux / saturation / loss were computed with the PRE-rounding N1 and the TARGET L.
-                    // Re-derive them with the FINAL integer N1, the ACHIEVED L (=AL*N1^2) and the Vin corners.
                     const xp = extraModeParams || {};
                     if (type === "energy" && !core.isCustom && AL > 0 && actualReqVal > 0 &&
                         (smpsMode === "CRM" || smpsMode === "DCM") && xp.vr > 0 && xp.vin_nom > 0) {
                         const Lact = AL * N1_calc * N1_calc;
                         l_actual_H = Lact;
-                        const pin_W = actualReqVal * f_sw_hz; // W_cycle = Pin/f
+                        const pin_W = actualReqVal * f_sw_hz;
                         let worstBpk = 0;
                         [xp.vin_min, xp.vin_nom, xp.vin_max].filter(v => v > 0).forEach(v => {
                             const pt = (smpsMode === "CRM")
@@ -1130,7 +1147,7 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                                 matParams, matData);
                             if (!cornerWorst || res.Pv_W_m3 > cornerWorst.res.Pv_W_m3) cornerWorst = { res, fl, pt, v };
                         });
-                        if (worstBpk > dynamic_B_sat_T * 0.90) isValid = false; // hard saturation reject (10% margin)
+                        if (worstBpk > dynamic_B_sat_T * 0.90) isValid = false;
                         if (cornerWorst) {
                             delta_B_mT = cornerWorst.fl.deltaB_T * 1000;
                             Bmax_calc_mT = delta_B_mT / 2;
@@ -1139,118 +1156,172 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
 
                     const safe_pri_Irms = Math.max(pri_Irms, 0.05);
                     const safe_sec_Irms = turnsRatio > 0 ? (safe_pri_Irms * turnsRatio) : 0;
-
-                    let primary_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target);
-                    let secondary_Cu_mm2 = (N2_calc > 0) ? (N2_calc * (safe_sec_Irms / J_target)) : 0;
-
-                    const packing_and_insulation_factor = 1.25;
-                    let total_Cu_mm2 = (primary_Cu_mm2 + secondary_Cu_mm2) * packing_and_insulation_factor;
-
-                    if (!componentType.includes("trafo") && !componentType.includes("flyback")) {
-                        total_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target) * packing_and_insulation_factor;
-                    }
-
-                    // 3. FILL FACTOR - Ku
-                    let Ku_limit = 0.40;
-                    if (familyType === "RM" || familyType === "PQ" || familyType === "PM" || familyType === "EP") Ku_limit = 0.30;
-                    if (isToroid) Ku_limit = 0.35;
-                    if (isPlanar) Ku_limit = 0.65;
-
-                    fillRatio = (Aw_mm2 > 0 && Ku_limit > 0) ? (total_Cu_mm2 / (Aw_mm2 * Ku_limit)) : 0;
-
-                    if (fillRatio > 1.0) {
-                        windowExceeded = true;
-                        windowPenalty = Math.max(1.5, Math.pow(fillRatio, 2.5));
-                    }
-
-                    // 4. MLT (Mean Length of Turn and COPPER LOSS)
-                    let MLT_m = 0;
-                    if (isToroid) {
-                        let h = dimB > 0 ? dimB : Math.sqrt(Ae) * 2;
-                        let outerD = dimA > 0 ? dimA : dimD + Math.sqrt(Ae) * 2;
-                        let innerD = dimD > 0 ? dimD : outerD - Math.sqrt(Ae) * 2;
-                        let thickness = (outerD - innerD) / 2;
-                        let MLT_mm = (h * 2) + (thickness * 2) + (Math.PI * w_width * 0.5);
-                        MLT_m = MLT_mm / 1000;
-                    } else {
-                        const Ae_mm2_est = Ae * 1e6;
-                        const legPerimeter_mm = 4 * Math.sqrt(Ae_mm2_est);
-                        let MLT_mm = legPerimeter_mm + Math.PI * w_width;
-                        if (w_width === 0) MLT_mm = 4.5 * Math.sqrt(Ae_mm2_est);
-                        MLT_m = MLT_mm / 1000;
-                    }
-
-                    // 4. MLT and AC/DC COPPER LOSS
                     const RHO_CU_20C = 1.68e-8;
-                    const ALPHA_CU = 0.00393;
-                    const rho_cu_T = RHO_CU_20C * (1 + ALPHA_CU * (T_op - 20));
+                    const rho_cu_T = RHO_CU_20C * (1 + 0.00393 * (T_op - 20));
 
-                    const dl_assumed_mm = 0.1;
+                    // =====================================================
+                    // PLANAR PCB FİZİKSEL PENCERE SIĞMA VE BAKIR KAYBI MODELİ
+                    // =====================================================
+                    if (isPlanar && planarConfig) {
+                        const pcbLayers = Math.max(2, parseInt(planarConfig.pcbLayers) || 4);
+                        const copperOz = Math.max(0.5, parseFloat(planarConfig.copperOz) || 2);
+                        const t_cu_mm = copperOz * 0.035;
+                        const S_mm = Math.max(0.08, parseFloat(planarConfig.traceSpacing_mm) || 0.25);
+                        const clr_mm = Math.max(0.15, parseFloat(planarConfig.coreClearance_mm) || 0.45);
+                        const prepreg_mm = Math.max(0.06, parseFloat(planarConfig.prepreg_mm) || 0.20);
+                        const secConn = planarConfig.secConnectionMode || "parallel";
+                        const isTrafoComp = componentType.includes("trafo") || componentType.includes("flyback");
 
-                    // Per-turn effective wire diameter (NOT sqrt of the total winding copper area!
-                    wire_d_pri_mm = Math.sqrt(primary_Cu_mm2 / N1_calc);
+                        const secL = isTrafoComp ? Math.max(1, Math.floor(pcbLayers / 2)) : 0;
+                        const priL = Math.max(1, pcbLayers - secL);
 
-                    // Estimate physical layers dynamically based on window height and wire cross-section
-                    const est_layers = Math.max(1, Math.ceil(N1_calc / (w_height / wire_d_pri_mm)));
+                        const priPar = (priL > N1_calc && priL % N1_calc === 0) ? (priL / N1_calc) : 1;
+                        const priSer = Math.max(1, Math.floor(priL / priPar));
+                        const maxTurnsPriLayer = Math.ceil(N1_calc / priSer);
 
-                    isLitz = (f_kHz >= 20);
-                    let strand_d_mm = 0;
-                    let est_total_strands_pri = 1;
-
-                    if (isLitz) {
-                        const skinDepth_mm = 66 / Math.sqrt(f_sw_hz);
-                        strand_d_mm = (skinDepth_mm * 2 < 0.1) ? 0.05 : 0.1;
-
-                        const single_strand_area_mm2 = Math.PI * Math.pow(strand_d_mm / 2, 2);
-                        const required_single_turn_cu_mm2 = primary_Cu_mm2 / N1_calc;
-                        est_total_strands_pri = Math.max(1, Math.ceil(required_single_turn_cu_mm2 / single_strand_area_mm2));
-                    }
-
-                    // Real porosity factor eta = d/(d+s) from the actual turns-per-layer and window
-                    const turns_per_layer_pri = Math.max(1, N1_calc / est_layers);
-                    const pitch_pri_mm = w_height / turns_per_layer_pri;
-                    const d_equiv_pri_mm = wire_d_pri_mm * (Math.sqrt(Math.PI) / 2);
-                    const eta_pri = isLitz ? 0.8 : Math.min(1, pitch_pri_mm > 0 ? (d_equiv_pri_mm / pitch_pri_mm) : 0.8);
-
-                    const dt_pri_mm = Math.max(0, pitch_pri_mm - wire_d_pri_mm);
-                    const geom_pri = {
-                        dt_mm: dt_pri_mm,
-                        dl_mm: dl_assumed_mm,
-                        strandsPerCable: isLitz ? est_total_strands_pri : 1
-                    };
-                    const Fr_pri = getDowellRacFactor(f_sw_hz, wire_d_pri_mm, est_layers, isLitz, strand_d_mm, datasheet_gap_mm, rho_cu_T, eta_pri, geom_pri);
-
-                    copper_loss_W = Fr_pri * (N1_calc * safe_pri_Irms * rho_cu_T * MLT_m) * (J_target * 1e6);
-
-                    if ((componentType.includes("trafo") || componentType.includes("flyback")) && turnsRatio > 0) {
-                        const n2_est = Math.max(1, Math.round(N1_calc / turnsRatio));
-                        const sec_Irms_est = safe_pri_Irms * turnsRatio;
-
-                        const wire_d_sec_mm = Math.sqrt(secondary_Cu_mm2 / n2_est);
-                        const est_layers_sec = Math.max(1, Math.ceil(n2_est / (w_height / wire_d_sec_mm)));
-
-                        let est_total_strands_sec = 1;
-                        if (isLitz && strand_d_mm > 0) {
-                            const single_strand_area_mm2 = Math.PI * Math.pow(strand_d_mm / 2, 2);
-                            const required_single_turn_sec_cu_mm2 = secondary_Cu_mm2 / n2_est;
-                            est_total_strands_sec = Math.max(1, Math.ceil(required_single_turn_sec_cu_mm2 / single_strand_area_mm2));
+                        let secPar = 1, secSer = 1, maxTurnsSecLayer = 0;
+                        if (isTrafoComp && N2_calc > 0) {
+                            if (secConn === "parallel") {
+                                secPar = secL;
+                                secSer = 1;
+                                maxTurnsSecLayer = N2_calc;
+                            } else {
+                                secSer = Math.min(secL, N2_calc);
+                                secPar = Math.max(1, Math.floor(secL / secSer));
+                                maxTurnsSecLayer = Math.ceil(N2_calc / secSer);
+                            }
                         }
 
-                        const turns_per_layer_sec = Math.max(1, n2_est / est_layers_sec);
-                        const pitch_sec_mm = w_height / turns_per_layer_sec;
-                        const d_equiv_sec_mm = wire_d_sec_mm * (Math.sqrt(Math.PI) / 2);
-                        const eta_sec = isLitz ? 0.8 : Math.min(1, pitch_sec_mm > 0 ? (d_equiv_sec_mm / pitch_sec_mm) : 0.8);
+                        const usableWinW = Math.max(0.1, w_width - 0.30 - 2 * clr_mm);
+                        const totalPcbThick = pcbLayers * t_cu_mm + (pcbLayers - 1) * prepreg_mm + 0.10;
 
-                        const dt_sec_mm = Math.max(0, pitch_sec_mm - wire_d_sec_mm);
-                        const geom_sec = {
-                            dt_mm: dt_sec_mm,
+                        const W_pri_avail = (usableWinW - Math.max(0, maxTurnsPriLayer - 1) * S_mm) / Math.max(1, maxTurnsPriLayer);
+                        const W_sec_avail = (isTrafoComp && maxTurnsSecLayer > 0)
+                            ? (usableWinW - Math.max(0, maxTurnsSecLayer - 1) * S_mm) / maxTurnsSecLayer
+                            : W_pri_avail;
+
+                        const J_max_pcb = 22.0; // PCB iç katman termal akım yoğunluğu üst sınırı (A/mm²)
+                        const W_pri_req = (safe_pri_Irms / J_max_pcb) / Math.max(1e-4, t_cu_mm * priPar);
+                        const W_sec_req = (isTrafoComp && N2_calc > 0)
+                            ? (safe_sec_Irms / J_max_pcb) / Math.max(1e-4, t_cu_mm * secPar)
+                            : 0;
+
+                        const reqSpanPri = maxTurnsPriLayer * Math.max(0.18, W_pri_req) + Math.max(0, maxTurnsPriLayer - 1) * S_mm;
+                        const reqSpanSec = (isTrafoComp && maxTurnsSecLayer > 0)
+                            ? (maxTurnsSecLayer * Math.max(0.22, W_sec_req) + Math.max(0, maxTurnsSecLayer - 1) * S_mm)
+                            : 0;
+
+                        const widthRatio = Math.max(reqSpanPri, reqSpanSec) / Math.max(0.2, usableWinW);
+                        const heightRatio = w_height > 0 ? (totalPcbThick / w_height) : 0;
+                        fillRatio = Math.max(widthRatio, heightRatio);
+
+                        if (fillRatio > 1.0 || W_pri_avail < 0.18 || (isTrafoComp && W_sec_avail < 0.20)) {
+                            windowExceeded = true;
+                            windowPenalty = Math.max(2.5, Math.pow(Math.max(fillRatio, 1.25), 3.0));
+                        }
+
+                        const W_pri_used = Math.max(0.15, W_pri_avail);
+                        const W_sec_used = Math.max(0.18, W_sec_avail);
+                        const Ae_mm2_est = Ae * 1e6;
+                        const MLT_m = (4 * Math.sqrt(Ae_mm2_est) + Math.PI * Math.max(1.0, w_width)) * 1e-3;
+
+                        const delta_m = Math.sqrt(rho_cu_T / (Math.PI * f_sw_hz * mu0));
+                        const X_cu = (t_cu_mm * 1e-3) / Math.max(delta_m, 1e-7);
+                        const m_ilv = planarConfig.interleaving === "non_interleaved" ? Math.max(1, priSer) : (planarConfig.interleaving === "sandwich" ? 1.5 : 1.05);
+                        const Fr_pcb = Math.max(1.0, 1.0 + 0.12 * Math.pow(X_cu, 2) + 0.22 * (m_ilv * m_ilv - 1) * Math.pow(X_cu, 2));
+
+                        const R_dc_pri = (rho_cu_T * N1_calc * MLT_m) / ((W_pri_used * 1e-3) * (t_cu_mm * 1e-3) * priPar);
+                        copper_loss_W = safe_pri_Irms * safe_pri_Irms * R_dc_pri * Fr_pcb;
+
+                        if (isTrafoComp && N2_calc > 0) {
+                            const R_dc_sec = (rho_cu_T * N2_calc * MLT_m) / ((W_sec_used * 1e-3) * (t_cu_mm * 1e-3) * secPar);
+                            copper_loss_W += safe_sec_Irms * safe_sec_Irms * R_dc_sec * Fr_pcb;
+                        }
+                        wire_d_pri_mm = W_pri_used;
+                        isLitz = false;
+                    } else {
+                        // STANDART TEL / LITZ SARGI MODELİ
+                        let primary_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target);
+                        let secondary_Cu_mm2 = (N2_calc > 0) ? (N2_calc * (safe_sec_Irms / J_target)) : 0;
+                        const packing_and_insulation_factor = 1.25;
+                        let total_Cu_mm2 = (primary_Cu_mm2 + secondary_Cu_mm2) * packing_and_insulation_factor;
+                        if (!componentType.includes("trafo") && !componentType.includes("flyback")) {
+                            total_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target) * packing_and_insulation_factor;
+                        }
+
+                        // Gerçekçi Ku limitleri (Planar PCB'de Ku_limit 0.65 değil ~0.18'dir!)
+                        let Ku_limit = 0.40;
+                        if (familyType === "RM" || familyType === "PQ" || familyType === "PM" || familyType === "EP" || familyType === "P") Ku_limit = 0.30;
+                        if (isToroid) Ku_limit = 0.35;
+                        if (isPlanar) Ku_limit = 0.18;
+
+                        fillRatio = (Aw_mm2 > 0 && Ku_limit > 0) ? (total_Cu_mm2 / (Aw_mm2 * Ku_limit)) : 0;
+                        if (fillRatio > 1.0) {
+                            windowExceeded = true;
+                            windowPenalty = Math.max(1.5, Math.pow(fillRatio, 2.5));
+                        }
+
+                        let MLT_m = 0;
+                        if (isToroid) {
+                            let h = dimC > 0 ? dimC : (dimB > 0 ? dimB : Math.sqrt(Ae * 1e6) * 2);
+                            let outerD = dimA > 0 ? dimA : dimD + Math.sqrt(Ae * 1e6) * 2;
+                            let innerD = (dimB > 0 && dimB < outerD) ? dimB : (dimD > 0 ? dimD : outerD * 0.55);
+                            let thickness = (outerD - innerD) / 2;
+                            MLT_m = ((h * 2) + (thickness * 2) + (Math.PI * w_width * 0.5)) / 1000;
+                        } else {
+                            const Ae_mm2_est = Ae * 1e6;
+                            let MLT_mm = 4 * Math.sqrt(Ae_mm2_est) + Math.PI * w_width;
+                            if (w_width === 0) MLT_mm = 4.5 * Math.sqrt(Ae_mm2_est);
+                            MLT_m = MLT_mm / 1000;
+                        }
+
+                        const dl_assumed_mm = 0.1;
+                        wire_d_pri_mm = Math.sqrt(primary_Cu_mm2 / Math.max(1, N1_calc));
+                        const est_layers = Math.max(1, Math.ceil(N1_calc / Math.max(1, w_height / Math.max(0.08, wire_d_pri_mm))));
+
+                        isLitz = (f_kHz >= 20);
+                        let strand_d_mm = 0;
+                        let est_total_strands_pri = 1;
+                        if (isLitz) {
+                            const skinDepth_mm = 66 / Math.sqrt(f_sw_hz);
+                            strand_d_mm = (skinDepth_mm * 2 < 0.1) ? 0.05 : 0.1;
+                            const single_strand_area_mm2 = Math.PI * Math.pow(strand_d_mm / 2, 2);
+                            est_total_strands_pri = Math.max(1, Math.ceil((primary_Cu_mm2 / N1_calc) / single_strand_area_mm2));
+                        }
+
+                        const turns_per_layer_pri = Math.max(1, N1_calc / est_layers);
+                        const pitch_pri_mm = w_height / turns_per_layer_pri;
+                        const d_equiv_pri_mm = wire_d_pri_mm * (Math.sqrt(Math.PI) / 2);
+                        const eta_pri = isLitz ? 0.8 : Math.min(1, pitch_pri_mm > 0 ? (d_equiv_pri_mm / pitch_pri_mm) : 0.8);
+                        const Fr_pri = getDowellRacFactor(f_sw_hz, wire_d_pri_mm, est_layers, isLitz, strand_d_mm, datasheet_gap_mm, rho_cu_T, eta_pri, {
+                            dt_mm: Math.max(0, pitch_pri_mm - wire_d_pri_mm),
                             dl_mm: dl_assumed_mm,
-                            strandsPerCable: isLitz ? est_total_strands_sec : 1
-                        };
+                            strandsPerCable: isLitz ? est_total_strands_pri : 1
+                        });
 
-                        const Fr_sec = getDowellRacFactor(f_sw_hz, wire_d_sec_mm, est_layers_sec, isLitz, strand_d_mm, datasheet_gap_mm, rho_cu_T, eta_sec, geom_sec);
+                        copper_loss_W = Fr_pri * (N1_calc * safe_pri_Irms * rho_cu_T * MLT_m) * (J_target * 1e6);
 
-                        copper_loss_W += Fr_sec * (n2_est * sec_Irms_est * rho_cu_T * MLT_m * J_target * 1e6);
+                        if ((componentType.includes("trafo") || componentType.includes("flyback")) && turnsRatio > 0) {
+                            const n2_est = Math.max(1, Math.round(N1_calc / turnsRatio));
+                            const sec_Irms_est = safe_pri_Irms * turnsRatio;
+                            const wire_d_sec_mm = Math.sqrt(secondary_Cu_mm2 / n2_est);
+                            const est_layers_sec = Math.max(1, Math.ceil(n2_est / Math.max(1, w_height / Math.max(0.08, wire_d_sec_mm))));
+                            let est_total_strands_sec = 1;
+                            if (isLitz && strand_d_mm > 0) {
+                                const single_strand_area_mm2 = Math.PI * Math.pow(strand_d_mm / 2, 2);
+                                est_total_strands_sec = Math.max(1, Math.ceil((secondary_Cu_mm2 / n2_est) / single_strand_area_mm2));
+                            }
+                            const turns_per_layer_sec = Math.max(1, n2_est / est_layers_sec);
+                            const pitch_sec_mm = w_height / turns_per_layer_sec;
+                            const d_equiv_sec_mm = wire_d_sec_mm * (Math.sqrt(Math.PI) / 2);
+                            const eta_sec = isLitz ? 0.8 : Math.min(1, pitch_sec_mm > 0 ? (d_equiv_sec_mm / pitch_sec_mm) : 0.8);
+                            const Fr_sec = getDowellRacFactor(f_sw_hz, wire_d_sec_mm, est_layers_sec, isLitz, strand_d_mm, datasheet_gap_mm, rho_cu_T, eta_sec, {
+                                dt_mm: Math.max(0, pitch_sec_mm - wire_d_sec_mm),
+                                dl_mm: dl_assumed_mm,
+                                strandsPerCable: isLitz ? est_total_strands_sec : 1
+                            });
+                            copper_loss_W += Fr_sec * (n2_est * sec_Irms_est * rho_cu_T * MLT_m * J_target * 1e6);
+                        }
                     }
 
                     if (!Number.isFinite(copper_loss_W) || copper_loss_W < 0) copper_loss_W = 0;
@@ -1274,14 +1345,21 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                 const lossFactor = core_loss_W;
                 const totalLossW = core_loss_W + copper_loss_W;
 
+                const est_Rth_CW = 48.0 * Math.pow(Math.max(0.25, volume_cm3), -0.54);
+                const est_deltaT_C = totalLossW * est_Rth_CW;
+
                 if (!core.isCustom && (Pv_mW_cm3 > 1200 || totalLossW > 150 || !isFinite(totalLossW))) {
                     return;
                 }
 
                 let overLossPenalty = 1.0;
                 if (Pv_mW_cm3 > 600) {
-                    overLossPenalty = 0.05;
+                    overLossPenalty *= 0.05;
                 }
+                if (isPlanarPcbMode && est_deltaT_C > 45) {
+                    overLossPenalty *= Math.max(0.06, Math.pow(45 / est_deltaT_C, 2.2));
+                }
+
                 // [FIX-1] achieved inductance far from target => soft penalty beyond +-15 %
                 if (cornerWorst && l_actual_H > 0 && L_H > 0) {
                     const devAbs = Math.abs(l_actual_H - L_H) / L_H * 100;
@@ -1377,6 +1455,8 @@ async function optimizeCores(reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, vo
                 candidates.push({
                     name: core.name || shapeName,
                     isCustom: core.isCustom === true,
+                    customStructure: core.customStructure || null,
+                    estDeltaT: Number(est_deltaT_C.toFixed(1)),
                     mfgName: core.manufacturerInfo?.name || core.manufacturer || core.brand || "Unknown",
                     componentType: componentType,
                     material: materialName,
@@ -2350,9 +2430,14 @@ exports.runSmpsOptimization = onCall({
             const newDb = { ...baseDb, cores: [customC], coreShapes: [...(baseDb.coreShapes || [])] };
             customC.isCustom = true;
             let dims = customC.customDimensions || { A: 30, B: 15, C: 15, D: 10, E: 22, F: 10 };
-            if (dims.D > dims.E && dims.E > 0) { let temp = dims.D; dims.D = dims.E; dims.E = temp; }
+            const struct = (customC.customStructure || "ferrite").toLowerCase();
+            if (struct !== "toroid" && struct !== "powder" && dims.D > dims.E && dims.E > 0) {
+                let temp = dims.D; dims.D = dims.E; dims.E = temp;
+            }
+            const shapeFamily = (struct === "toroid" || struct === "powder") ? "T" : (struct === "planar" ? "ELP" : "E");
             newDb.coreShapes.push({
                 name: customC.name.replace(/ gapped/i, "").trim().toUpperCase(),
+                family: shapeFamily,
                 dimensions: {
                     A: { nominal: dims.A }, B: { nominal: dims.B }, C: { nominal: dims.C },
                     D: { nominal: dims.D }, E: { nominal: dims.E }, F: { nominal: dims.F }
@@ -2400,11 +2485,18 @@ exports.runSmpsOptimization = onCall({
             result.switches = [];
         }
 
+        const planarCfgArg = isPlanarRequest ? (data.planarConfig || {}) : null;
+
         if (hasVeOpt) {
             const trafoType = isLinearTrafo ? "linear_trafo" : "trafo";
             const trafoDb = prepareCustomDb(dbData, data.customTrafoCore || data.customCore);
 
-            result.trafoCores = await optimizeCores(veOpt, optMode, "volume", L_H, f_sw, T_op, 0, volt_sec, trafoGapReq, trafoType, trafoDb, staticDbsPayload, pri_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams);
+            result.trafoCores = await optimizeCores(
+                veOpt, optMode, "volume", L_H, f_sw, T_op, 0, volt_sec,
+                trafoGapReq, trafoType, trafoDb, staticDbsPayload,
+                pri_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams,
+                planarCfgArg
+            );
 
             result.priWires = optimizeWires(pri_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
             result.secWires = optimizeWires(sec_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
@@ -2418,7 +2510,8 @@ exports.runSmpsOptimization = onCall({
             result.coilCores = await optimizeCores(
                 wmax * 1e-6, optMode, "energy", L_H, f_sw, T_op, deltaIL, volt_sec,
                 isFlyback ? trafoGapReq : coilGapReq, cType, coilDb, staticDbsPayload,
-                effective_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams
+                effective_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams,
+                planarCfgArg
             );
 
             if (isFlyback) {
