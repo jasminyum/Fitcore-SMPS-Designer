@@ -156,6 +156,7 @@
                                 <label class="input-group-text" data-i18n="planar_comp_mode">Bauteilmodus</label>
                                 <select id="planarComponentMode" class="form-select" onchange="onPlanarModeChange()">
                                     <option value="transformer" selected data-i18n="planar_mode_xfmr">Planartransformator (Ferritkern + Mehrlagen-PCB)</option>
+                                    <option value="coreless_transformer" data-i18n="planar_mode_coreless_xfmr">Kernloser Leiterplatten-Transformator (MHz / VHF, Luftkern)</option>
                                     <option value="inductor_core" data-i18n="planar_mode_ind">Planardrossel (Ferrit mit Luftspalt + PCB)</option>
                                     <option value="air_spiral" data-i18n="planar_mode_air">Luftspule als PCB-Spirale / Antenne</option>
                                 </select>
@@ -207,10 +208,13 @@
                                     <div class="col-md-4">
                                         <label class="form-label mb-1" style="font-size:12px; color:#ffb74d;" data-i18n="planar_material">Ferritmaterial</label>
                                         <select id="planarMaterial" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
-                                            <option value="N87">N87 / 3C90 (100 - 500 kHz)</option>
-                                            <option value="N97" selected>N97 / PC95 / 3C95 (100 - 700 kHz)</option>
-                                            <option value="N49">N49 / 3F36 (300 kHz - 1.5 MHz)</option>
-                                            <option value="PC200">PC200 / 3F46 (0.5 - 4 MHz)</option>
+                                            <option value="N87">N87 / 3C90 (100 - 500 kHz · MnZn)</option>
+                                            <option value="N97" selected>N97 / PC95 / 3C95 (100 - 700 kHz · MnZn)</option>
+                                            <option value="N49">N49 / 3F36 (300 kHz - 2 MHz · MnZn)</option>
+                                            <option value="PC200">PC200 / 3F46 (0.5 - 4 MHz · MnZn)</option>
+                                            <option value="4F1">4F1 (4 - 10 MHz · NiZn, µi=80)</option>
+                                            <option value="61">Fair-Rite 61 (1 - 15 MHz · NiZn, µi=125)</option>
+                                            <option value="67">Fair-Rite 67 (10 - 50 MHz · NiZn, µi=40)</option>
                                         </select>
                                     </div>
                                     <div class="col-md-3">
@@ -298,6 +302,26 @@
                                         <label class="small text-muted" data-i18n="planar_prepreg">Prepreg-Isolation [mm]</label>
                                         <input type="number" id="prepregThickness" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.20" step="0.02" min="0.05" onchange="hesapla()">
                                     </div>
+
+                                    <div class="col-6 col-md-3" id="dielectricBox">
+                                        <label class="small text-muted" data-i18n="planar_dielectric">PCB Dielectric (εr / tanδ)</label>
+                                        <select id="pcbDielectric" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="hesapla()">
+                                            <option value="FR4" selected>FR-4 (εr:4.4, tanδ:0.020)</option>
+                                            <option value="FR408HR">Isola FR408HR (εr:3.68, tanδ:0.009)</option>
+                                            <option value="RO4350B">Rogers RO4350B (εr:3.48, tanδ:0.0037)</option>
+                                            <option value="RO4003C">Rogers RO4003C (εr:3.38, tanδ:0.0027)</option>
+                                            <option value="MEGTRON6">Megtron 6 (εr:3.40, tanδ:0.0020)</option>
+                                            <option value="POLYIMIDE">Polyimide (εr:3.50, tanδ:0.0080)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3" id="corelessGeomBox" style="display:none;">
+                                        <label class="small text-warning" data-i18n="planar_coreless_geom">Coreless Structure</label>
+                                        <select id="corelessGeomStyle" class="form-select form-select-sm bg-dark text-warning border-warning" onchange="onCorelessStyleChange()">
+                                            <option value="spiral" selected data-i18n="planar_coreless_spiral">Multilayer Spiral (Kotte / Kwon)</option>
+                                            <option value="toroid" data-i18n="planar_coreless_toroid">VHF PCB Toroid (Pejtersen)</option>
+                                        </select>
+                                    </div>
+
                                     <div class="col-6 col-md-3" id="airOuterBox" style="display:none;">
                                         <label class="small text-warning" data-i18n="planar_dout">Außenmaß d_out [mm]</label>
                                         <input type="number" id="airDout" class="form-control form-control-sm bg-dark text-warning border-warning" value="30.0" step="1" onchange="hesapla()">
@@ -408,7 +432,7 @@
                                 <div class="planar-kpi-box">
                                     <div class="planar-kpi-label" data-i18n="planar_kpi_loss">Core &amp; Copper Loss</div>
                                     <div class="planar-kpi-val"><span id="ptotLossOut">-</span> W</div>
-                                    <div class="small text-muted">P_fe: <span id="pfeOut">-</span>W | P_cu: <span id="pcuOut">-</span>W</div>
+                                    <div class="small text-muted">P_fe: <span id="pfeOut">-</span>W | P_cu: <span id="pcuOut">-</span>W | P_diel: <span id="pdielOut">0</span>W</div>
                                     <div class="small fw-semibold mt-1" id="tempRiseOut"></div>
                                 </div>
                             </div>
