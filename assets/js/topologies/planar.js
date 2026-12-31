@@ -14,6 +14,8 @@ function getPlanarLang() {
 
 const PLANAR_I18N_EXT = {
     tr: {
+        planar_hf_srf_ok: 'Endüktif bölge ✓',
+        planar_hf_srf_near: 'SRF yakınında/üstünde ⚠',
         planar_ve_core_lbl: 'Ve (nüve)',
         planar_ve_min_lbl: 'Ve(min)',
         planar_j_lbl: 'J (RMS)',
@@ -52,11 +54,49 @@ const PLANAR_I18N_EXT = {
         planar_coreless_spiral: 'Çok Katmanlı Spiral (Kotte / Kwon)',
         planar_coreless_toroid: 'VHF PCB Toroid (Pejtersen)',
         planar_alert_coreless_ok_title: 'Çekirdeksiz PCB Trafo doğrulandı ({style}):',
-        planar_alert_coreless_ok: 'Kuplaj k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Oyuk oranı Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_coreless_ok: 'Kuplaj k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Oyuk oranı Rin/Rout = {hf} | P_diel = {pdiel}W | P_rad ≈ {prad}.',
         planar_alert_toroid_layers: 'VHF PCB Toroid (iç+dış koaksiyel toroid) en az 4 PCB katmanı gerektirir (L1/L4 dış, L2/L3 gömülü iç toroid).',
         planar_alert_freq_mat_warn: 'Frekans-malzeme uyarısı: {mat} ({type}) için önerilen üst sınır ≈ {fmax} MHz, çalışma frekansı {f} MHz. 4 MHz üstünde NiZn (4F1 / 61 / 67) veya 10 MHz üstünde Çekirdeksiz PCB Trafo önerilir.',
+        planar_hf_title: 'HF Parazitik Ağı & 2-Port Karakterizasyon (SRF / MIF / MEEF)',
+        planar_hf_title_1port: 'HF Parazitik Ağı & 1-Port Empedans / Q(f) Analizi',
+        planar_hf_srf: 'Öz-Rezonans (f_SRF)',
+        planar_hf_caps: 'Kapasitans (Cpp/Css/Cps)',
+        planar_hf_caps_1port: 'Öz-Kapasitans (C_self)',
+        planar_hf_fot: 'L_lk · C_ps & f_lk',
+        planar_hf_q_op: 'Kalite Faktörü Q(f_op)',
+        planar_hf_mif: 'MIF & |Z_in(f_sw)|',
+        planar_hf_zin_1port: '|Z_in(f_op)| & Faz φ',
+        planar_hf_meef: 'MEEF & η_trafo(f_sw)',
+        planar_hf_srf_margin: 'f_SRF Güvenlik Marjı',
+        planar_hf_detune: 'Parazitik Sapma (Δf_r)',
+        planar_hf_chart_z: 'Giriş Empedansı |Z_in(f)| (Ω) & Faz Açısı φ(f) (°)',
+        planar_hf_chart_h: 'Transfer Fonksiyonu |H(f)| & Trafo Verimi η(f) (%)',
+        planar_hf_chart_q: 'Kalite Faktörü Q(f) & Efektif Seri Direnç R_eff(f) (Ω)',
+        planar_alert_srf_crit: 'Öz-Rezonans (SRF) kritik uyarısı: Çalışma frekansı ({fsw}) açık devre f_SRF ({fsrf}) değerine eşit veya üstünde (f_sw/f_SRF = {ratio}×). Bileşen bu frekansta kapasitif davranır; sarım sayısını azaltın veya yalıtım kalınlığını (h_ins) artırın.',
+        planar_alert_srf_warn: 'Öz-Rezonans (SRF) yaklaşma uyarısı: f_sw = {fsw}, f_SRF = {fsrf} değerinin %{pct} seviyesinde. Parazitik kapasitans rezonans sapmasına (Δf_r = {dfr}%) ve yüksek dv/dt akımına yol açabilir.',
+        planar_zvs_toggle: 'ZVS doğrulaması için MOSFET / GaN anahtar parametrelerini gir (C_oss, t_dead)',
+        planar_zvs_coss: 'Anahtar Çıkış Kap. C_oss [pF] (FET başı)',
+        planar_zvs_tdead: 'Ölü Zaman t_dead [ns]',
+        planar_opt_title: 'Rezonans / ZVS Tank Analizi, iGSE Kayıp Dengesi & İz Genişliği Optimizasyonu',
+        planar_opt_title_1port: 'iGSE Kayıp Dengesi, Güç Yoğunluğu & İz Genişliği (W) Optimizasyonu',
+        planar_opt_balance: 'iGSE Kayıp Dengesi',
+        planar_opt_pdens: 'Kutu Güç Yoğunluğu',
+        planar_opt_wopt: 'Optimum İz Genişliği (W_opt)',
+        planar_opt_tank: 'Tank Parametreleri',
+        planar_opt_zvs: 'ZVS Marjı / C_oss,max',
+        planar_opt_stress: 'Kazanç / Tepe Stresi',
+        planar_opt_chart_tank: 'Topoloji Tank / ZVS Çalışma Eğrisi',
+        planar_opt_chart_w: 'İz Genişliği W Optimizasyonu (P_cu / P_fe / P_tot)',
+        planar_opt_bal_ok: 'Dengeli ✓',
+        planar_opt_bal_core: 'Nüve kaybı baskın',
+        planar_opt_bal_cu: 'Bakır kaybı baskın',
+        planar_zvs_pass: 'ZVS GEÇTİ ✓',
+        planar_zvs_fail: 'ZVS RİSKLİ ⚠',
+        planar_alert_zvs_fail: 'ZVS uyarısı ({topo}): Girilen C_oss = {coss} pF ve t_dead = {td} ns ile mevcut L_m = {lm} µH sınırı aşıyor (gereken L_m ≤ {lmax} µH veya C_oss ≤ {cmax} pF). Hava boşluğu ekleyin veya ölü zamanı artırın.',
     },
     en: {
+        planar_hf_srf_ok: 'Inductive OK ✓',
+        planar_hf_srf_near: 'Near/Above SRF ⚠',
         planar_ve_core_lbl: 'Ve (core)',
         planar_ve_min_lbl: 'Ve(min)',
         planar_j_lbl: 'J (RMS)',
@@ -95,11 +135,49 @@ const PLANAR_I18N_EXT = {
         planar_coreless_spiral: 'Multilayer Spiral (Kotte / Kwon)',
         planar_coreless_toroid: 'VHF PCB Toroid (Pejtersen)',
         planar_alert_coreless_ok_title: 'Coreless PCB Transformer verified ({style}):',
-        planar_alert_coreless_ok: 'Coupling k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hollow ratio Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_coreless_ok: 'Coupling k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hollow ratio Rin/Rout = {hf} | P_diel = {pdiel}W | P_rad ≈ {prad}.',
         planar_alert_toroid_layers: 'VHF PCB Toroid (nested inner/outer toroid) requires at least 4 PCB layers (L1/L4 outer, L2/L3 buried inner toroid).',
         planar_alert_freq_mat_warn: 'Frequency-material warning: {mat} ({type}) recommended upper limit is ≈ {fmax} MHz vs {f} MHz operating frequency. Above 4 MHz use NiZn (4F1 / 61 / 67), or above 10 MHz use Coreless PCB Transformer.',
+        planar_hf_title: 'HF Parasitic Network & 2-Port Characterization (SRF / MIF / MEEF)',
+        planar_hf_title_1port: 'HF Parasitic Network & 1-Port Impedance / Q(f) Analysis',
+        planar_hf_srf: 'Self-Resonance (f_SRF)',
+        planar_hf_caps: 'Capacitance (Cpp/Css/Cps)',
+        planar_hf_caps_1port: 'Self-Capacitance (C_self)',
+        planar_hf_fot: 'L_lk · C_ps & f_lk',
+        planar_hf_q_op: 'Quality Factor Q(f_op)',
+        planar_hf_mif: 'MIF & |Z_in(f_sw)|',
+        planar_hf_zin_1port: '|Z_in(f_op)| & Phase φ',
+        planar_hf_meef: 'MEEF & η_xfmr(f_sw)',
+        planar_hf_srf_margin: 'f_SRF Safety Margin',
+        planar_hf_detune: 'Parasitic Detuning (Δf_r)',
+        planar_hf_chart_z: 'Input Impedance |Z_in(f)| (Ω) & Phase Angle φ(f) (°)',
+        planar_hf_chart_h: 'Transfer Function |H(f)| & Transformer Efficiency η(f) (%)',
+        planar_hf_chart_q: 'Quality Factor Q(f) & Effective Series Resistance R_eff(f) (Ω)',
+        planar_alert_srf_crit: 'Self-Resonance (SRF) critical warning: Operating frequency ({fsw}) meets or exceeds open-circuit f_SRF ({fsrf}) (f_sw/f_SRF = {ratio}×). The component behaves capacitively; reduce turns or increase dielectric spacing (h_ins).',
+        planar_alert_srf_warn: 'Self-Resonance (SRF) proximity warning: f_sw = {fsw} is at {pct}% of f_SRF = {fsrf}. Parasitic capacitance may cause resonant detuning (Δf_r = {dfr}%) and elevated dv/dt current.',
+        planar_zvs_toggle: 'Include MOSFET / GaN switch parameters for ZVS check (C_oss, t_dead)',
+        planar_zvs_coss: 'Switch Output Cap. C_oss [pF] (per FET)',
+        planar_zvs_tdead: 'Dead Time t_dead [ns]',
+        planar_opt_title: 'Resonant / ZVS Tank Analysis, iGSE Loss Balance & Trace Width Optimization',
+        planar_opt_title_1port: 'iGSE Loss Balance, Power Density & Trace Width (W) Optimization',
+        planar_opt_balance: 'iGSE Loss Balance',
+        planar_opt_pdens: 'Box Power Density',
+        planar_opt_wopt: 'Optimal Width (W_opt)',
+        planar_opt_tank: 'Tank Parameters',
+        planar_opt_zvs: 'ZVS Margin / C_oss,max',
+        planar_opt_stress: 'Gain / Peak Stress',
+        planar_opt_chart_tank: 'Topology Tank / ZVS Operating Curve',
+        planar_opt_chart_w: 'Trace Width W Optimization (P_cu / P_fe / P_tot vs W)',
+        planar_opt_bal_ok: 'Balanced ✓',
+        planar_opt_bal_core: 'Core-loss dominated',
+        planar_opt_bal_cu: 'Copper-loss dominated',
+        planar_zvs_pass: 'ZVS PASS ✓',
+        planar_zvs_fail: 'ZVS MARGINAL ⚠',
+        planar_alert_zvs_fail: 'ZVS warning ({topo}): With C_oss = {coss} pF and t_dead = {td} ns, current L_m = {lm} µH exceeds the ZVS limit (require L_m ≤ {lmax} µH or C_oss ≤ {cmax} pF). Add air gap or increase dead time.',
     },
     de: {
+        planar_hf_srf_ok: 'Induktiv OK ✓',
+        planar_hf_srf_near: 'Nahe/über SRF ⚠',
         planar_ve_core_lbl: 'Ve (Kern)',
         planar_ve_min_lbl: 'Ve(min)',
         planar_j_lbl: 'J (RMS)',
@@ -138,9 +216,45 @@ const PLANAR_I18N_EXT = {
         planar_coreless_spiral: 'Mehrlagige Spirale (Kotte / Kwon)',
         planar_coreless_toroid: 'VHF-PCB-Ringkern (Pejtersen)',
         planar_alert_coreless_ok_title: 'Kernloser PCB-Transformator geprüft ({style}):',
-        planar_alert_coreless_ok: 'Kopplung k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hohlfaktor Rin/Rout = {hf} | P_diel = {pdiel} W | P_rad ≈ {prad}.',
+        planar_alert_coreless_ok: 'Kopplung k = {k}% | Lp = {lp} µH, Ls = {ls} µH, L_lk = {llk} µH | Hohlfaktor Rin/Rout = {hf} | P_diel = {pdiel}W | P_rad ≈ {prad}.',
         planar_alert_toroid_layers: 'VHF-PCB-Ringkern (Innen-/Außen-Toroid) benötigt mindestens 4 PCB-Lagen (L1/L4 außen, L2/L3 vergraben innen).',
         planar_alert_freq_mat_warn: 'Frequenz-Material-Hinweis: {mat} ({type}) empfohlen bis ≈ {fmax} MHz (Betrieb: {f} MHz). Über 4 MHz NiZn (4F1 / 61 / 67) oder über 10 MHz kernlosen PCB-Trafo wählen.',
+        planar_hf_title: 'HF-Parasitärnetzwerk & 2-Tor-Charakterisierung (SRF / MIF / MEEF)',
+        planar_hf_title_1port: 'HF-Parasitärnetzwerk & 1-Tor-Impedanz / Q(f)-Analyse',
+        planar_hf_srf: 'Eigenresonanz (f_SRF)',
+        planar_hf_caps: 'Kapazität (Cpp/Css/Cps)',
+        planar_hf_caps_1port: 'Eigenkapazität (C_self)',
+        planar_hf_fot: 'L_lk · C_ps & f_lk',
+        planar_hf_q_op: 'Gütefaktor Q(f_op)',
+        planar_hf_mif: 'MIF & |Z_in(f_sw)|',
+        planar_hf_zin_1port: '|Z_in(f_op)| & Phase φ',
+        planar_hf_meef: 'MEEF & η_Trafo(f_sw)',
+        planar_hf_srf_margin: 'f_SRF-Sicherheitsabstand',
+        planar_hf_detune: 'Parasitäre Verstimmung (Δf_r)',
+        planar_hf_chart_z: 'Eingangsimpedanz |Z_in(f)| (Ω) & Phasenwinkel φ(f) (°)',
+        planar_hf_chart_h: 'Übertragungsfunktion |H(f)| & Trafo-Wirkungsgrad η(f) (%)',
+        planar_hf_chart_q: 'Gütefaktor Q(f) & Effektiver Serienwiderstand R_eff(f) (Ω)',
+        planar_alert_srf_crit: 'Eigenresonanz-Warnung (SRF): Betriebsfrequenz ({fsw}) erreicht oder überschreitet Leerlauf-f_SRF ({fsrf}) (f_sw/f_SRF = {ratio}×). Komponente wirkt kapazitiv; Windungszahl verringern oder Isolationsabstand (h_ins) erhöhen.',
+        planar_alert_srf_warn: 'Eigenresonanz-Hinweis: f_sw = {fsw} liegt bei {pct}% von f_SRF = {fsrf}. Parasitäre Kapazität kann Resonanzverstimmung (Δf_r = {dfr}%) verursachen.',
+        planar_zvs_toggle: 'MOSFET / GaN-Schalterparameter für ZVS-Prüfung einbeziehen (C_oss, t_dead)',
+        planar_zvs_coss: 'Ausgangskapazität C_oss [pF] (pro FET)',
+        planar_zvs_tdead: 'Totzeit t_dead [ns]',
+        planar_opt_title: 'Resonanz- / ZVS-Tankanalyse, iGSE-Verlustbilanz & Leiterbahnbreiten-Optimierung',
+        planar_opt_title_1port: 'iGSE-Verlustbilanz, Leistungsdichte & Leiterbahnbreiten-Optimierung',
+        planar_opt_balance: 'iGSE-Verlustbilanz',
+        planar_opt_pdens: 'Box-Leistungsdichte',
+        planar_opt_wopt: 'Optimale Breite (W_opt)',
+        planar_opt_tank: 'Tankparameter',
+        planar_opt_zvs: 'ZVS-Reserve / C_oss,max',
+        planar_opt_stress: 'Verstärkung / Spitzenbelastung',
+        planar_opt_chart_tank: 'Topologie-Tank- / ZVS-Kennlinie',
+        planar_opt_chart_w: 'Leiterbahnbreite W-Optimierung (P_cu / P_fe / P_tot)',
+        planar_opt_bal_ok: 'Ausgewogen ✓',
+        planar_opt_bal_core: 'Kernverlust-dominiert',
+        planar_opt_bal_cu: 'Kupferverlust-dominiert',
+        planar_zvs_pass: 'ZVS OK ✓',
+        planar_zvs_fail: 'ZVS KRITISCH ⚠',
+        planar_alert_zvs_fail: 'ZVS-Warnung ({topo}): Mit C_oss = {coss} pF und t_dead = {td} ns überschreitet L_m = {lm} µH das ZVS-Limit (erforderlich L_m ≤ {lmax} µH oder C_oss ≤ {cmax} pF). Luftspalt hinzufügen oder Totzeit erhöhen.',
     }
 };
 
@@ -220,6 +334,8 @@ const MOHAN_COEFFS = {
 
 let lastPlanarState = null;
 let chartTurns = null, chartFreq = null, chartInterleave = null;
+let chartHfZ = null, chartHfH = null;
+let chartOptTank = null, chartOptWidth = null;
 let currentPlanarView = 'footprint';
 let cachedVeOptEl = null, cachedNOutEl = null;
 
@@ -297,7 +413,8 @@ function syncGapInputUI() {
     const isCoreless = (compMode === 'air_spiral' || compMode === 'coreless_transformer');
     const isInd = (compMode === 'inductor_core');
     const isFlybackTrafo = (compMode === 'transformer' && topo === 'flyback');
-    const showGap = !isCoreless && (isInd || isFlybackTrafo);
+    const isLlcTrafo = (compMode === 'transformer' && (topo === 'llc_fb' || topo === 'llc_hb'));
+    const showGap = !isCoreless && (isInd || isFlybackTrafo || isLlcTrafo);
 
     gapBox.style.display = showGap ? 'block' : 'none';
 
@@ -458,6 +575,13 @@ window.onPlanarModeChange = function () {
 window.toggleCustomDesign = function () {
     const checked = document.getElementById('testOwnDesignCheck').checked;
     document.getElementById('manualWindingBox').style.display = checked ? 'flex' : 'none';
+    hesapla(false);
+};
+
+window.toggleZvsSwitchInputs = function () {
+    const checked = document.getElementById('enableZvsSwitchCheck')?.checked || false;
+    const box = document.getElementById('zvsSwitchBox');
+    if (box) box.style.display = checked ? 'flex' : 'none';
     hesapla(false);
 };
 
@@ -818,9 +942,77 @@ function calcMultilayerAirSpiral(N_total, pcbLayers, airConnMode, d_out_mm, W_mm
     };
 }
 
+const GL2_NODES = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+
+function maxwellCoaxialLoopM_H(r1_m, r2_m, z_m) {
+    if (r1_m <= 1e-7 || r2_m <= 1e-7) return 0;
+    const sumR = r1_m + r2_m;
+    const denom = Math.sqrt(sumR * sumR + z_m * z_m);
+    const k = (2 * Math.sqrt(r1_m * r2_m)) / Math.max(1e-12, denom);
+    if (k <= 1e-7 || k >= 1 - 1e-11) return 0;
+
+    let an = 1.0;
+    let bn = Math.sqrt(Math.max(1e-15, 1.0 - k * k));
+    let sum = 0.5 * k * k;
+    let pow2 = 1.0;
+    for (let iter = 0; iter < 12; iter++) {
+        const aNext = 0.5 * (an + bn);
+        const bNext = Math.sqrt(an * bn);
+        const cNext = 0.5 * (an - bn);
+        sum += pow2 * cNext * cNext;
+        pow2 *= 2.0;
+        an = aNext;
+        bn = bNext;
+        if (Math.abs(an - bn) < 1e-12) break;
+    }
+    const K = Math.PI / (2 * an);
+    const E = K * (1.0 - sum);
+    return Math.max(0, MU0 * Math.sqrt(r1_m * r2_m) * (((2 / k) - k) * K - (2 / k) * E));
+}
+
+function groverParallelSegM_H(a_m, b_m, d_m) {
+    const d = Math.max(1e-9, d_m);
+    const u = 0.5 * (a_m + b_m);
+    const v = 0.5 * Math.abs(a_m - b_m);
+    const termU = u * Math.asinh(u / d) - Math.sqrt(u * u + d * d);
+    const termV = v > 1e-12 ? (v * Math.asinh(v / d) - Math.sqrt(v * v + d * d)) : -d;
+    return (MU0 / (2 * Math.PI)) * (termU - termV);
+}
+
+function calcSquareTurnMutual_H(s1_m, s2_m, z_m, gmd_m, isSelf) {
+    if (isSelf) {
+        return Math.max(0, 4 * (groverParallelSegM_H(s1_m, s1_m, gmd_m) - groverParallelSegM_H(s1_m, s1_m, s1_m)));
+    }
+    const dPlus = Math.hypot(0.5 * (s1_m - s2_m), z_m);
+    const dMinus = Math.hypot(0.5 * (s1_m + s2_m), z_m);
+    return 4 * (groverParallelSegM_H(s1_m, s2_m, Math.max(gmd_m, dPlus)) - groverParallelSegM_H(s1_m, s2_m, Math.max(gmd_m, dMinus)));
+}
+
+function calcCircularTurnMutualGL_H(r1_m, W1_m, r2_m, W2_m, z_m, t_m, isSelf, fastMode) {
+    const gmd = Math.max(1e-7, 0.2235 * (0.5 * (W1_m + W2_m) + t_m));
+    if (isSelf) {
+        return Math.max(0, MU0 * r1_m * Math.max(0.2, Math.log((8 * r1_m) / gmd) - 2.0));
+    }
+    const dist = Math.hypot(r1_m - r2_m, z_m);
+    if (fastMode || dist > 3.5 * Math.max(W1_m, W2_m)) {
+        const zSafe = (z_m === 0 && Math.abs(r1_m - r2_m) < gmd) ? gmd : z_m;
+        return maxwellCoaxialLoopM_H(r1_m, r2_m, zSafe);
+    }
+    let acc = 0;
+    for (let i = 0; i < 2; i++) {
+        const ra = Math.max(1e-5, r1_m + 0.5 * W1_m * GL2_NODES[i]);
+        for (let j = 0; j < 2; j++) {
+            const rb = Math.max(1e-5, r2_m + 0.5 * W2_m * GL2_NODES[j]);
+            const zEff = (z_m === 0 && Math.abs(ra - rb) < gmd * 0.5) ? gmd * 0.5 : z_m;
+            acc += maxwellCoaxialLoopM_H(ra, rb, zEff);
+        }
+    }
+    return 0.25 * acc;
+}
+
 function calcMultilayerCorelessTrafo(
     N1, N2, pcbLayers, interleaving, secConnMode,
-    d_out_mm, W_pri_in, isManualW, S_mm, shapeKey, h_ins_mm, t_cu_um, diel
+    d_out_mm, W_pri_in, isManualW, S_mm, shapeKey, h_ins_mm, t_cu_um, diel, fastMode = false
 ) {
     const plan = planPlanarWindings('transformer', pcbLayers, N1, N2, secConnMode);
     const { priLayers, secLayers, priPlan, secPlan } = plan;
@@ -834,7 +1026,6 @@ function calcMultilayerCorelessTrafo(
         radialSpan = maxTPri * W_pri_mm + Math.max(0, maxTPri - 1) * S_mm;
         W_sec_mm = Math.max(0.12, (radialSpan - Math.max(0, maxTSec - 1) * S_mm) / Math.max(1, maxTSec));
     } else {
-        // Kotte 2013 optimum hollow factor Rin/Rout ≈ 0.42
         radialSpan = d_out_mm * 0.29;
         W_pri_mm = Math.max(0.12, (radialSpan - Math.max(0, maxTPri - 1) * S_mm) / Math.max(1, maxTPri));
         W_sec_mm = Math.max(0.15, (radialSpan - Math.max(0, maxTSec - 1) * S_mm) / Math.max(1, maxTSec));
@@ -846,52 +1037,91 @@ function calcMultilayerCorelessTrafo(
             valid: false, roles, plan, d_in_mm, W_pri_mm, W_sec_mm,
             Lp_uH: 0, Ls_uH: 0, M_uH: 0, k: 0, n_eff: N1 / Math.max(1, N2),
             Lm_uH: 0, L_lkp_uH: 0, L_lks_uH: 0, L_lk_uH: 0,
-            C_ww_pF: 0, hollowFactor: 0, rho: 1,
-            traceLenPri_mm: 0, traceLenSec_mm: 0, layerSpirals: [], p_int: 1,
+            C_ww_pF: 0, hollowFactor: 0, rho: 1, L_mohan_pri_uH: 0,
+            inductanceModel: 'Neumann+GL',
+            traceLenPri_mm: 0, traceLenSec_mm: 0, layerItems: [], p_int: 1,
             m_eff_pri: 1, m_eff_sec: 1
         };
     }
 
     const t_cu_mm = t_cu_um / 1000;
-    const zPitch = h_ins_mm + t_cu_mm;
-    let pSeq = 0, sSeq = 0;
+    const t_cu_m = t_cu_um * 1e-6;
+    const zPitch_m = (h_ins_mm + t_cu_mm) * 1e-3;
+    const coeffs = MOHAN_COEFFS[shapeKey] || MOHAN_COEFFS.circular;
+    const useSquareNeumann = (shapeKey === 'square' || shapeKey === 'stadium');
+    const polyScale = (shapeKey === 'circular') ? 1.0 : (coeffs.kp / Math.PI);
 
+    let pSeq = 0, sSeq = 0;
     const layerItems = roles.map((r, idx) => {
         const isPri = (r === 'P');
-        const t = isPri ? (priPlan.turnsList[pSeq++] || 1) : (secPlan.turnsList[sSeq++] || 1);
+        const t = Math.max(1, Math.round(isPri ? (priPlan.turnsList[pSeq++] || 1) : (secPlan.turnsList[sSeq++] || 1)));
         const W = isPri ? W_pri_mm : W_sec_mm;
         const spanL = t * W + Math.max(0, t - 1) * S_mm;
         const d_out_l = d_in_mm + 2 * spanL;
         const sp = calcMohanSpiral(t, d_out_l, W, S_mm, shapeKey);
         const wp = isPri ? (1 / Math.max(1, priPlan.parallelBranches)) : 0;
         const ws = !isPri ? (1 / Math.max(1, secPlan.parallelBranches)) : 0;
-        return { idx, isPri, t, W, sp, wp, ws };
+
+        const turnsGeom = [];
+        for (let p = 0; p < t; p++) {
+            const dTurn_mm = d_in_mm + W + 2 * p * (W + S_mm);
+            turnsGeom.push({
+                d_m: dTurn_mm * 1e-3,
+                r_m: 0.5 * dTurn_mm * polyScale * 1e-3,
+                W_m: W * 1e-3
+            });
+        }
+        return { idx, isPri, t, W, sp, wp, ws, z_m: idx * zPitch_m, turnsGeom };
     });
 
-    let Lp_uH = 0, Ls_uH = 0, M_uH = 0;
+    const layerPairM_H = (li, lj) => {
+        const sameLayer = (li.idx === lj.idx);
+        const z_m = Math.abs(li.z_m - lj.z_m);
+        let sumH = 0;
+        for (let a = 0; a < li.turnsGeom.length; a++) {
+            const ta = li.turnsGeom[a];
+            const bStart = sameLayer ? a : 0;
+            for (let b = bStart; b < lj.turnsGeom.length; b++) {
+                const tb = lj.turnsGeom[b];
+                const isSelf = sameLayer && (a === b);
+                const gmd = Math.max(1e-7, 0.2235 * (0.5 * (ta.W_m + tb.W_m) + t_cu_m));
+                const mVal = useSquareNeumann
+                    ? calcSquareTurnMutual_H(ta.d_m, tb.d_m, z_m, gmd, isSelf)
+                    : calcCircularTurnMutualGL_H(ta.r_m, ta.W_m, tb.r_m, tb.W_m, z_m, t_cu_m, isSelf, fastMode);
+                sumH += (sameLayer && !isSelf) ? (2 * mVal) : mVal;
+            }
+        }
+        return sumH;
+    };
+
+    let Lp_H = 0, Ls_H = 0, M_H = 0, Lp_mohan_uH = 0;
     const L_cnt = layerItems.length;
     for (let i = 0; i < L_cnt; i++) {
         const li = layerItems[i];
-        if (!li.sp.valid) continue;
-        const L_i = li.sp.L_uH;
-        Lp_uH += li.wp * li.wp * L_i;
-        Ls_uH += li.ws * li.ws * L_i;
+        const L_ii = layerPairM_H(li, li);
+        Lp_H += li.wp * li.wp * L_ii;
+        Ls_H += li.ws * li.ws * L_ii;
+        if (li.sp.valid) Lp_mohan_uH += li.wp * li.wp * li.sp.L_uH;
 
         for (let j = i + 1; j < L_cnt; j++) {
             const lj = layerItems[j];
-            if (!lj.sp.valid) continue;
-            const z_ij = (j - i) * zPitch;
-            const dAvgPair = 0.5 * (li.sp.d_avg_mm + lj.sp.d_avg_mm);
-            const wCoilPair = 0.5 * ((li.sp.d_avg_mm * li.sp.rho) + (lj.sp.d_avg_mm * lj.sp.rho));
-            const kc = calcAirSpiralCouplingK(dAvgPair, wCoilPair, t_cu_mm, z_ij);
-            const M_ij = kc * Math.sqrt(Math.max(0, L_i * lj.sp.L_uH));
-
-            Lp_uH += 2 * li.wp * lj.wp * M_ij;
-            Ls_uH += 2 * li.ws * lj.ws * M_ij;
-            M_uH += (li.wp * lj.ws + li.ws * lj.wp) * M_ij;
+            const M_ij = layerPairM_H(li, lj);
+            Lp_H += 2 * li.wp * lj.wp * M_ij;
+            Ls_H += 2 * li.ws * lj.ws * M_ij;
+            M_H += (li.wp * lj.ws + li.ws * lj.wp) * M_ij;
+            if (li.sp.valid && lj.sp.valid && li.wp > 0 && lj.wp > 0) {
+                const z_mm = (j - i) * (h_ins_mm + t_cu_mm);
+                const dAvgP = 0.5 * (li.sp.d_avg_mm + lj.sp.d_avg_mm);
+                const wCoilP = 0.5 * ((li.sp.d_avg_mm * li.sp.rho) + (lj.sp.d_avg_mm * lj.sp.rho));
+                const kc = calcAirSpiralCouplingK(dAvgP, wCoilP, t_cu_mm, z_mm);
+                Lp_mohan_uH += 2 * li.wp * lj.wp * kc * Math.sqrt(Math.max(0, li.sp.L_uH * lj.sp.L_uH));
+            }
         }
     }
 
+    const Lp_uH = Lp_H * 1e6;
+    const Ls_uH = Ls_H * 1e6;
+    const M_uH = M_H * 1e6;
     const k = (Lp_uH > 0 && Ls_uH > 0) ? Math.min(0.995, Math.abs(M_uH) / Math.sqrt(Lp_uH * Ls_uH)) : 0;
     const n_eff = (Lp_uH > 0 && Ls_uH > 0) ? Math.sqrt(Lp_uH / Ls_uH) : (N1 / Math.max(1, N2));
     const Lm_uH = k * Lp_uH;
@@ -912,14 +1142,14 @@ function calcMultilayerCorelessTrafo(
     const overlapArea_m2 = Math.min(areaPri_m2, areaSec_m2);
     const C_ww_pF = (EPS0 * (diel?.er || 4.4) * (overlapArea_m2 / (h_ins_mm * 1e-3)) * p_int) * 1e12;
 
-    const hollowFactor = d_in_mm / Math.max(d_out_mm, 0.1);
-    const rho = (d_out_mm - d_in_mm) / (d_out_mm + d_in_mm);
-
     return {
         valid: true, roles, plan, d_in_mm, W_pri_mm, W_sec_mm,
         Lp_uH, Ls_uH, M_uH, k, n_eff,
         Lm_uH, L_lkp_uH, L_lks_uH, L_lk_uH,
-        C_ww_pF, hollowFactor, rho,
+        C_ww_pF, hollowFactor: d_in_mm / Math.max(d_out_mm, 0.1),
+        rho: (d_out_mm - d_in_mm) / (d_out_mm + d_in_mm),
+        L_mohan_pri_uH: Lp_mohan_uH,
+        inductanceModel: useSquareNeumann ? 'Grover-Neumann' : 'Neumann+GL',
         traceLenPri_mm, traceLenSec_mm, layerItems, p_int,
         m_eff_pri, m_eff_sec
     };
@@ -988,7 +1218,7 @@ function computeToroidRadialLayout(N1, N2, d_out_mm, S_mm) {
 function calcVhfToroidCorelessTrafo(N1, N2, pcbLayers, d_out_mm, S_mm, h_ins_mm, t_cu_um, diel) {
     // Pejtersen & Knott (2012) coaxial nested PCB air-core toroid (inner Pri L2..L(n-1), outer Sec L1..Ln)
     const t_cu_mm = t_cu_um / 1000;
-    const totalH_mm = Math.max(0.8, pcbLayers * t_cu_mm + (pcbLayers - 1) * h_ins_mm + 0.10);
+    const totalH_mm = Math.max(1.60, pcbLayers * t_cu_mm + (pcbLayers - 1) * h_ins_mm + 0.10);
     const validLayers = pcbLayers >= 4;
 
     const rad = computeToroidRadialLayout(N1, N2, d_out_mm, S_mm);
@@ -1055,6 +1285,738 @@ function calcPlanarDowellFr(t_m, delta_m, eta_fill, m_eff) {
 
     const Fr = X * (M_term + ((2 * (m_eff * m_eff - 1)) / 3) * D_term);
     return Math.max(1.0, Fr);
+}
+
+// ----------------------------------------------------------------
+// 4B. HF PARASITIC CAPACITANCE NETWORK & 2-PORT FREQUENCY ANALYSIS
+//     - Coplanar trace capacitance: Wen (1969) / Gupta elliptic integral K(k')/K(k) via AGM
+//     - Intrawinding C_pp / C_ss: Massarini & Kazimierczuk (1997) / Dalessandro et al. (2007)
+//     - 2-Port Y/Z network, H(f), Z_in(f), eta(f), MIF, MEEF: Tang/Hui/Chung (2000), Kotte et al. (2010, 2013)
+//     - Open-circuit f_SRF from Z11 / Z22: Pejtersen & Knott (2012)
+//     - L_lk * C_ps ("Figure of Trouble"): van der Linde (1991) / Arshak & AlMukhtar (1999)
+// ----------------------------------------------------------------
+const CMath = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1]],
+    mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]],
+    scale: (a, s) => [a[0] * s, a[1] * s],
+    div: (a, b) => {
+        const d = b[0] * b[0] + b[1] * b[1];
+        if (d <= 1e-30) return [0, 0];
+        return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
+    },
+    inv: (a) => {
+        const d = a[0] * a[0] + a[1] * a[1];
+        if (d <= 1e-30) return [0, 0];
+        return [a[0] / d, -a[1] / d];
+    },
+    abs: (a) => Math.hypot(a[0], a[1]),
+    argDeg: (a) => Math.atan2(a[1], a[0]) * (180 / Math.PI)
+};
+
+function calcAGM(a, b) {
+    let x = Math.max(1e-12, a), y = Math.max(1e-12, b);
+    for (let i = 0; i < 14; i++) {
+        const xn = 0.5 * (x + y);
+        const yn = Math.sqrt(x * y);
+        if (Math.abs(xn - yn) <= 1e-13 * xn) return xn;
+        x = xn; y = yn;
+    }
+    return 0.5 * (x + y);
+}
+
+function coplanarEllipticRatio(W_mm, S_mm) {
+    // k = S / (S + 2W), K(k')/K(k) = AGM(1, k') / AGM(1, k)
+    const k = Math.max(1e-6, Math.min(1 - 1e-6, S_mm / Math.max(1e-6, S_mm + 2 * W_mm)));
+    const kp = Math.sqrt(Math.max(1e-12, 1 - k * k));
+    return calcAGM(1.0, kp) / calcAGM(1.0, k);
+}
+
+function calcIntrawindingCapPf(s, isPriTarget) {
+    const er = s.diel?.er || 4.4;
+    const t_cu_mm = (s.t_cu_um || 70) / 1000;
+    const h_ins_m = Math.max(0.02, s.h_ins_mm || 0.2) * 1e-3;
+
+    // A) VHF PCB toroid
+    if (s.mode === 'coreless_transformer' && s.corelessStyle === 'toroid' && s.toroidGeom) {
+        const tg = s.toroidGeom;
+        const N = Math.max(1, Math.round(isPriTarget ? s.N1 : s.N2));
+        const d_o = isPriTarget ? tg.d_op : tg.d_os;
+        const d_i = isPriTarget ? tg.d_ip : tg.d_is;
+        const W = isPriTarget ? tg.W_pri_mm : tg.W_sec_mm;
+        const lSpoke_m = Math.max(0.2, (d_o - d_i) / 2) * 1e-3;
+        const sAvg = Math.max(s.S_mm || 0.2, (Math.PI * 0.5 * (d_o + d_i) / N) - W);
+        const erEff = isPriTarget ? er : (er + 1) / 2;
+        const cPerM = EPS0 * erEff * ((t_cu_mm / Math.max(0.05, sAvg)) + coplanarEllipticRatio(W, sAvg));
+        const cTurn = 2 * cPerM * lSpoke_m;
+
+        let cTotal_F = 0;
+        if (N > 1) cTotal_F += ((N - 1) / (N * N)) * cTurn + Math.pow((N - 1) / N, 2) * cTurn;
+        if (isPriTarget) {
+            const areaPri_m2 = 0.80 * (Math.PI / 4) * Math.max(0, Math.pow(d_o * 1e-3, 2) - Math.pow(d_i * 1e-3, 2));
+            const cPlate = EPS0 * er * (areaPri_m2 / Math.max(0.1e-3, tg.h_p * 1e-3));
+            cTotal_F += cPlate / Math.max(1, N * N) * N;
+        }
+        return cTotal_F * 1e12;
+    }
+
+    // B) Spiral windings
+    const layers = Array.isArray(s.layersList) ? s.layersList : [];
+    const plan = isPriTarget ? s.priPlan : s.secPlan;
+    if (!layers.length || !plan || !plan.turnsList || !plan.turnsList.length) return 0;
+
+    const totalL = Math.max(1, s.pcbLayers || layers.length);
+    const M_s = Math.max(1, plan.seriesPerBranch || 1);
+    const M_p = Math.max(1, plan.parallelBranches || 1);
+
+    const sideLayers = [];
+    layers.forEach((l, idx) => {
+        if ((l.isPri !== false) === isPriTarget) {
+            sideLayers.push({ ...l, physIdx: (typeof l.physIdx === 'number') ? l.physIdx : idx });
+        }
+    });
+    if (!sideLayers.length) return 0;
+
+    // 1) Coplanar turn-to-turn capacitance per layer (Massarini & Kazimierczuk 1997)
+    const perLayerCtt = sideLayers.map((l) => {
+        const N_L = Math.max(1, Math.round(l.turns));
+        if (N_L <= 1) return 0;
+        const isOuter = (l.physIdx === 0 || l.physIdx === totalL - 1);
+        const erEff = isOuter ? ((er + 1) / 2) : er;
+        const cPerM = EPS0 * erEff * ((t_cu_mm / Math.max(0.05, l.S)) + coplanarEllipticRatio(l.W, l.S));
+        const lTurn_m = (Math.max(1, l.len) / N_L) * 1e-3;
+        return ((N_L - 1) / (N_L * N_L)) * cPerM * lTurn_m;
+    });
+    const avgLayerCtt = perLayerCtt.reduce((a, b) => a + b, 0) / perLayerCtt.length;
+    let cTotal_F = M_p * (M_s * avgLayerCtt) / (M_s * M_s);
+
+    // 2) Adjacent same-winding layers (Dalessandro et al. 2007)
+    if (M_s > 1) {
+        for (let i = 0; i < layers.length - 1; i++) {
+            const aPri = (layers[i].isPri !== false);
+            const bPri = (layers[i + 1].isPri !== false);
+            if (aPri === isPriTarget && bPri === isPriTarget) {
+                const aW = layers[i].W * 1e-3;
+                const aLen = Math.min(layers[i].len, layers[i + 1].len) * 1e-3;
+                const C_ll = EPS0 * er * ((aW * aLen) / h_ins_m);
+                cTotal_F += (4 / (3 * M_s * M_s)) * C_ll;
+            }
+        }
+    }
+    return cTotal_F * 1e12;
+}
+
+function formatFreqShort(f_Hz) {
+    if (!Number.isFinite(f_Hz) || f_Hz <= 0) return '-';
+    if (f_Hz >= 1e9) return `${(f_Hz / 1e9).toFixed(2)} GHz`;
+    if (f_Hz >= 1e6) return `${(f_Hz / 1e6).toFixed(f_Hz >= 1e7 ? 1 : 2)} MHz`;
+    if (f_Hz >= 1e3) return `${(f_Hz / 1e3).toFixed(f_Hz >= 1e5 ? 0 : 1)} kHz`;
+    return `${f_Hz.toFixed(0)} Hz`;
+}
+
+// iGSE çekirdek kaybı (Muhlethaler 2012 + sınırlı i2GSE gevşemesi)
+function planarGamma(z) {
+    const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+        -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * planarGamma(1 - z));
+    z -= 1;
+    let x = p[0];
+    for (let i = 1; i < 9; i++) x += p[i] / (z + i);
+    const t = z + 7.5;
+    return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+
+function calcPlanarIGSE(mat, f_Hz, deltaB_T, D1_in, D2_in, Dz_in, T_c, Ve_mm3) {
+    if (!mat || !(deltaB_T > 0) || !(Ve_mm3 > 0) || !(f_Hz > 0)) return { P_fe_W: 0, Pv_mW_cm3: 0 };
+    const { alpha, beta } = mat;
+    const I_a = (Math.pow(2, alpha + 1) * Math.pow(planarGamma((alpha + 1) / 2), 2)) / planarGamma(alpha + 1);
+    const k_i = mat.k / (Math.pow(2, beta - alpha) * Math.pow(2 * Math.PI, alpha - 1) * I_a);
+    let D1 = Math.max(0.01, Math.min(0.99, D1_in || 0.5));
+    let D2 = Math.max(0.01, Math.min(0.99, D2_in || 0.5));
+    let Dz = Math.max(0, Dz_in ?? (1 - D1 - D2));
+    if (D1 + D2 > 1.0) {
+        const sum = D1 + D2;
+        D1 /= sum; D2 /= sum; Dz = 0;
+    }
+    let wf = Math.pow(D1, 1 - alpha) + Math.pow(D2, 1 - alpha);
+    if (Dz > 0) {
+        const isMnZn = mat.type !== 'NiZn';
+        wf += (isMnZn ? 0.10 : 0.05) * (1 - Math.exp(-(Dz / f_Hz) / (isMnZn ? 6e-6 : 4.5e-6))) * wf;
+    }
+    const K_t = (mat.type === 'MnZn') ? Math.max(0.1, 1 + Math.pow(((T_c || 85) - 90) / 40, 2)) : 1.0;
+    const Pv_W_m3 = k_i * Math.pow(deltaB_T, beta) * Math.pow(f_Hz, alpha) * wf * K_t;
+    return { P_fe_W: Pv_W_m3 * (Ve_mm3 * 1e-9), Pv_mW_cm3: Pv_W_m3 / 1000 };
+}
+
+function calcPlanarTankAndOpt(s) {
+    if (!s || !(s.L_uH > 0) || s.windowExceeded || s.toroidLayerError || s.gapMissing) return null;
+
+    const isTwoPort = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
+    const isCorelessAny = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+    const f_sw = Math.max(1e3, s.f_Hz || 250e3);
+    const T_s = 1 / f_sw;
+    const rho_cu = s.rho_cu || RHO_CU_20;
+    const t_cu_m = (s.t_cu_um || 70) * 1e-6;
+    const tanD = s.diel?.tanD || 0.02;
+    const er = s.diel?.er || 4.4;
+
+    // 1) iGSE Loss Balance & Box Power Density
+    const P_fe = s.P_fe_W || 0;
+    const P_cu = s.P_cu_W || 0;
+    const P_diel = s.P_diel_W || 0;
+    const P_tot = P_fe + P_cu + P_diel;
+    const beta = s.mat?.beta || 2.52;
+    const snellingOptRatio = 2 / beta;
+    const lossRatio = (!isCorelessAny && P_cu > 1e-6) ? (P_fe / P_cu) : 0;
+
+    const body = isCorelessAny ? { w: s.d_out_mm, h: s.d_out_mm } : coreBodySize(s.core);
+    const boxH_mm = isCorelessAny ? (s.totalPcbThick_mm || 1.6) : (s.core.B_set || 10);
+    const boxVol_cm3 = Math.max(0.05, (body.w * body.h * boxH_mm) / 1000);
+    const Pout_W = s.Pout || ((s.vout || 12) * (s.iout || 15));
+    const powerDensity_W_cm3 = (isTwoPort || s.mode === 'inductor_core') ? (Pout_W / boxVol_cm3) : 0;
+    const powerDensity_W_in3 = powerDensity_W_cm3 * 16.387064;
+
+    // 2) Exact geometry-aware Trace Width W Optimization (Hariya 2016 Fig. 13)
+    const wSweep = [];
+    let W_opt_mm = s.W_pri_mm;
+    let P_tot_min_W = P_tot;
+    let Q_opt_1port = s.Q_est || 0;
+
+    const maxTPri = Math.max(1, s.turnsPerPriLayer || 1);
+    const isToroid = (s.mode === 'coreless_transformer' && s.corelessStyle === 'toroid');
+    let W_max_fit = s.W_pri_mm;
+    if (!isToroid) {
+        W_max_fit = isCorelessAny
+            ? Math.max(0.18, ((s.d_out_mm - 1.2) / 2 - Math.max(0, maxTPri - 1) * s.S_mm) / maxTPri)
+            : Math.max(0.18, ((s.usableWindowWidth_mm || 5) - Math.max(0, maxTPri - 1) * s.S_mm) / maxTPri);
+    }
+    const W_min_fit = Math.max(0.14, Math.min(s.W_pri_mm * 0.35, W_max_fit * 0.25));
+    if (W_max_fit <= W_min_fit + 0.02) W_max_fit = Math.max(W_min_fit + 0.05, s.W_pri_mm);
+
+    const nW = 18;
+    const delta_m = Math.sqrt(rho_cu / (Math.PI * f_sw * MU0));
+    const m_p = s.m_eff_pri || 1.0;
+    const priPar = Math.max(1, s.priParallelFactor || 1);
+    const P_cu_sec_fixed = isTwoPort ? (s.P_cu_sec_W || 0) : 0;
+    const vinNom = s.vinNom || parseFloat(document.getElementById('vin_nom')?.value) || 48;
+    const v_pri_nom_eff = (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? (vinNom / 2) : vinNom;
+    const V_diel_rms = isTwoPort ? (0.5 * v_pri_nom_eff) : 0;
+    const avgPriL = (s.N1 || 1) / Math.max(1, s.priPlan?.seriesPerBranch || 1);
+    const pIntEst = Math.max(1, s.interleaving === 'interleaved' ? (s.pcbLayers - 1) : (s.interleaving === 'sandwich' ? 2 : 1));
+
+    for (let i = 0; i < nW; i++) {
+        const W_cand = W_min_fit + (W_max_fit - W_min_fit) * (i / Math.max(1, nW - 1));
+        let lenPri_mm = s.traceLenPri_mm || 50;
+        let L_cand_uH = s.L_uH;
+
+        if (s.mode === 'air_spiral') {
+            const sp = calcMultilayerAirSpiral(s.N1, s.pcbLayers, s.secConnMode || 'series', s.d_out_mm, W_cand, s.S_mm, s.spiralShape, s.h_ins_mm, s.t_cu_um);
+            if (!sp.valid) continue;
+            lenPri_mm = sp.branchLength_mm;
+            L_cand_uH = sp.L_uH;
+        } else if (s.mode === 'coreless_transformer' && !isToroid) {
+            const rSpan = maxTPri * W_cand + Math.max(0, maxTPri - 1) * s.S_mm;
+            const dIn = s.d_out_mm - 2 * rSpan;
+            if (dIn <= 0.8) continue;
+            const kp = (MOHAN_COEFFS[s.spiralShape] || MOHAN_COEFFS.circular).kp;
+            lenPri_mm = kp * (0.5 * (s.d_out_mm + dIn)) * s.N1;
+        } else if (!isCorelessAny && s.priPlan?.branchTurns?.length) {
+            lenPri_mm = s.priPlan.branchTurns.reduce((acc, t) =>
+                acc + generateContinuousSpiralPath(0, 0, s.Dx_cut, s.Dy_cut, t, W_cand, s.S_mm, s.clearance_mm, s.spiralShape, s.core, false).turnLen, 0);
+        }
+
+        const R_dc_c = ((rho_cu * (lenPri_mm * 1e-3)) / ((W_cand * 1e-3) * t_cu_m)) / priPar;
+        const Fr_c = calcPlanarDowellFr(t_cu_m, delta_m, W_cand / (W_cand + s.S_mm), m_p);
+        let R_ac_c = R_dc_c * Fr_c;
+        if (isCorelessAny) {
+            const rSkin = ((rho_cu * (lenPri_mm * 1e-3)) / ((W_cand * 1e-3) * delta_m * (1 - Math.exp(-t_cu_m / delta_m)))) / priPar;
+            R_ac_c = Math.max(rSkin, R_ac_c);
+        }
+        const P_cu_c = (s.I_pri_rms || 1) * (s.I_pri_rms || 1) * R_ac_c + P_cu_sec_fixed;
+        let P_diel_c = P_diel;
+        if (isTwoPort && !isToroid) {
+            const mlt_m = (lenPri_mm / Math.max(1, s.N1)) * 1e-3;
+            const areaP = (W_cand * 1e-3) * mlt_m * avgPriL;
+            const cww_F = EPS0 * er * (areaP / (s.h_ins_mm * 1e-3)) * pIntEst;
+            P_diel_c = 2 * Math.PI * f_sw * cww_F * V_diel_rms * V_diel_rms * tanD;
+        }
+        const P_tot_c = P_fe + P_cu_c + P_diel_c;
+        const Q_c = R_ac_c > 1e-9 ? (2 * Math.PI * f_sw * (L_cand_uH * 1e-6)) / R_ac_c : 0;
+
+        wSweep.push({ W_mm: W_cand, P_cu_W: P_cu_c, P_fe_W: P_fe, P_diel_W: P_diel_c, P_tot_W: P_tot_c, Q: Q_c });
+        if (s.mode === 'air_spiral') {
+            if (Q_c > Q_opt_1port) { Q_opt_1port = Q_c; W_opt_mm = W_cand; P_tot_min_W = P_tot_c; }
+        } else if (P_tot_c < P_tot_min_W) {
+            P_tot_min_W = P_tot_c;
+            W_opt_mm = W_cand;
+        }
+    }
+
+    // 3) Optional ZVS switch parameters (checkbox controlled)
+    const zvsEnabled = isTwoPort && Boolean(document.getElementById('enableZvsSwitchCheck')?.checked);
+    const rawCoss = parseFloat(document.getElementById('zvsCossPf')?.value);
+    const rawTdead = parseFloat(document.getElementById('zvsTdeadNs')?.value);
+    const hasUserCoss = zvsEnabled && Number.isFinite(rawCoss) && rawCoss > 0;
+    const hasUserTdead = zvsEnabled && Number.isFinite(rawTdead) && rawTdead > 0;
+    const t_dead_s = hasUserTdead ? (rawTdead * 1e-9) : Math.min(0.03 * T_s, 150e-9);
+
+    // 4) Topology-specific Resonant / ZVS Tank Analysis
+    const topo = s.topo || 'full_bridge';
+    const n = Math.max(0.05, s.n_eff || s.turnsRatio || 1);
+    const vout = s.vout || parseFloat(document.getElementById('vout')?.value) || 12;
+    const iout = s.iout || parseFloat(document.getElementById('ilout')?.value) || 15;
+    const vinMin = s.vinMin || parseFloat(document.getElementById('vin_min')?.value) || 36;
+    const vinMax = s.vinMax || parseFloat(document.getElementById('vin_max')?.value) || 60;
+    const D_max = s.D_max || parseFloat(document.getElementById('duty_max')?.value) || 0.48;
+    const R_L = Math.max(0.05, vout / Math.max(0.05, iout));
+    const L_m_H = s.L_uH * 1e-6;
+    const L_lk_H = (s.mode === 'coreless_transformer' && s.L_lkp_uH > 0)
+        ? (s.L_lkp_uH + n * n * (s.L_lks_uH || 0)) * 1e-6
+        : Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
+
+    let tank = { kind: 'one_port', zvsPass: null, zvsAlert: null, chart: null };
+
+    if (!isTwoPort) {
+        if (s.mode === 'inductor_core' && s.core && s.mat) {
+            const Ae_m2 = s.core.Ae * 1e-6;
+            const AL0 = (s.mat.type === 'NiZn')
+                ? Math.min(s.core.AL, ((MU0 * s.mat.mu_r * Ae_m2) / Math.max(s.core.le * 1e-3, 1e-5)) * 1e9)
+                : s.core.AL;
+            const D_ind = Math.min(0.92, Math.max(0.05, vout / Math.max(vinNom, vout + 0.5)));
+            const gMax = Math.max(0.8, (s.gap_mm || 0.35) * 2.4);
+            const gapPts = [];
+            for (let i = 0; i < 20; i++) {
+                const lg = 0.05 + (gMax - 0.05) * (i / 19);
+                const al_g = 1 / ((1 / (AL0 * 1e-9)) + (lg * 1e-3) / (MU0 * Ae_m2));
+                const L_g = s.N1 * s.N1 * al_g;
+                const dI = (vout * (1 - D_ind)) / Math.max(L_g * f_sw, 1e-9);
+                const B_pk_mT = ((L_g * (iout + dI / 2)) / (s.N1 * Ae_m2)) * 1000;
+                const dB_T = (L_g * dI) / (s.N1 * Ae_m2);
+                const pfe_g = calcPlanarIGSE(s.mat, f_sw, dB_T, D_ind, 1 - D_ind, 0, s.T_c, s.core.Ve).P_fe_W;
+                const I_rms_g = Math.sqrt(iout * iout + (dI * dI) / 12);
+                const pcu_g = I_rms_g * I_rms_g * ((s.R_ac_mOhm || 1) * 1e-3);
+                gapPts.push({ x: lg, bpk_mT: B_pk_mT, ptot_W: pfe_g + pcu_g });
+            }
+            tank = {
+                kind: 'inductor_gap',
+                chart: {
+                    title: 'Air Gap l_g Sweep: B_pk (mT) & Total Loss P_tot (W)',
+                    xLabel: 'Air Gap l_g (mm)',
+                    ds1: { label: 'B_pk (mT)', data: gapPts.map(p => ({ x: Number(p.x.toFixed(3)), y: Number(p.bpk_mT.toFixed(1)) })), color: '#ffb74d', yLabel: 'B_pk (mT)' },
+                    ds2: { label: 'P_tot (W)', data: gapPts.map(p => ({ x: Number(p.x.toFixed(3)), y: Number(p.ptot_W.toFixed(3)) })), color: '#4fc3f7', yLabel: 'P_tot (W)' }
+                }
+            };
+        } else {
+            tank = {
+                kind: 'air_q',
+                chart: {
+                    title: 'Air-Core Spiral: Quality Factor Q(W) vs Trace Width W (mm)',
+                    xLabel: 'Trace Width W (mm)',
+                    ds1: { label: 'Q(W)', data: wSweep.map(p => ({ x: Number(p.W_mm.toFixed(3)), y: Number(p.Q.toFixed(1)) })), color: '#81c784', yLabel: 'Q' },
+                    ds2: { label: 'P_cu (W @ 1A)', data: wSweep.map(p => ({ x: Number(p.W_mm.toFixed(3)), y: Number(p.P_cu_W.toFixed(3)) })), color: '#ffb74d', yLabel: 'P_cu (W)' }
+                }
+            };
+        }
+    } else if (topo === 'llc_fb' || topo === 'llc_hb') {
+        const isHB = (topo === 'llc_hb');
+        const kLeg = isHB ? 16 : 8;
+        const vPriMin = isHB ? vinMin / 2 : vinMin;
+        const Mg_req_max = (n * (vout + 0.4)) / Math.max(0.1, vPriMin);
+        const R_e = (8 * n * n / (Math.PI * Math.PI)) * R_L;
+
+        const Ln_nat = L_m_H / Math.max(1e-11, L_lk_H);
+        const Ln_target = Mg_req_max > 1.35 ? 4.0 : 6.0;
+        const L_r_eff_H = (Ln_nat > 20) ? (L_m_H / Ln_target) : L_lk_H;
+        const L_add_uH = Math.max(0, (L_r_eff_H - L_lk_H) * 1e6);
+        const Ln_used = L_m_H / Math.max(1e-11, L_r_eff_H);
+        const C_r_F = 1 / (Math.pow(2 * Math.PI * f_sw, 2) * L_r_eff_H);
+        const Q_e = Math.sqrt(L_r_eff_H / C_r_F) / R_e;
+        const f_p_Hz = f_sw / Math.sqrt(1 + Ln_used);
+
+        const llcGain = (fn, Qval) => 1 / Math.hypot(1 + (1 / Ln_used) * (1 - 1 / (fn * fn)), Qval * (fn - 1 / fn));
+        let Mg_peak = 0;
+        const fullPts = [], lightPts = [];
+        for (let i = 0; i <= 70; i++) {
+            const fn = 0.35 + (1.65 - 0.35) * (i / 70);
+            const gFull = llcGain(fn, Q_e);
+            const gLight = llcGain(fn, Q_e * 0.20);
+            if (gFull > Mg_peak) Mg_peak = gFull;
+            fullPts.push({ x: Number(fn.toFixed(3)), y: Number(Math.min(3.5, gFull).toFixed(3)) });
+            lightPts.push({ x: Number(fn.toFixed(3)), y: Number(Math.min(3.5, gLight).toFixed(3)) });
+        }
+
+        let lgRecLlc_mm = null;
+        if (Mg_peak < Mg_req_max && !isCorelessAny && s.core && s.mat) {
+            const L_r_opt = (0.42 * R_e) / (2 * Math.PI * f_sw);
+            const L_m_opt = Ln_target * L_r_opt;
+            const Ae_m2 = s.core.Ae * 1e-6;
+            const AL0 = (s.mat.type === 'NiZn')
+                ? Math.min(s.core.AL, ((MU0 * s.mat.mu_r * Ae_m2) / Math.max(s.core.le * 1e-3, 1e-5)) * 1e9)
+                : s.core.AL;
+            const R_req = (s.N1 * s.N1) / Math.max(1e-9, L_m_opt);
+            lgRecLlc_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_req - 1 / (AL0 * 1e-9)) * 1e3);
+        }
+
+        const C_oss_max_pF = ((T_s * t_dead_s) / (kLeg * L_m_H)) * 1e12;
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * rawCoss * 1e-12)) * 1e6) : null;
+        const zvsPass = hasUserCoss ? (L_m_H <= (L_m_max_uH * 1e-6)) : null;
+
+        tank = {
+            kind: 'llc', R_e, Ln_used, Q_e, f_p_Hz,
+            L_add_uH, C_r_nF: C_r_F * 1e9, Mg_req_max, Mg_peak, lgRecLlc_mm,
+            C_oss_max_pF, L_m_max_uH, t_dead_ns: t_dead_s * 1e9,
+            userCoss_pF: hasUserCoss ? rawCoss : null, zvsPass,
+            zvsAlert: (zvsPass === false) ? { topo: isHB ? 'LLC-HB' : 'LLC-FB', coss: rawCoss, td: t_dead_s * 1e9, lm: s.L_uH, lmax: L_m_max_uH, cmax: C_oss_max_pF } : null,
+            chart: {
+                title: `LLC FHA Gain |M_g(f/f_r)| (Ln=${Ln_used.toFixed(1)}, Qe=${Q_e.toFixed(2)}${L_add_uH > 0.05 ? `, +L_add=${L_add_uH.toFixed(2)}µH` : ''})`,
+                xLabel: 'Normalized Frequency f / f_r',
+                ds1: { label: `100% Load (Qe=${Q_e.toFixed(2)})`, data: fullPts, color: '#4fc3f7', yLabel: '|M_g|' },
+                ds2: { label: `20% Load (Qe=${(Q_e * 0.2).toFixed(2)})`, data: lightPts, color: '#ce93d8', yLabel: '|M_g|' },
+                refLineY: Mg_req_max
+            }
+        };
+    } else if (topo === 'flyback') {
+        const V_r = n * (vout + 0.5);
+        const C_tot_F = Math.max(2e-12, (s.hf?.C_par_pri_pF || 0) * 1e-12 + (hasUserCoss ? rawCoss * 1e-12 : 0));
+        const Z_n = Math.sqrt(L_m_H / C_tot_F);
+        const f_valley_Hz = 1 / (2 * Math.PI * Math.sqrt(L_m_H * C_tot_F));
+        const V_ds_valley = Math.max(0, vinNom - V_r);
+        const V_spike = (s.I_pri_rms || 1) * 1.65 * Math.sqrt(L_lk_H / C_tot_F);
+        const V_ds_pk = vinMax + V_r + V_spike;
+        const zvsPass = V_r >= vinNom;
+
+        const ringPts = [], vinPts = [];
+        const T_val_us = (1 / Math.max(1e3, f_valley_Hz)) * 1e6;
+        for (let i = 0; i <= 60; i++) {
+            const t_us = (1.5 * T_val_us) * (i / 60);
+            const vds = Math.max(0, vinNom + V_r * Math.cos(2 * Math.PI * f_valley_Hz * (t_us * 1e-6)) * Math.exp(-0.12 * (t_us / Math.max(1e-4, T_val_us))));
+            ringPts.push({ x: Number(t_us.toFixed(3)), y: Number(vds.toFixed(1)) });
+            vinPts.push({ x: Number(t_us.toFixed(3)), y: Number(vinNom.toFixed(1)) });
+        }
+
+        tank = {
+            kind: 'flyback_qr', V_r, Z_n, f_valley_Hz, C_tot_pF: C_tot_F * 1e12,
+            V_ds_valley, V_ds_pk, V_spike, zvsPass, zvsAlert: null,
+            chart: {
+                title: `Flyback QR Valley Ringing V_ds(t) (f_val=${formatFreqShort(f_valley_Hz)}, Z_n=${Z_n.toFixed(0)} Ω)`,
+                xLabel: 'Resonant Time t (µs)',
+                ds1: { label: 'V_ds(t) Valley Ring (V)', data: ringPts, color: '#ffb74d', yLabel: 'Voltage (V)' },
+                ds2: { label: 'V_in,nom (V)', data: vinPts, color: '#4fc3f7', yLabel: 'Voltage (V)' }
+            }
+        };
+    } else if (topo === 'dab') {
+        const L_dab_max_uH = ((n * vinMin * vout) / (8 * f_sw * Math.max(1, Pout_W))) * 1e6;
+        const L_ser_H = Math.max(L_lk_H, (L_dab_max_uH * 0.68) * 1e-6);
+        const L_add_uH = Math.max(0, (L_ser_H - L_lk_H) * 1e6);
+        const dabPower = (vinVal, phiDeg) => {
+            const d = phiDeg / 180;
+            return (n * vinVal * vout) / (2 * f_sw * L_ser_H) * d * (1 - d);
+        };
+        const P_max_nom = dabPower(vinNom, 90);
+        const P_max_min = dabPower(vinMin, 90);
+        const phi_nom_deg = 90 * (1 - Math.sqrt(Math.max(0, 1 - Pout_W / Math.max(1e-6, P_max_nom))));
+
+        const pNomPts = [], pMinPts = [];
+        for (let deg = 0; deg <= 90; deg += 3) {
+            pNomPts.push({ x: deg, y: Number(dabPower(vinNom, deg).toFixed(1)) });
+            pMinPts.push({ x: deg, y: Number(dabPower(vinMin, deg).toFixed(1)) });
+        }
+
+        const C_oss_max_pF = ((T_s * t_dead_s) / (8 * L_m_H)) * 1e12;
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (8 * rawCoss * 1e-12)) * 1e6) : null;
+        const zvsPass = hasUserCoss ? (L_m_H <= L_m_max_uH * 1e-6) : null;
+
+        tank = {
+            kind: 'dab', L_ser_uH: L_ser_H * 1e6, L_add_uH, phi_nom_deg, P_max_nom, P_max_min,
+            C_oss_max_pF, L_m_max_uH, t_dead_ns: t_dead_s * 1e9,
+            userCoss_pF: hasUserCoss ? rawCoss : null, zvsPass,
+            zvsAlert: (zvsPass === false) ? { topo: 'DAB', coss: rawCoss, td: t_dead_s * 1e9, lm: s.L_uH, lmax: L_m_max_uH, cmax: C_oss_max_pF } : null,
+            chart: {
+                title: `DAB Power Transfer P(φ) (L_ser=${(L_ser_H * 1e6).toFixed(2)} µH, φ_nom=${phi_nom_deg.toFixed(1)}°)`,
+                xLabel: 'Phase Shift φ (°)',
+                ds1: { label: `P @ V_in,nom (${vinNom}V)`, data: pNomPts, color: '#4fc3f7', yLabel: 'Power (W)' },
+                ds2: { label: `P @ V_in,min (${vinMin}V)`, data: pMinPts, color: '#ffb74d', yLabel: 'Power (W)' },
+                refLineY: Pout_W
+            }
+        };
+    } else if (topo === 'forward') {
+        const D_fwd_nom = Math.min(D_max, (n * (vout + 0.4)) / Math.max(1, vinNom));
+        const V_ds_pk = D_max <= 0.50 ? (2 * vinMax) : (vinMax / Math.max(0.10, 1 - D_max));
+        const iMagPk = (vinNom * D_fwd_nom) / Math.max(1e-9, f_sw * L_m_H);
+        const P_coss_W = hasUserCoss ? (0.5 * (rawCoss * 1e-12) * V_ds_pk * V_ds_pk * f_sw) : 0;
+
+        const elkPts = [], plkPts = [];
+        for (let pct = 10; pct <= 100; pct += 5) {
+            const iPriPk = (iout * (pct / 100)) / n + iMagPk;
+            const eLk_uJ = 0.5 * L_lk_H * iPriPk * iPriPk * 1e6;
+            const pLk_W = eLk_uJ * 1e-6 * f_sw;
+            elkPts.push({ x: pct, y: Number(eLk_uJ.toFixed(3)) });
+            plkPts.push({ x: pct, y: Number(pLk_W.toFixed(3)) });
+        }
+        const E_lk_full_uJ = elkPts[elkPts.length - 1].y;
+        const P_lk_full_W = plkPts[plkPts.length - 1].y;
+
+        tank = {
+            kind: 'forward_clamp', D_fwd_nom, V_ds_pk, E_lk_full_uJ, P_lk_full_W,
+            P_coss_W, userCoss_pF: hasUserCoss ? rawCoss : null, zvsPass: null, zvsAlert: null,
+            chart: {
+                title: `Forward Clamp / Leakage Energy vs Load (V_ds,pk≈${V_ds_pk.toFixed(0)} V)`,
+                xLabel: 'Load (%)',
+                ds1: { label: 'E_lk (µJ)', data: elkPts, color: '#ffb74d', yLabel: 'E_lk (µJ)' },
+                ds2: { label: 'P_clamp,lk (W)', data: plkPts, color: '#ef5350', yLabel: 'P_lk (W)' }
+            }
+        };
+    } else {
+        // PWM Full-Bridge / Half-Bridge
+        const isHB = (topo === 'half_bridge');
+        const vPriNom = isHB ? vinNom / 2 : vinNom;
+        const kLeg = isHB ? 16 : 8;
+        const C_r_eq = 1 / (Math.pow(2 * Math.PI * f_sw, 2) * L_lk_H);
+        const Z_ch = Math.sqrt(L_lk_H / C_r_eq);
+        const Q_src = Z_ch / ((8 * n * n / (Math.PI * Math.PI)) * R_L);
+        const C_oss_max_pF = ((T_s * t_dead_s) / (kLeg * L_m_H)) * 1e12;
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * rawCoss * 1e-12)) * 1e6) : null;
+        const E_coss_uJ = hasUserCoss ? (rawCoss * 1e-12 * vinNom * vinNom * 1e6) : (C_oss_max_pF * 1e-12 * vinNom * vinNom * 1e6);
+
+        const loadPts = [], reqPts = [];
+        for (let pct = 10; pct <= 100; pct += 5) {
+            const iPriLoad = (iout * (pct / 100)) / n;
+            const iMagPk = (vPriNom * 0.25) / (f_sw * L_m_H);
+            const E_ind_uJ = (0.5 * L_lk_H * iPriLoad * iPriLoad + 0.5 * L_m_H * iMagPk * iMagPk) * 1e6;
+            loadPts.push({ x: pct, y: Number(E_ind_uJ.toFixed(3)) });
+            reqPts.push({ x: pct, y: Number(E_coss_uJ.toFixed(3)) });
+        }
+        const E_ind_full_uJ = loadPts[loadPts.length - 1].y;
+        const zvsPass = hasUserCoss ? (E_ind_full_uJ >= E_coss_uJ) : null;
+
+        tank = {
+            kind: 'pwm_zvs', Z_ch, Q_src, E_ind_full_uJ, E_coss_uJ,
+            C_oss_max_pF, L_m_max_uH, t_dead_ns: t_dead_s * 1e9,
+            userCoss_pF: hasUserCoss ? rawCoss : null, zvsPass,
+            zvsAlert: (zvsPass === false) ? { topo: topo.toUpperCase(), coss: rawCoss, td: t_dead_s * 1e9, lm: s.L_uH, lmax: L_m_max_uH, cmax: C_oss_max_pF } : null,
+            chart: {
+                title: `ZVS Inductive Energy vs Load (Z_ch=${Z_ch.toFixed(1)} Ω, Q_src=${Q_src.toFixed(3)})`,
+                xLabel: 'Load (%)',
+                ds1: { label: 'E_ind(Load) (µJ)', data: loadPts, color: '#81c784', yLabel: 'Energy (µJ)' },
+                ds2: { label: hasUserCoss ? `E_coss (${rawCoss} pF) (µJ)` : 'E_coss(ref) (µJ)', data: reqPts, color: '#ef5350', yLabel: 'Energy (µJ)' }
+            }
+        };
+    }
+
+    return {
+        isTwoPort, isCorelessAny,
+        P_fe, P_cu, P_diel, P_tot,
+        lossRatio, snellingOptRatio,
+        boxVol_cm3, powerDensity_W_cm3, powerDensity_W_in3,
+        W_opt_mm, P_tot_min_W, Q_opt_1port,
+        savings_W: Math.max(0, P_tot - P_tot_min_W),
+        wSweep, tank
+    };
+}
+
+function calcPlanarHfNetwork(s) {
+    if (!s || !(s.L_uH > 0) || s.windowExceeded || s.toroidLayerError) return null;
+
+    const isTwoPort = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
+    const isCorelessAny = (s.mode === 'air_spiral' || s.mode === 'coreless_transformer');
+    const f_sw = Math.max(1e3, s.f_Hz || 250e3);
+    const rho_cu = s.rho_cu || RHO_CU_20;
+    const t_cu_m = (s.t_cu_um || 70) * 1e-6;
+    const tanD = s.diel?.tanD || 0.02;
+
+    const vout = s.vout || parseFloat(document.getElementById('vout')?.value) || 12;
+    const iout = s.iout || parseFloat(document.getElementById('ilout')?.value) || 15;
+    const R_L = Math.max(0.05, vout / Math.max(0.05, iout));
+
+    // 1) Lumped parasitic capacitances
+    const C_pp_pF = calcIntrawindingCapPf(s, true);
+    const C_ss_pF = isTwoPort ? calcIntrawindingCapPf(s, false) : 0;
+    const C_ps_pF = isTwoPort ? Math.max(0, s.C_ww_pF || 0) : 0;
+    const C_pp = C_pp_pF * 1e-12;
+    const C_ss = C_ss_pF * 1e-12;
+    const C_ps = C_ps_pF * 1e-12;
+
+    // 2) Inductances & effective turns ratio
+    const n = isTwoPort ? Math.max(0.05, s.n_eff || s.turnsRatio || 1) : 1;
+    const L_m_H = s.L_uH * 1e-6;
+    let L_lkp_H = 0, L_lks_H = 0, L_lk_tot_H = 0;
+
+    if (isTwoPort) {
+        if (s.mode === 'coreless_transformer' && s.L_lkp_uH > 0) {
+            L_lkp_H = s.L_lkp_uH * 1e-6;
+            L_lks_H = (s.L_lks_uH || 0) * 1e-6;
+            L_lk_tot_H = L_lkp_H + n * n * L_lks_H; // Kotte 2013 Eq. (3)
+        } else {
+            L_lk_tot_H = Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
+            L_lkp_H = 0.5 * L_lk_tot_H;
+            L_lks_H = (0.5 * L_lk_tot_H) / (n * n);
+        }
+    }
+
+    const R_dc_p = Math.max(1e-5, (s.R_dc_pri_mOhm || 1) * 1e-3);
+    const R_dc_s = isTwoPort ? Math.max(1e-5, (s.R_dc_sec_mOhm || 1) * 1e-3) : 0;
+    const eta_p = s.W_pri_mm / Math.max(0.05, s.W_pri_mm + s.S_mm);
+    const eta_s = isTwoPort ? (s.W_sec_mm / Math.max(0.05, s.W_sec_mm + s.S_mm)) : eta_p;
+    const m_p = s.m_eff_pri || 1.0;
+    const m_s = s.m_eff_sec || 1.0;
+
+    const calcRacAt = (f, R_dc, len_mm, W_mm, parF, etaW, mEff) => {
+        const delta = Math.sqrt(rho_cu / (Math.PI * f * MU0));
+        const Fr_d = calcPlanarDowellFr(t_cu_m, delta, etaW, mEff);
+        if (isCorelessAny) {
+            const l_m = Math.max(1e-3, (len_mm || 10) * 1e-3);
+            const W_m = Math.max(1e-4, (W_mm || 0.3) * 1e-3);
+            const rSkin = ((rho_cu * l_m) / (W_m * delta * (1 - Math.exp(-t_cu_m / delta)))) / Math.max(1, parF || 1);
+            return Math.max(rSkin, R_dc * Fr_d);
+        }
+        return R_dc * Fr_d;
+    };
+
+    // Ferrite core loss from Steinmetz
+    const hasFerrite = (!isCorelessAny && s.mat && s.core && s.core.Ve > 0);
+    const B_ac_op_T = Math.max(0.001, (s.deltaB_mT || 80) * 0.5e-3);
+    const V_ref_pri = Math.max(1.0, n * vout);
+    const I_ac_ind_rms = Math.max(0.05, (s.deltaI_L || s.I_pri_rms || 1) / (2 * Math.SQRT2));
+
+    const evalPoint = (f) => {
+        const w = 2 * Math.PI * f;
+        const R_p = calcRacAt(f, R_dc_p, s.traceLenPri_mm, s.W_pri_mm, s.priParallelFactor, eta_p, m_p);
+
+        if (!isTwoPort) {
+            let R_core_ser = 0;
+            if (hasFerrite) {
+                const P_fe_f = s.mat.k * Math.pow(f, s.mat.alpha) * Math.pow(B_ac_op_T, s.mat.beta) * (s.core.Ve * 1e-9);
+                R_core_ser = P_fe_f / (I_ac_ind_rms * I_ac_ind_rms);
+            }
+            const Y_branch = CMath.inv([R_p + R_core_ser, w * L_m_H]);
+            const Y_in = CMath.add(Y_branch, [w * C_pp * tanD, w * C_pp]);
+            const Z_in = CMath.inv(Y_in);
+            const Q_val = Z_in[0] > 1e-12 ? (Z_in[1] / Z_in[0]) : 0;
+            return {
+                f, Z_in, Z_in_mag: CMath.abs(Z_in), phi_deg: CMath.argDeg(Z_in),
+                Z11: Z_in, Z22: null, H_mag: 0, eta_pct: 0, Q: Q_val, R_eff: Z_in[0]
+            };
+        }
+
+        // 2-Port transformer
+        const R_s = calcRacAt(f, R_dc_s, s.traceLenSec_mm, s.W_sec_mm, s.secParallelFactor, eta_s, m_s);
+        const Y_p = CMath.inv([R_p, w * L_lkp_H]);
+        const Y_s = CMath.inv([R_s, w * L_lks_H]);
+
+        let G_c = 0;
+        if (hasFerrite) {
+            const B_ac_f = Math.min(s.mat.Bsat || 0.4, B_ac_op_T * (f_sw / f));
+            const P_fe_f = s.mat.k * Math.pow(f, s.mat.alpha) * Math.pow(B_ac_f, s.mat.beta) * (s.core.Ve * 1e-9);
+            G_c = P_fe_f / (V_ref_pri * V_ref_pri);
+        }
+        const Y_m = [G_c, -1 / Math.max(1e-12, w * L_m_H)];
+
+        const D = CMath.add(CMath.add(Y_p, Y_m), CMath.scale(Y_s, 1 / (n * n)));
+        const Y11_m = CMath.sub(Y_p, CMath.div(CMath.mul(Y_p, Y_p), D));
+        const Y12_m = CMath.scale(CMath.div(CMath.mul(Y_p, Y_s), D), -1 / n);
+        const Y22_m = CMath.sub(Y_s, CMath.scale(CMath.div(CMath.mul(Y_s, Y_s), D), 1 / (n * n)));
+
+        const Y_ps = [w * C_ps * tanD, w * C_ps];
+        const Y11 = CMath.add(CMath.add(Y11_m, [w * C_pp * tanD, w * C_pp]), Y_ps);
+        const Y12 = CMath.sub(Y12_m, Y_ps);
+        const Y22 = CMath.add(CMath.add(Y22_m, [w * C_ss * tanD, w * C_ss]), Y_ps);
+
+        // Open-circuit Z-parameters (Pejtersen & Knott 2012)
+        const detY = CMath.sub(CMath.mul(Y11, Y22), CMath.mul(Y12, Y12));
+        const Z11 = CMath.div(Y22, detY);
+        const Z22 = CMath.div(Y11, detY);
+
+        // Loaded response with R_L (Kotte 2010 Eq. 3-5)
+        const H = CMath.scale(CMath.div(Y12, CMath.add(Y22, [1 / R_L, 0])), -1);
+        const H_mag = CMath.abs(H);
+        const Y_in = CMath.add(Y11, CMath.mul(Y12, H));
+        const Z_in = CMath.inv(Y_in);
+        const P_in_norm = Y_in[0];
+        const P_out_norm = (H_mag * H_mag) / R_L;
+        const eta_pct = (P_in_norm > 1e-12) ? Math.max(0, Math.min(100, (P_out_norm / P_in_norm) * 100)) : 0;
+
+        return {
+            f, Z_in, Z_in_mag: CMath.abs(Z_in), phi_deg: CMath.argDeg(Z_in),
+            Z11, Z22, H_mag, eta_pct, Q: 0, R_eff: Z_in[0]
+        };
+    };
+
+    // 3) Analytical SRF anchor for the logarithmic sweep
+    const C_par_pri_F = isTwoPort
+        ? (C_pp + C_ss / (n * n) + C_ps * Math.pow(1 - 1 / n, 2))
+        : C_pp;
+    const L_p_eff = L_m_H + L_lkp_H;
+    const C_srf_est = Math.max(0.05e-12, C_par_pri_F > 0.05e-12 ? C_par_pri_F : (C_pp + C_ss + 0.1 * C_ps));
+    const f_srf_est = 1 / (2 * Math.PI * Math.sqrt(Math.max(1e-12, L_p_eff) * C_srf_est));
+
+    const f_min = Math.max(1e3, Math.min(0.1 * f_sw, 0.02 * f_srf_est));
+    const f_max = Math.min(3e9, Math.max(5.0 * f_sw, 2.6 * f_srf_est));
+    const nPts = 130;
+    const logMin = Math.log10(f_min);
+    const logMax = Math.log10(Math.max(f_min * 10, f_max));
+
+    const sweep = [];
+    for (let i = 0; i < nPts; i++) {
+        sweep.push(evalPoint(Math.pow(10, logMin + (logMax - logMin) * (i / (nPts - 1)))));
+    }
+    const op = evalPoint(f_sw);
+
+    // 4) Open-circuit f_SRF: first inductive -> capacitive zero crossing
+    const findFirstSrf = (imGetter) => {
+        for (let i = 1; i < sweep.length; i++) {
+            const y0 = imGetter(sweep[i - 1]);
+            const y1 = imGetter(sweep[i]);
+            if (y0 > 0 && y1 <= 0) {
+                const frac = y0 / Math.max(1e-30, y0 - y1);
+                return sweep[i - 1].f * Math.pow(sweep[i].f / sweep[i - 1].f, frac);
+            }
+        }
+        return f_srf_est;
+    };
+
+    const f_SRF_pri_Hz = findFirstSrf((pt) => pt.Z11[1]);
+    const f_SRF_sec_Hz = isTwoPort ? findFirstSrf((pt) => pt.Z22[1]) : 0;
+    const f_SRF_Hz = (isTwoPort && f_SRF_sec_Hz > 0) ? Math.min(f_SRF_pri_Hz, f_SRF_sec_Hz) : f_SRF_pri_Hz;
+
+    // 5) MIF, MEEF, f_Hmax (2-port) or Q_max (1-port)
+    let MIF_Hz = 0, Z_mif_ohm = 0, MEEF_Hz = 0, eta_meef_pct = 0;
+    let f_Hmax_Hz = 0, H_max = 0, Q_max = 0, f_Qmax_Hz = 0;
+
+    sweep.forEach((pt) => {
+        if (isTwoPort) {
+            if (pt.f <= f_SRF_pri_Hz * 1.15 && pt.Z_in_mag > Z_mif_ohm) { Z_mif_ohm = pt.Z_in_mag; MIF_Hz = pt.f; }
+            if (pt.f <= f_SRF_pri_Hz && pt.eta_pct > eta_meef_pct) { eta_meef_pct = pt.eta_pct; MEEF_Hz = pt.f; }
+            if (pt.f <= f_SRF_pri_Hz * 1.5 && pt.H_mag > H_max) { H_max = pt.H_mag; f_Hmax_Hz = pt.f; }
+        } else if (pt.f < f_SRF_pri_Hz && pt.Q > Q_max) {
+            Q_max = pt.Q; f_Qmax_Hz = pt.f;
+        }
+    });
+
+    // 6) "Figure of Trouble" L_lk * C_ps (ns^2) & leakage resonance
+    const LlkCps_ns2 = isTwoPort ? (L_lk_tot_H * C_ps * 1e18) : 0;
+    const f_lk_Hz = (isTwoPort && LlkCps_ns2 > 0) ? (1 / (2 * Math.PI * Math.sqrt(L_lk_tot_H * C_ps))) : 0;
+
+    // 7) Resonant parasitic detuning (Kotte 2013 Eq. 4-7 / Hariya 2016 Eq. 4)
+    const L_tank_H = isTwoPort ? Math.max(1e-11, L_lk_tot_H) : L_m_H;
+    const C_r0_F = 1 / (Math.pow(2 * Math.PI * f_sw, 2) * L_tank_H);
+    const C_par_eff_F = isTwoPort ? C_par_pri_F : C_pp;
+    const f_r_shifted_Hz = f_sw / Math.sqrt(1 + C_par_eff_F / Math.max(1e-18, C_r0_F));
+    const delta_fr_pct = ((f_r_shifted_Hz - f_sw) / f_sw) * 100;
+    const delta_t_ns = (0.5 / f_r_shifted_Hz - 0.5 / f_sw) * 1e9;
+
+    return {
+        isTwoPort, R_L,
+        C_pp_pF, C_ss_pF, C_ps_pF,
+        C_par_pri_pF: C_par_eff_F * 1e12,
+        C_r0_pF: C_r0_F * 1e12,
+        f_SRF_pri_Hz, f_SRF_sec_Hz, f_SRF_Hz,
+        f_ratio_srf: f_sw / Math.max(1, f_SRF_Hz),
+        LlkCps_ns2, f_lk_Hz,
+        MIF_Hz, Z_mif_ohm, MEEF_Hz, eta_meef_pct,
+        f_Hmax_Hz, H_max, Q_max, f_Qmax_Hz,
+        delta_fr_pct, delta_t_ns,
+        op, sweep
+    };
 }
 
 window.hesapla = function (scrollToAlert = false) {
@@ -1211,7 +2173,7 @@ window.hesapla = function (scrollToAlert = false) {
         const d_out_mm = parseFloat(document.getElementById('airDout').value) || (corelessStyle === 'toroid' ? 18.0 : 20.0);
         const f_Hz = f_khz * 1000;
         const delta_m = Math.sqrt(rho_cu / (Math.PI * f_Hz * MU0));
-        const totalPcbThick_mm = pcbLayers * (t_cu_um / 1000) + (pcbLayers - 1) * h_ins_mm + 0.10;
+        let totalPcbThick_mm = pcbLayers * (t_cu_um / 1000) + (pcbLayers - 1) * h_ins_mm + 0.10;
 
         const isHalfBridgeLike = (topo === 'half_bridge' || topo === 'llc_hb');
         const isResonantLLC = (topo === 'llc_fb' || topo === 'llc_hb');
@@ -1235,6 +2197,7 @@ window.hesapla = function (scrollToAlert = false) {
 
         if (corelessStyle === 'toroid') {
             corelessRes = calcVhfToroidCorelessTrafo(N1, N2, pcbLayers, d_out_mm, S_mm, h_ins_mm, t_cu_um, diel);
+            totalPcbThick_mm = corelessRes.h_s;
             priPlan = { turnsList: [N1], branchTurns: [N1], connType: 'series', parallelBranches: 1, seriesPerBranch: 1 };
             secPlan = { turnsList: [N2], branchTurns: [N2], connType: 'series', parallelBranches: 1, seriesPerBranch: 1 };
             W_pri_mm = corelessRes.W_pri_mm;
@@ -1382,6 +2345,7 @@ window.hesapla = function (scrollToAlert = false) {
             corelessStyle,
             topo,
             diel,
+            vinMin, vinMax, D_max, vinNom, vout, iout, Pout,
             spiralShape: corelessStyle === 'toroid' ? 'circular' : spiralShape,
             interleaving,
             secConnMode,
@@ -1524,7 +2488,7 @@ window.hesapla = function (scrollToAlert = false) {
             const fluxSwingDiv = isBipolar ? (2 * B_target_T * Ae_m2) : (B_target_T * Ae_m2);
             const N1_raw = Math.max(1, Math.ceil(volt_sec_design / Math.max(fluxSwingDiv, 1e-12)));
 
-            if (n_max_reg !== null && topo !== 'flyback') {
+            if (n_max_reg !== null) {
                 N2 = Math.max(1, Math.ceil(N1_raw / Math.max(0.15, n_max_reg)));
                 let N1_cand = Math.floor(N2 * n_max_reg);
                 if (N1_cand < N1_raw || (N2 === 1 && (N1_cand / n_max_reg) < 0.82 && pcbLayers >= 4)) {
@@ -1814,9 +2778,20 @@ window.hesapla = function (scrollToAlert = false) {
         deltaB_T = (Lm_H_now * deltaI_L) / (N1 * Ae_m2);
     }
 
-    const B_ac_amp_T = Math.max(0.001, deltaB_T / 2);
-    const Pv_W_m3 = mat.k * Math.pow(f_Hz, mat.alpha) * Math.pow(B_ac_amp_T, mat.beta);
-    const P_fe_W = Pv_W_m3 * (core.Ve * 1e-9);
+    let igseD1 = 0.5, igseD2 = 0.5, igseDz = 0;
+    if (compMode !== 'transformer') {
+        const D_i = Math.min(0.92, Math.max(0.05, vout / Math.max(vinNom, vout + 0.5)));
+        igseD1 = D_i; igseD2 = 1 - D_i;
+    } else if (topo === 'flyback') {
+        igseD1 = D_max; igseD2 = 1 - D_max;
+    } else if (topo === 'forward') {
+        const D_i = Math.min(D_max, (turnsRatio * (vout + Vd_drop)) / Math.max(vinNom, 1));
+        igseD1 = D_i; igseD2 = D_i; igseDz = Math.max(0, 1 - 2 * D_i);
+    } else if (isPwmBridge) {
+        const D_i = Math.min(D_bridge_eff, Math.max(0.10, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1)));
+        igseD1 = D_i / 2; igseD2 = D_i / 2; igseDz = Math.max(0, 1 - D_i);
+    }
+    const P_fe_W = calcPlanarIGSE(mat, f_Hz, Math.max(0.002, deltaB_T), igseD1, igseD2, igseDz, T_c, core.Ve).P_fe_W;
     const P_cu_W = (I_pri_rms * I_pri_rms * R_ac_pri) + (I_sec_rms * I_sec_rms * R_ac_sec);
 
     // (planar Ku ≈ 0.25, J_ref = 5 A/mm²)
@@ -1890,7 +2865,7 @@ window.hesapla = function (scrollToAlert = false) {
         W_pri_mm, W_sec_mm, S_mm, clearance_mm, t_cu_um, h_ins_mm,
         gap_mm, gapMissing, recGap_mm, L_fly_req_uH,
         Dx_cut, Dy_cut, usableWindowWidth_mm, physicalBridgeWidth_mm, totalPcbThick_mm,
-        L_uH: Lm_uH, L_lk_uH, C_ww_pF, deltaI_L, AL_eff_nH, volt_sec, D_max, vinMin, vinNom, vinMax, vout,
+        L_uH: Lm_uH, L_lk_uH, C_ww_pF, deltaI_L, AL_eff_nH, volt_sec, D_max, vinMin, vinNom, vinMax, vout, iout, Pout,
         traceLenPri_mm, traceLenSec_mm, rho_fill,
         R_dc_mOhm: (R_dc_pri + R_dc_sec * turnsRatio * turnsRatio) * 1000,
         R_dc_pri_mOhm: R_dc_pri * 1000, R_dc_sec_mOhm: R_dc_sec * 1000,
@@ -2076,10 +3051,14 @@ function detectInnerTerminalTrap(s) {
     };
 }
 
+const fmtPdielSpan = (w) => (w > 0 && w < 0.001) ? `${(w * 1000).toFixed(2)} m` : (w || 0).toFixed(3);
+
 function updatePlanarUI(scrollToAlert = false) {
     const s = lastPlanarState;
     const pdielEl = document.getElementById('pdielOut');
     if (!s) return;
+    s.hf = calcPlanarHfNetwork(s);
+    s.opt = calcPlanarTankAndOpt(s);
 
     if (!cachedVeOptEl) cachedVeOptEl = document.getElementById('VeOpt') || document.getElementById('VeOpt_planar');
     if (!cachedNOutEl) cachedNOutEl = document.getElementById('nOutput') || document.getElementById('nOutput_planar');
@@ -2090,7 +3069,7 @@ function updatePlanarUI(scrollToAlert = false) {
     const jOutEl = document.getElementById('currentDensityOut');
     const dtOutEl = document.getElementById('tempRiseOut');
 
-    if (pdielEl) pdielEl.innerText = (s.P_diel_W || 0).toFixed(3);
+    if (pdielEl) pdielEl.innerText = fmtPdielSpan(s.P_diel_W);
 
     const lOutEl = document.getElementById('lOutput');
     if (lOutEl) lOutEl.innerText = s.L_uH.toFixed(2);
@@ -2154,7 +3133,7 @@ function updatePlanarUI(scrollToAlert = false) {
         document.getElementById('ptotLossOut').innerText = (s.P_cu_W + s.P_diel_W).toFixed(2);
         document.getElementById('pfeOut').innerText = "0";
         document.getElementById('pcuOut').innerText = s.P_cu_W.toFixed(2);
-        if (pdielEl) pdielEl.innerText = s.P_diel_W.toFixed(3);
+        if (pdielEl) pdielEl.innerText = fmtPdielSpan(s.P_diel_W);
         if (dtOutEl) {
             const dtVal = s.deltaT_est_C || 0;
             dtOutEl.style.color = dtVal > 45 ? '#ef5350' : (dtVal > 30 ? '#ffb74d' : '#81c784');
@@ -2217,7 +3196,7 @@ function updatePlanarUI(scrollToAlert = false) {
         if (veEl) veEl.innerText = s.VeOpt_mm3.toFixed(0);
 
         document.getElementById('ptotLossOut').innerText = (s.P_fe_W + s.P_cu_W + (s.P_diel_W || 0)).toFixed(2);
-        if (pdielEl) pdielEl.innerText = (s.P_diel_W || 0).toFixed(3);
+        if (pdielEl) pdielEl.innerText = fmtPdielSpan(s.P_diel_W);
         document.getElementById('pfeOut').innerText = s.P_fe_W.toFixed(2);
         document.getElementById('pcuOut').innerText = s.P_cu_W.toFixed(2);
         if (dtOutEl) {
@@ -2289,7 +3268,18 @@ function updatePlanarUI(scrollToAlert = false) {
         if (s.toroidLayerError) {
             alertDiv.innerHTML = `<div class="planar-badge-err"><b>⚠</b> ${planarT('planar_alert_toroid_layers', 'VHF PCB Toroid requires at least 4 PCB layers.')}</div>`;
         } else if (s.windowExceeded) {
-            alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_geom_title', 'Geometry error:')}</b> ${planarT('planar_alert_geom', 'The selected turns ({n}) and trace width ({w} mm) do not fit the outer diameter ({d} mm). Reduce the trace width or enlarge the outer size.').replace('{n}', s.N1).replace('{w}', s.W_pri_mm.toFixed(2)).replace('{d}', s.d_out_mm)}</div>`;
+            if (s.corelessStyle === 'toroid' && s.toroidGeom?.radial) {
+                const r = s.toroidGeom.radial;
+                const minClr = Math.min(r.rOp - r.rIp, r.gateClear_mm);
+                alertDiv.innerHTML = `<div class="planar-badge-err"><b>⚠</b> ${planarT('planar_toroid_drc_err', '')
+                    .replace('{d}', s.d_out_mm.toFixed(1))
+                    .replace('{n1}', s.N1)
+                    .replace('{n2}', s.N2)
+                    .replace('{minc}', minClr.toFixed(2))
+                    .replace('{cnt}', !r.radialOk ? 'radial < 1.2mm' : 'gate < S')}</div>`;
+            } else {
+                alertDiv.innerHTML = `<div class="planar-badge-err"><b>${planarT('planar_alert_geom_title', 'Geometry error:')}</b> ${planarT('planar_alert_geom', 'The selected turns ({n}) and trace width ({w} mm) do not fit the outer diameter ({d} mm). Reduce the trace width or enlarge the outer size.').replace('{n}', s.N1).replace('{w}', s.W_pri_mm.toFixed(2)).replace('{d}', s.d_out_mm)}</div>`;
+            }
         } else {
             const pRadStr = s.P_rad_nW < 1000 ? `${s.P_rad_nW.toFixed(2)} nW` : `${(s.P_rad_nW / 1000).toFixed(2)} µW`;
             const styleTxt = s.corelessStyle === 'toroid' ? 'VHF PCB Toroid' : `Multilayer Spiral (${s.interleaving})`;
@@ -2299,7 +3289,7 @@ function updatePlanarUI(scrollToAlert = false) {
                 .replace('{ls}', s.Ls_uH.toFixed(2))
                 .replace('{llk}', s.L_lk_uH.toFixed(3))
                 .replace('{hf}', (s.hollowFactor || 0).toFixed(2))
-                .replace('{pdiel}', s.P_diel_W.toFixed(3))
+                .replace('{pdiel}', fmtPdielSpan(s.P_diel_W))
                 .replace('{prad}', pRadStr)}</div>`;
             if (s.corelessStyle === 'toroid') {
                 const priBotL = Math.max(3, (s.pcbLayers || 4) - 1);
@@ -2345,6 +3335,29 @@ function updatePlanarUI(scrollToAlert = false) {
             .replace('{type}', s.mat.type)
             .replace('{fmax}', (s.mat.fMax_kHz / 1000).toFixed(1))
             .replace('{f}', (s.f_Hz / 1e6).toFixed(2))}</div>`);
+    }
+
+    if (s.hf && alertDiv && s.hf.f_ratio_srf >= 0.35) {
+        const crit = s.hf.f_ratio_srf >= 0.95;
+        const msg = planarT(crit ? 'planar_alert_srf_crit' : 'planar_alert_srf_warn', '')
+            .replace('{fsw}', formatFreqShort(s.f_Hz))
+            .replace('{fsrf}', formatFreqShort(s.hf.f_SRF_Hz))
+            .replace('{ratio}', s.hf.f_ratio_srf.toFixed(2))
+            .replace('{pct}', (s.hf.f_ratio_srf * 100).toFixed(0))
+            .replace('{dfr}', s.hf.delta_fr_pct.toFixed(2));
+        alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-${crit ? 'err' : 'warn'} mt-2"><b>⚠</b> ${msg}</div>`);
+    }
+
+    if (s.opt?.tank?.zvsAlert && alertDiv) {
+        const z = s.opt.tank.zvsAlert;
+        const zMsg = planarT('planar_alert_zvs_fail', '')
+            .replace('{topo}', z.topo)
+            .replace('{coss}', z.coss.toFixed(0))
+            .replace('{td}', z.td.toFixed(0))
+            .replace('{lm}', z.lm.toFixed(1))
+            .replace('{lmax}', z.lmax.toFixed(1))
+            .replace('{cmax}', z.cmax.toFixed(0));
+        alertDiv.insertAdjacentHTML('beforeend', `<div class="planar-badge-warn mt-2"><b>⚠</b> ${zMsg}</div>`);
     }
 
     const isTrafoTbl = (s.mode === 'transformer' || s.mode === 'coreless_transformer');
@@ -2412,6 +3425,8 @@ function updatePlanarUI(scrollToAlert = false) {
     render2DFootprint();
     render2DStackup();
     if (currentPlanarView === '3d') render3DPlanarModel();
+    renderHfPanelUI(s);
+    renderOptTankPanelUI(s);
     updateCharts();
 
     if (scrollToAlert && alertDiv) {
@@ -4463,7 +5478,7 @@ function updateCharts() {
         } else if (s.mode === 'coreless_transformer') {
             const sp = s.corelessStyle === 'toroid'
                 ? calcVhfToroidCorelessTrafo(n, s.N2, s.pcbLayers, s.d_out_mm, s.S_mm, s.h_ins_mm, s.t_cu_um, s.diel)
-                : calcMultilayerCorelessTrafo(n, s.N2, s.pcbLayers, s.interleaving, s.secConnMode, s.d_out_mm, s.W_pri_mm, true, s.S_mm, s.spiralShape, s.h_ins_mm, s.t_cu_um, s.diel);
+                : calcMultilayerCorelessTrafo(n, s.N2, s.pcbLayers, s.interleaving, s.secConnMode, s.d_out_mm, s.W_pri_mm, true, s.S_mm, s.spiralShape, s.h_ins_mm, s.t_cu_um, s.diel, true);
             if (!sp.valid) break;
             labelsN.push(n);
             dataL.push(Number(sp.Lp_uH.toFixed(3)));
@@ -4711,12 +5726,359 @@ function updateCharts() {
             }
         });
     }
+
+    renderHfCharts(s);
+    renderOptTankCharts(s);
+}
+
+function renderHfPanelUI(s) {
+    if (!document.getElementById('planarHfPanel')) return;
+    const hf = s?.hf;
+    const setTxt = (id, txt, color) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = txt;
+        if (color !== undefined) el.style.color = color;
+    };
+
+    setTxt('lbl_hf_srf', planarT('planar_hf_srf', 'Self-Resonance (f_SRF)'));
+    setTxt('lbl_hf_detune', planarT('planar_hf_detune', 'Parasitic Detuning (Δf_r)'));
+    setTxt('hfZChartTitle', planarT('planar_hf_chart_z', 'Input Impedance |Z_in(f)| (Ω) & Phase Angle φ(f) (°)'));
+
+    if (!hf) {
+        ['hfSrfOut', 'hfSrfSub', 'hfCapsOut', 'hfCapsSub', 'hfFotOut', 'hfFotSub',
+            'hfMifOut', 'hfMifSub', 'hfMeefOut', 'hfMeefSub', 'hfDetuneOut', 'hfDetuneSub']
+            .forEach(id => setTxt(id, '-', ''));
+        return;
+    }
+
+    const srfCol = hf.f_ratio_srf >= 0.95 ? '#ef5350' : (hf.f_ratio_srf >= 0.35 ? '#ffb74d' : '#4fc3f7');
+    const fmtC = (pF) => pF >= 1000 ? `${(pF / 1000).toFixed(2)} nF` : `${pF.toFixed(1)} pF`;
+    const sign = (v) => v >= 0 ? '+' : '';
+
+    if (hf.isTwoPort) {
+        setTxt('hfPanelTitle', planarT('planar_hf_title', 'HF Parasitic Network & 2-Port Characterization (SRF / MIF / MEEF)'));
+        setTxt('hfPanelSub', `R_L = ${hf.R_L.toFixed(2)} Ω · n_eff = ${(s.n_eff || s.turnsRatio || 1).toFixed(2)} · f_sw = ${formatFreqShort(s.f_Hz)}`);
+        setTxt('lbl_hf_caps', planarT('planar_hf_caps', 'Capacitance (Cpp/Css/Cps)'));
+        setTxt('lbl_hf_fot', planarT('planar_hf_fot', 'L_lk · C_ps & f_lk'));
+        setTxt('lbl_hf_mif', planarT('planar_hf_mif', 'MIF & |Z_in(f_sw)|'));
+        setTxt('lbl_hf_meef', planarT('planar_hf_meef', 'MEEF & η_xfmr(f_sw)'));
+        setTxt('hfHChartTitle', planarT('planar_hf_chart_h', 'Transfer Function |H(f)| & Transformer Efficiency η(f) (%)'));
+
+        setTxt('hfSrfOut', formatFreqShort(hf.f_SRF_Hz), srfCol);
+        setTxt('hfSrfSub', `P:${formatFreqShort(hf.f_SRF_pri_Hz)} / S:${formatFreqShort(hf.f_SRF_sec_Hz)} (${(hf.f_ratio_srf * 100).toFixed(1)}%)`);
+        setTxt('hfCapsOut', `${hf.C_pp_pF.toFixed(2)} / ${hf.C_ss_pF.toFixed(2)} / ${hf.C_ps_pF.toFixed(1)} pF`);
+        setTxt('hfCapsSub', `C_par,pri = ${hf.C_par_pri_pF.toFixed(2)} pF`);
+        setTxt('hfFotOut', `${hf.LlkCps_ns2.toFixed(2)} ns²`);
+        setTxt('hfFotSub', `f_lk = ${formatFreqShort(hf.f_lk_Hz)}`);
+        setTxt('hfMifOut', formatFreqShort(hf.MIF_Hz));
+        setTxt('hfMifSub', `|Z_in|@f_sw: ${hf.op.Z_in_mag.toFixed(1)} Ω (${sign(hf.op.phi_deg)}${hf.op.phi_deg.toFixed(0)}°)`);
+        setTxt('hfMeefOut', `${formatFreqShort(hf.MEEF_Hz)} (${hf.eta_meef_pct.toFixed(1)}%)`, '');
+        setTxt('hfMeefSub', `η@f_sw: ${hf.op.eta_pct.toFixed(1)}% · |H|: ${hf.op.H_mag.toFixed(3)}`);
+        setTxt('hfDetuneSub', `Δt_half: +${hf.delta_t_ns.toFixed(2)} ns (C_r0=${fmtC(hf.C_r0_pF)})`);
+    } else {
+        setTxt('hfPanelTitle', planarT('planar_hf_title_1port', 'HF Parasitic Network & 1-Port Impedance / Q(f) Analysis'));
+        setTxt('hfPanelSub', `1-Port · L = ${s.L_uH.toFixed(3)} µH · f_op = ${formatFreqShort(s.f_Hz)}`);
+        setTxt('lbl_hf_caps', planarT('planar_hf_caps_1port', 'Self-Capacitance (C_self)'));
+        setTxt('lbl_hf_fot', planarT('planar_hf_q_op', 'Quality Factor Q(f_op)'));
+        setTxt('lbl_hf_mif', planarT('planar_hf_zin_1port', '|Z_in(f_op)| & Phase φ'));
+        setTxt('lbl_hf_meef', planarT('planar_hf_srf_margin', 'f_SRF Safety Margin'));
+        setTxt('hfHChartTitle', planarT('planar_hf_chart_q', 'Quality Factor Q(f) & Effective Series Resistance R_eff(f) (Ω)'));
+
+        setTxt('hfSrfOut', formatFreqShort(hf.f_SRF_Hz), srfCol);
+        setTxt('hfSrfSub', `f_op / f_SRF = ${(hf.f_ratio_srf * 100).toFixed(1)}%`);
+        setTxt('hfCapsOut', `${hf.C_pp_pF.toFixed(2)} pF`);
+        setTxt('hfCapsSub', `ε_r = ${(s.diel?.er || 4.4).toFixed(2)} · tanδ = ${(s.diel?.tanD || 0.02).toFixed(4)}`);
+        setTxt('hfFotOut', `Q = ${Math.max(0, hf.op.Q).toFixed(1)}`);
+        setTxt('hfFotSub', `Q_max = ${hf.Q_max.toFixed(1)} @ ${formatFreqShort(hf.f_Qmax_Hz)}`);
+        setTxt('hfMifOut', `${hf.op.Z_in_mag.toFixed(1)} Ω`);
+        setTxt('hfMifSub', `φ = ${sign(hf.op.phi_deg)}${hf.op.phi_deg.toFixed(1)}°`);
+        setTxt('hfMeefOut', `${(1 / Math.max(1e-4, hf.f_ratio_srf)).toFixed(1)}×`, srfCol);
+        setTxt('hfMeefSub', hf.f_ratio_srf < 0.35
+            ? planarT('planar_hf_srf_ok', 'Inductive OK ✓')
+            : planarT('planar_hf_srf_near', 'Near/Above SRF ⚠'));
+        setTxt('hfDetuneSub', `Δt_half: +${hf.delta_t_ns.toFixed(2)} ns (C_tune=${fmtC(hf.C_r0_pF)})`);
+    }
+    setTxt('hfDetuneOut', `${hf.delta_fr_pct.toFixed(2)}%`);
+}
+
+function renderHfCharts(s) {
+    if (typeof Chart === 'undefined') return;
+    const hf = s?.hf;
+    const zCanvas = document.getElementById('hfImpedanceChart');
+    const hCanvas = document.getElementById('hfTransferChart');
+    if (chartHfZ) { chartHfZ.destroy(); chartHfZ = null; }
+    if (chartHfH) { chartHfH.destroy(); chartHfH = null; }
+    if (!hf || !zCanvas || !hCanvas) return;
+
+    const xTickFmt = (val) => {
+        const exp = Math.log10(val);
+        if (Math.abs(exp - Math.round(exp)) > 0.05) return '';
+        return formatFreqShort(val).replace(' ', '');
+    };
+    const pts = (fn) => hf.sweep.map(pt => ({ x: pt.f, y: fn(pt) }));
+    const line = (label, data, color, axis, extra) => ({
+        label, data, borderColor: color, borderWidth: 2, pointRadius: 0, yAxisID: axis, ...extra
+    });
+    const axis = (position, color, text, extra) => ({
+        type: 'linear', position, ticks: { color },
+        title: { display: true, text, color, font: { size: 10 } },
+        ...(position === 'right' ? { grid: { drawOnChartArea: false } } : {}),
+        ...extra
+    });
+    const build = (canvas, datasets, y, y1) => new Chart(canvas, {
+        type: 'line',
+        data: { datasets },
+        options: {
+            responsive: true,
+            parsing: false,
+            interaction: { mode: 'nearest', axis: 'x', intersect: false },
+            plugins: { legend: { labels: { color: '#e0e0e0', boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+                x: { type: 'logarithmic', ticks: { color: '#aaa', callback: xTickFmt, maxRotation: 0 } },
+                y, y1
+            }
+        }
+    });
+
+    chartHfZ = build(zCanvas, [
+        line('|Z_in(f)| (Ω)', pts(p => Math.max(1e-2, p.Z_in_mag)), '#4fc3f7', 'y'),
+        line('φ(f) (°)', pts(p => Number(p.phi_deg.toFixed(2))), '#ffb74d', 'y1', { borderDash: [4, 3] })
+    ],
+        axis('left', '#4fc3f7', '|Z_in| (Ω)', { type: 'logarithmic' }),
+        axis('right', '#ffb74d', 'φ (°)', { min: -95, max: 95, ticks: { color: '#ffb74d', stepSize: 45 } }));
+
+    if (hf.isTwoPort) {
+        chartHfH = build(hCanvas, [
+            line('|H(f)| = |V_s / V_p|', pts(p => Number(p.H_mag.toFixed(4))), '#ce93d8', 'y'),
+            line('η(f) (%)', pts(p => Number(p.eta_pct.toFixed(2))), '#81c784', 'y1', { backgroundColor: 'rgba(129,199,132,0.12)', fill: true })
+        ],
+            axis('left', '#ce93d8', '|H(f)|', { beginAtZero: true }),
+            axis('right', '#81c784', 'η (%)', { min: 0, max: 100 }));
+    } else {
+        chartHfH = build(hCanvas, [
+            line('Q(f)', pts(p => Number(Math.max(0, p.Q).toFixed(2))), '#81c784', 'y', { backgroundColor: 'rgba(129,199,132,0.12)', fill: true }),
+            line('R_eff(f) (Ω)', pts(p => Math.max(1e-3, p.R_eff)), '#ff7043', 'y1', { borderDash: [4, 3] })
+        ],
+            axis('left', '#81c784', 'Q(f)', { beginAtZero: true }),
+            axis('right', '#ff7043', 'R_eff (Ω)', { type: 'logarithmic' }));
+    }
 }
 
 
 // ----------------------------------------------------------------
 // 10. STANDARD MODE TABLE & FIREBASE ADVANCED AI INTEGRATION
 // ----------------------------------------------------------------
+function renderOptTankPanelUI(s) {
+    const panel = document.getElementById('planarOptTankPanel');
+    if (!panel) return;
+    const isTrafo = (s?.mode === 'transformer' || s?.mode === 'coreless_transformer');
+    const zvsRow = document.getElementById('zvsSwitchToggleRow');
+    const zvsBox = document.getElementById('zvsSwitchBox');
+    if (zvsRow) {
+        zvsRow.classList.toggle('d-none', !isTrafo);
+        zvsRow.classList.toggle('d-flex', isTrafo);
+        zvsRow.style.display = '';
+    }
+    if (zvsBox) zvsBox.style.display = (isTrafo && document.getElementById('enableZvsSwitchCheck')?.checked) ? 'flex' : 'none';
+
+    const opt = s?.opt;
+    const setTxt = (id, txt, color) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = txt;
+        if (color !== undefined) el.style.color = color;
+    };
+
+    setTxt('lbl_zvs_toggle', planarT('planar_zvs_toggle', 'Include MOSFET / GaN switch parameters for ZVS check (C_oss, t_dead)'));
+    setTxt('lbl_zvs_coss', planarT('planar_zvs_coss', 'Switch Output Cap. C_oss [pF] (per FET)'));
+    setTxt('lbl_zvs_tdead', planarT('planar_zvs_tdead', 'Dead Time t_dead [ns]'));
+    setTxt('lbl_opt_balance', planarT('planar_opt_balance', 'iGSE Loss Balance'));
+    setTxt('lbl_opt_pdens', planarT('planar_opt_pdens', 'Box Power Density'));
+    setTxt('lbl_opt_wopt', planarT('planar_opt_wopt', 'Optimal Width (W_opt)'));
+    setTxt('lbl_opt_tank', planarT('planar_opt_tank', 'Tank Parameters'));
+    setTxt('lbl_opt_zvs', planarT('planar_opt_zvs', 'ZVS Margin / C_oss,max'));
+    setTxt('lbl_opt_stress', planarT('planar_opt_stress', 'Gain / Peak Stress'));
+    setTxt('optWidthChartTitle', planarT('planar_opt_chart_w', 'Trace Width W Optimization (P_cu / P_fe / P_tot vs W)'));
+
+    if (!opt) {
+        ['optBalanceOut', 'optBalanceSub', 'optPdensOut', 'optPdensSub', 'optWoptOut', 'optWoptSub',
+            'optTankOut', 'optTankSub', 'optZvsOut', 'optZvsSub', 'optStressOut', 'optStressSub']
+            .forEach(id => setTxt(id, '-', ''));
+        return;
+    }
+
+    setTxt('optTankPanelTitle', opt.isTwoPort
+        ? planarT('planar_opt_title', 'Resonant / ZVS Tank Analysis, iGSE Loss Balance & Trace Width Optimization')
+        : planarT('planar_opt_title_1port', 'iGSE Loss Balance, Power Density & Trace Width (W) Optimization'));
+
+    const modelTag = (s.mode === 'coreless_transformer' && s.corelessStyle !== 'toroid')
+        ? 'Neumann+GL Spiral · Air-Core'
+        : (opt.isCorelessAny ? 'Air-Core' : 'iGSE Core Loss');
+    setTxt('optTankPanelSub', `${modelTag} · V_box = ${opt.boxVol_cm3.toFixed(2)} cm³`);
+
+    if (opt.isCorelessAny) {
+        setTxt('optBalanceOut', 'Air-Core', '#4fc3f7');
+        setTxt('optBalanceSub', `P_cu:${opt.P_cu.toFixed(2)}W · P_diel:${fmtPdielSpan(opt.P_diel)}W`);
+    } else {
+        const dev = opt.lossRatio / Math.max(0.05, opt.snellingOptRatio);
+        const balOk = dev >= 0.45 && dev <= 1.8;
+        const balTxt = balOk
+            ? planarT('planar_opt_bal_ok', 'Balanced ✓')
+            : (dev > 1.8 ? planarT('planar_opt_bal_core', 'Core-loss dominated') : planarT('planar_opt_bal_cu', 'Copper-loss dominated'));
+        setTxt('optBalanceOut', `${opt.lossRatio.toFixed(2)}×`, balOk ? '#81c784' : '#ffb74d');
+        setTxt('optBalanceSub', `Opt 2/β=${opt.snellingOptRatio.toFixed(2)} · ${balTxt}`);
+    }
+
+    if (s.mode === 'air_spiral') {
+        setTxt('optPdensOut', `${opt.boxVol_cm3.toFixed(2)} cm³`, '');
+        setTxt('optPdensSub', `d_out: ${s.d_out_mm.toFixed(1)} mm · h: ${(s.totalPcbThick_mm || 1.6).toFixed(2)} mm`);
+        setTxt('optWoptOut', `${opt.W_opt_mm.toFixed(2)} mm`, '');
+        setTxt('optWoptSub', `Q_max ≈ ${opt.Q_opt_1port.toFixed(0)} (cur W=${s.W_pri_mm.toFixed(2)}mm)`);
+    } else {
+        setTxt('optPdensOut', `${opt.powerDensity_W_cm3.toFixed(1)} W/cm³`, '');
+        setTxt('optPdensSub', `${opt.powerDensity_W_in3.toFixed(0)} W/in³ (${opt.boxVol_cm3.toFixed(1)} cm³)`);
+        setTxt('optWoptOut', `${opt.W_opt_mm.toFixed(2)} mm`, '');
+        setTxt('optWoptSub', `P_min:${opt.P_tot_min_W.toFixed(2)}W (save ${opt.savings_W.toFixed(2)}W)`);
+    }
+
+    const tk = opt.tank;
+    if (tk.chart?.title) setTxt('optTankChartTitle', tk.chart.title);
+
+    if (tk.kind === 'llc') {
+        setTxt('optTankOut', `Ln:${tk.Ln_used.toFixed(1)} · Qe:${tk.Q_e.toFixed(2)}`, '');
+        setTxt('optTankSub', `L_add:${tk.L_add_uH.toFixed(2)}µH · Cr:${tk.C_r_nF.toFixed(1)}nF`);
+        if (tk.zvsPass !== null) {
+            setTxt('optZvsOut', tk.zvsPass ? planarT('planar_zvs_pass', 'ZVS PASS ✓') : planarT('planar_zvs_fail', 'ZVS MARGINAL ⚠'), tk.zvsPass ? '#81c784' : '#ef5350');
+            setTxt('optZvsSub', `L_m,max:${tk.L_m_max_uH.toFixed(1)}µH (C_oss:${tk.userCoss_pF}pF)`);
+        } else {
+            setTxt('optZvsOut', `≤ ${tk.C_oss_max_pF.toFixed(0)} pF`, '#4fc3f7');
+            setTxt('optZvsSub', `t_dead=${tk.t_dead_ns.toFixed(0)} ns · R_e=${tk.R_e.toFixed(1)} Ω`);
+        }
+        setTxt('optStressOut', `Mg,pk:${tk.Mg_peak.toFixed(2)}×`, tk.Mg_peak >= tk.Mg_req_max ? '#81c784' : '#ef5350');
+        setTxt('optStressSub', tk.lgRecLlc_mm
+            ? `Req:${tk.Mg_req_max.toFixed(2)}× · Add gap ≈${tk.lgRecLlc_mm.toFixed(2)}mm`
+            : `Req:${tk.Mg_req_max.toFixed(2)}× · f_p:${formatFreqShort(tk.f_p_Hz)}`);
+    } else if (tk.kind === 'flyback_qr') {
+        setTxt('optTankOut', `Zn:${tk.Z_n.toFixed(0)} Ω`, '');
+        setTxt('optTankSub', `f_val:${formatFreqShort(tk.f_valley_Hz)} · C:${tk.C_tot_pF.toFixed(0)}pF`);
+        setTxt('optZvsOut', tk.zvsPass ? 'QR ZVS ✓' : `Valley ${tk.V_ds_valley.toFixed(0)}V`, tk.zvsPass ? '#81c784' : '#ffb74d');
+        setTxt('optZvsSub', `V_r:${tk.V_r.toFixed(1)}V vs V_in:${(s.vinNom || 48).toFixed(0)}V`);
+        setTxt('optStressOut', `V_ds,pk:${tk.V_ds_pk.toFixed(0)} V`, '');
+        setTxt('optStressSub', `Leak spike: +${tk.V_spike.toFixed(0)} V`);
+    } else if (tk.kind === 'dab') {
+        setTxt('optTankOut', `φ:${tk.phi_nom_deg.toFixed(1)}°`, '');
+        setTxt('optTankSub', `L_ser:${tk.L_ser_uH.toFixed(2)}µH (L_add:${tk.L_add_uH.toFixed(2)}µH)`);
+        if (tk.userCoss_pF) {
+            setTxt('optZvsOut', tk.zvsPass ? planarT('planar_zvs_pass', 'ZVS PASS ✓') : planarT('planar_zvs_fail', 'ZVS MARGINAL ⚠'), tk.zvsPass ? '#81c784' : '#ef5350');
+            setTxt('optZvsSub', `L_m,max:${tk.L_m_max_uH.toFixed(1)}µH · C_oss:${tk.userCoss_pF}pF`);
+        } else {
+            setTxt('optZvsOut', `≤ ${tk.C_oss_max_pF.toFixed(0)} pF`, '#4fc3f7');
+            setTxt('optZvsSub', `t_dead=${tk.t_dead_ns.toFixed(0)} ns`);
+        }
+        setTxt('optStressOut', `P_max:${tk.P_max_min.toFixed(0)} W`, tk.P_max_min >= (s.Pout || 1) ? '#81c784' : '#ef5350');
+        setTxt('optStressSub', `@V_in,min · @V_nom:${tk.P_max_nom.toFixed(0)} W`);
+    } else if (tk.kind === 'forward_clamp') {
+        setTxt('optTankOut', `D:${(tk.D_fwd_nom * 100).toFixed(1)}%`, '');
+        setTxt('optTankSub', `E_lk:${tk.E_lk_full_uJ.toFixed(2)}µJ · P_lk:${tk.P_lk_full_W.toFixed(2)}W`);
+        if (tk.userCoss_pF) {
+            setTxt('optZvsOut', `P_coss:${tk.P_coss_W.toFixed(2)} W`, '#ffb74d');
+            setTxt('optZvsSub', `Hard-Sw (C_oss:${tk.userCoss_pF}pF)`);
+        } else {
+            setTxt('optZvsOut', 'Hard-Sw / Clamp', '#ffb74d');
+            setTxt('optZvsSub', `Reset / Active-Clamp`);
+        }
+        setTxt('optStressOut', `V_ds,pk:${tk.V_ds_pk.toFixed(0)} V`, '');
+        setTxt('optStressSub', `Reset stress @ V_in,max`);
+    } else if (tk.kind === 'pwm_zvs') {
+        setTxt('optTankOut', `Z_ch:${tk.Z_ch.toFixed(1)} Ω`, '');
+        setTxt('optTankSub', `Q_src:${tk.Q_src.toFixed(3)} · L_lk:${(s.L_lk_uH || 0).toFixed(3)}µH`);
+        if (tk.zvsPass !== null) {
+            setTxt('optZvsOut', tk.zvsPass ? planarT('planar_zvs_pass', 'ZVS PASS ✓') : planarT('planar_zvs_fail', 'ZVS MARGINAL ⚠'), tk.zvsPass ? '#81c784' : '#ef5350');
+            setTxt('optZvsSub', `E_ind:${tk.E_ind_full_uJ.toFixed(2)} vs E_coss:${tk.E_coss_uJ.toFixed(2)} µJ`);
+        } else {
+            setTxt('optZvsOut', `≤ ${tk.C_oss_max_pF.toFixed(0)} pF`, '#4fc3f7');
+            setTxt('optZvsSub', `t_dead=${tk.t_dead_ns.toFixed(0)} ns`);
+        }
+        setTxt('optStressOut', `E_ind:${tk.E_ind_full_uJ.toFixed(2)} µJ`, '');
+        setTxt('optStressSub', `Full-load inductive energy`);
+    } else {
+        setTxt('optTankOut', `L = ${s.L_uH.toFixed(2)} µH`, '');
+        setTxt('optTankSub', `1-Port ${s.mode === 'air_spiral' ? 'Air Spiral' : 'Planar Inductor'}`);
+        setTxt('optZvsOut', s.mode === 'air_spiral' ? `Q = ${(s.Q_est || 0).toFixed(0)}` : `l_g = ${(s.gap_mm || 0).toFixed(2)} mm`, '#4fc3f7');
+        setTxt('optZvsSub', s.mode === 'air_spiral' ? `C_tune = ${(s.C_tune_pF || 0).toFixed(1)} pF` : `W_max = ${s.Wmax_uWs || 0} µWs`);
+        setTxt('optStressOut', s.mode === 'air_spiral' ? `ρ = ${(s.rho_fill * 100).toFixed(1)}%` : `B_pk = ${(s.B_pk_mT || 0).toFixed(0)} mT`, '');
+        setTxt('optStressSub', s.mode === 'air_spiral' ? `d_in = ${(s.d_in_mm || 0).toFixed(1)} mm` : `ΔB = ${(s.deltaB_mT || 0).toFixed(0)} mT`);
+    }
+}
+
+function renderOptTankCharts(s) {
+    if (typeof Chart === 'undefined') return;
+    const opt = s?.opt;
+    const tCanvas = document.getElementById('optTankChart');
+    const wCanvas = document.getElementById('optWidthChart');
+    if (chartOptTank) { chartOptTank.destroy(); chartOptTank = null; }
+    if (chartOptWidth) { chartOptWidth.destroy(); chartOptWidth = null; }
+    if (!opt || !tCanvas || !wCanvas) return;
+
+    const ch = opt.tank?.chart;
+    if (ch) {
+        const dualAxis = ['inductor_gap', 'air_q', 'forward_clamp'].includes(opt.tank.kind);
+        const datasets = [
+            { label: ch.ds1.label, data: ch.ds1.data, borderColor: ch.ds1.color, borderWidth: 2, pointRadius: 0, yAxisID: 'y' },
+            { label: ch.ds2.label, data: ch.ds2.data, borderColor: ch.ds2.color, borderDash: [4, 3], borderWidth: 1.8, pointRadius: 0, yAxisID: dualAxis ? 'y1' : 'y' }
+        ];
+        if (ch.refLineY && ch.ds1.data.length >= 2) {
+            const x0 = ch.ds1.data[0].x, x1 = ch.ds1.data[ch.ds1.data.length - 1].x;
+            datasets.push({
+                label: `Target (${ch.refLineY.toFixed(2)})`,
+                data: [{ x: x0, y: ch.refLineY }, { x: x1, y: ch.refLineY }],
+                borderColor: '#ef5350', borderDash: [6, 4], borderWidth: 1.4, pointRadius: 0, yAxisID: 'y'
+            });
+        }
+        const scales = {
+            x: { type: 'linear', ticks: { color: '#aaa' }, title: { display: true, text: ch.xLabel, color: '#aaa', font: { size: 10 } } },
+            y: { position: 'left', beginAtZero: true, ticks: { color: ch.ds1.color }, title: { display: true, text: ch.ds1.yLabel, color: ch.ds1.color, font: { size: 10 } } }
+        };
+        if (dualAxis) {
+            scales.y1 = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { color: ch.ds2.color }, title: { display: true, text: ch.ds2.yLabel, color: ch.ds2.color, font: { size: 10 } } };
+        }
+        chartOptTank = new Chart(tCanvas, {
+            type: 'line',
+            data: { datasets },
+            options: {
+                responsive: true, parsing: false,
+                interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                plugins: { legend: { labels: { color: '#e0e0e0', boxWidth: 12, font: { size: 11 } } } },
+                scales
+            }
+        });
+    }
+
+    if (opt.wSweep.length >= 2) {
+        const wDs = [
+            { label: 'P_tot (W)', data: opt.wSweep.map(p => ({ x: Number(p.W_mm.toFixed(3)), y: Number(p.P_tot_W.toFixed(3)) })), borderColor: '#ffb74d', backgroundColor: 'rgba(255,183,77,0.12)', fill: true, borderWidth: 2.2, pointRadius: 0 },
+            { label: 'P_cu (W)', data: opt.wSweep.map(p => ({ x: Number(p.W_mm.toFixed(3)), y: Number(p.P_cu_W.toFixed(3)) })), borderColor: '#4fc3f7', borderDash: [4, 3], borderWidth: 1.7, pointRadius: 0 }
+        ];
+        if (!opt.isCorelessAny) {
+            wDs.push({ label: 'P_fe iGSE (W)', data: opt.wSweep.map(p => ({ x: Number(p.W_mm.toFixed(3)), y: Number(p.P_fe_W.toFixed(3)) })), borderColor: '#ef5350', borderDash: [2, 3], borderWidth: 1.5, pointRadius: 0 });
+        }
+        chartOptWidth = new Chart(wCanvas, {
+            type: 'line',
+            data: { datasets: wDs },
+            options: {
+                responsive: true, parsing: false,
+                interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                plugins: { legend: { labels: { color: '#e0e0e0', boxWidth: 12, font: { size: 11 } } } },
+                scales: {
+                    x: { type: 'linear', ticks: { color: '#aaa' }, title: { display: true, text: 'Primary Trace Width W_pri (mm)', color: '#aaa', font: { size: 10 } } },
+                    y: { beginAtZero: true, ticks: { color: '#ffb74d' }, title: { display: true, text: 'Loss (W)', color: '#ffb74d', font: { size: 10 } } }
+                }
+            }
+        });
+    }
+}
+
 function installPlanarApiInterceptor() {
     if (!window.apiService || window.apiService._planarPatched) return;
     const origSingle = window.apiService.runSmpsOptimizationSingle.bind(window.apiService);
@@ -4745,16 +6107,20 @@ function installPlanarApiInterceptor() {
             payload.coilWire_Irms = s.I_pri_rms || 1;
 
             if (isIsolatedPlanarTrafo) {
-                payload.topology = (s.topo === 'forward') ? 'forward' : 'bridge';
+                payload.topology = (s.topo === 'forward') ? 'forward'
+                    : ((s.topo === 'llc_fb' || s.topo === 'llc_hb') ? 'llc'
+                        : (s.topo === 'dab' ? 'dab' : 'bridge'));
                 payload.D_switch = (s.topo === 'forward') ? D_used : 0.5;
-                payload.volt_sec = (s.topo === 'half_bridge' || s.topo === 'llc_hb')
-                    ? ((vinNom / 2) * (D_used / f_sw_hz))
-                    : ((s.topo === 'forward' ? vinMin : vinNom) * (D_used / f_sw_hz));
+                const vPri = (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? vinNom / 2 : (s.topo === 'forward' ? vinMin : vinNom);
+                const dBridgeHalf = Math.min(0.49, D_used <= 0.50 ? D_used : D_used / 2);
+                const dVs = (s.topo === 'forward') ? D_used
+                    : (['llc_fb', 'llc_hb', 'dab'].includes(s.topo) ? 0.5 : dBridgeHalf);
+                payload.volt_sec = vPri * (dVs / f_sw_hz);
                 payload.turnsRatio = s.n_eff || s.turnsRatio || 1;
 
                 payload.hasVeOpt = true;
                 payload.veOpt = s.VeOpt_mm3 || payload.veOpt || 1000;
-                payload.trafoGapReq = "ungapped_only";
+                payload.trafoGapReq = (s.gap_mm > 0) ? "gapped_only" : "ungapped_only";
 
                 payload.hasWmax = false;
                 payload.wmax = 0;
@@ -4802,7 +6168,10 @@ function installPlanarApiInterceptor() {
                 coreClearance_mm: s.clearance_mm,
                 prepreg_mm: s.h_ins_mm,
                 interleaving: s.interleaving,
-                secConnectionMode: s.secConnMode
+                secConnectionMode: s.secConnMode,
+                er: s.diel?.er || 4.4,
+                tanD: s.diel?.tanD || 0.02,
+                vPriNom: (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? (vinNom / 2) : vinNom
             };
         }
 
