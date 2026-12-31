@@ -1150,7 +1150,6 @@ async function optimizeCores(
                             w_width = planarWin.width;
                             w_height = planarWin.height;
                         } else if (familyType === "RM" || familyType === "PQ" || familyType === "PM") {
-                            // Orijinal standart trafo/bobin pencere hesabı (PM 114/93 vb. ile tam uyumlu)
                             if (dimA > 0 && dimD > 0) w_width = (dimA - dimD) / 3;
                             else if (dimE > 0 && dimD > 0) w_width = (dimE - dimD) / 2;
                             if (dimF > 0) w_height = dimF;
@@ -1332,7 +1331,6 @@ async function optimizeCores(
                             total_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target) * packing_and_insulation_factor;
                         }
 
-                        // Gerçekçi Ku limitleri (Planar PCB'de Ku_limit 0.65 değil ~0.18'dir!)
                         let Ku_limit = 0.40;
                         if (familyType === "RM" || familyType === "PQ" || familyType === "PM" || familyType === "EP" || familyType === "P") Ku_limit = 0.30;
                         if (isToroid) Ku_limit = 0.35;
@@ -2400,7 +2398,7 @@ function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op 
     const getNomMm = (field) => {
         if (!field) return 0;
         const v = typeof field === 'number' ? field : (field.nominal ?? field.maximum ?? field.minimum ?? 0);
-        return v > 0 && v < 0.2 ? v * 1000 : v; // metre -> mm dönüşümü
+        return v > 0 && v < 0.2 ? v * 1000 : v;
     };
 
     if (Array.isArray(wiresData)) {

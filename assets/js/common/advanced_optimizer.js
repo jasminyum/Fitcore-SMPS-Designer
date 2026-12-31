@@ -875,7 +875,11 @@ window.render3DCore = async function (coreDataString) {
     }
 
     const coreGroup = new THREE.Group();
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.55, metalness: 0.48 });
+    const coreMat = new THREE.MeshStandardMaterial({
+        color: isPlanarPCBView ? 0x5c6774 : 0x30343b,
+        roughness: isPlanarPCBView ? 0.48 : 0.55,
+        metalness: isPlanarPCBView ? 0.28 : 0.48
+    });
     const priMat = new THREE.MeshStandardMaterial({ color: 0xc87533, roughness: 0.35, metalness: 0.78 });
     const secMat = new THREE.MeshStandardMaterial({ color: 0x9e2a2b, roughness: 0.42, metalness: 0.65 });
 
@@ -1190,7 +1194,16 @@ window.render3DCore = async function (coreDataString) {
             return halfGroup;
         }
 
-        coreGroup.add(createCoreHalf(true, false), createCoreHalf(false, isPlanarEPLT));
+        const topCoreHalf = createCoreHalf(true, false);
+        const botCoreHalf = createCoreHalf(false, isPlanarEPLT);
+        if (isPlanarPCBView) {
+            // Kapalı montajda üst plaka bacakları ve pencere sargılarını örter.
+            // Sayfa 3D görünümüyle aynı şekilde yarıları ayır ki E profili ve bakır izler okunsun.
+            const explodeMm = Math.max(3.4, Math.min(6.2, effectiveWinHalfH * 0.9));
+            topCoreHalf.position.y = explodeMm;
+            botCoreHalf.position.y = -explodeMm;
+        }
+        coreGroup.add(topCoreHalf, botCoreHalf);
 
         const backArea = isPotCore ? (Math.PI * Math.pow(A / 2, 2)) : (A * C);
         const centerArea = isUCore ? 0 : (isRoundCenter ? (Math.PI * Math.pow(centerW / 2, 2)) : (centerW * centerDepth));
@@ -1631,8 +1644,23 @@ window.render3DCore = async function (coreDataString) {
         weightDispEl.title = sanitizeHTML(`${lblCoreW}: ${coreWeightGrams.toFixed(1)}g | ${lblCuW}: ${copperWeightGrams.toFixed(1)}g`);
     }
 
-    camera.position.set(maxSceneDim * 1.45, maxSceneDim * 1.15, maxSceneDim * 1.75);
-    camera.lookAt(0, 0, 0);
+    if (isPlanarPCBView) {
+        const fitBox = new THREE.Box3().setFromObject(coreGroup);
+        const fitSize = fitBox.getSize(new THREE.Vector3());
+        const fitCenter = fitBox.getCenter(new THREE.Vector3());
+        const vFov = camera.fov * Math.PI / 180;
+        const viewAspect = Math.max(camera.aspect || 1.6, 1);
+        const fitH = Math.max(fitSize.y * 1.35, 14);
+        const fitW = Math.max(fitSize.x, fitSize.z, 20);
+        const distH = (fitH * 0.62) / Math.tan(vFov / 2);
+        const distW = (fitW * 0.58) / (Math.tan(vFov / 2) * viewAspect);
+        const dist = Math.max(distH, distW, 32);
+        camera.position.set(fitCenter.x + dist * 0.58, fitCenter.y + dist * 0.46, fitCenter.z + dist * 0.74);
+        camera.lookAt(fitCenter);
+    } else {
+        camera.position.set(maxSceneDim * 1.45, maxSceneDim * 1.15, maxSceneDim * 1.75);
+        camera.lookAt(0, 0, 0);
+    }
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
