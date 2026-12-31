@@ -308,6 +308,16 @@ function getDowellRacFactor(
     return (Number.isFinite(Fr_modified) && Fr_modified >= 1 ? Fr_modified : (Number.isFinite(Fr_classic) && Fr_classic >= 1 ? Fr_classic : 1.0));
 }
 
+function calcPlanarDowellFrServer(t_m, delta_m, eta, m) {
+    const X = (t_m / Math.max(delta_m, 1e-7)) * Math.sqrt(Math.max(0.1, Math.min(1.0, eta)));
+    if (X < 0.05) return 1.0;
+    const k = (2 * (m * m - 1)) / 3;
+    if (X > 15) return X * (1 + k);
+    const M = (Math.sinh(2 * X) + Math.sin(2 * X)) / Math.max(1e-12, Math.cosh(2 * X) - Math.cos(2 * X));
+    const D = (Math.sinh(X) - Math.sin(X)) / Math.max(1e-12, Math.cosh(X) + Math.cos(X));
+    return Math.max(1.0, X * (M + k * D));
+}
+
 function sanitizeForJSON(value) {
     if (typeof value === 'number') {
         return Number.isFinite(value) ? value : null;
@@ -623,6 +633,30 @@ function calculateLoss_iGSE_Dynamic(k_steinmetz, alpha, beta, f_kHz, delta_B_mT,
     };
 }
 
+function getPhysicalMaxFreqHz(materialName, matData, isPowderCore) {
+    const mOnly = String(materialName || "").trim().toLowerCase();
+    const s = `${matData?.materialComposition || ""} ${matData?.name || ""} ${mOnly}`.toLowerCase();
+    if (/\b67\b/i.test(s)) return 50e6;
+    if (/nizn|\b61\b|4f\d|4s\d|4c\d|\b43\b|\b52\b/i.test(s)) {
+        if (/\b61\b/i.test(s)) return 25e6;
+        if (/4f1|4c65|\b52\b|\b43\b/i.test(s)) return 15e6;
+        return 25e6;
+    }
+    if (isPowderCore) {
+        if (/mix\s*(2|6|10|17)\b/i.test(s)) return 50e6;
+        return 2e6;
+    }
+    if (/3f5|ml9[15]|dmr53/i.test(s)) return 5e6;
+    if (/pc200|3f46|3f45|n59/i.test(s)) return 4e6;
+    if (/3f4\b/i.test(s)) return 3e6;
+    if (/n49|3f36|3f3|pc50|dmr51|tpw33/i.test(s)) return 2e6;
+    if (/n27|n67|n87|3c81|3c90|pc40|\b77\b|\b78\b|cf139/i.test(s)) return 500e3;
+    if (/n92|n95|n97|n99|3c92|3c94|3c95|3c96|3c97|pc47|pc95|\b95\b|\b98\b|dmr44|dmr95|tp4a|cf29[57]/i.test(s) || /^[prf]$/i.test(mOnly)) {
+        return 750e3;
+    }
+    return 1e6;
+}
+
 async function optimizeCores(
     reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, volt_sec,
     gapRequirement, componentType, dbData, staticDbsPayload,
@@ -665,6 +699,8 @@ async function optimizeCores(
                     return;
                 }
 
+                const isNiZnCore = /nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d|4c\d/i.test(materialLower);
+
                 let isGapped = false;
 
                 if (gappingInfo && gappingInfo.length > 0) isGapped = true;
@@ -672,7 +708,7 @@ async function optimizeCores(
                 else if (isPowderCore) isGapped = true;
 
                 if (gapRequirement === "ungapped_only" && isGapped) return;
-                if (gapRequirement === "gapped_only" && !isGapped) return;
+                if (gapRequirement === "gapped_only" && !isGapped && !isNiZnCore) return;
 
                 let datasheet_gap_mm = 0;
                 if (gappingInfo && gappingInfo.length > 0) {
@@ -728,16 +764,27 @@ async function optimizeCores(
                     AL = core.AL * 1e-9;
                 }
 
-                if ((!Ae || !le || !AL) && (core.customStructure === "planar" || isPlanarCoreRecord(core, dbData.coreShapes))) {
+                if ((!Ae || !le || !AL || (isNiZnCore && !raw_AL_db)) && (core.customStructure === "planar" || isPlanarCoreRecord(core, dbData.coreShapes))) {
                     const mag = resolvePlanarMagnetics(shapeName || core.name, shapeInfo, core.functionalDescription?.material || core.name);
                     if (mag) {
                         if (!Ae || isNaN(Ae) || Ae <= 0) Ae = mag.Ae * 1e-6;
                         if (!le || isNaN(le) || le <= 0) le = mag.le * 1e-3;
                         if (!Amin || isNaN(Amin) || Amin <= 0) Amin = (mag.Amin || mag.Ae) * 1e-6;
-                        if (!AL || isNaN(AL) || AL <= 0) {
+                        if (!AL || isNaN(AL) || AL <= 0 || (isNiZnCore && !raw_AL_db)) {
                             AL = mag.al_nH * 1e-9;
                             fallback_AL = AL;
                         }
+                    }
+                }
+                if (isNiZnCore && !raw_AL_db && Ae > 0 && le > 0) {
+                    const muNiZn = /\b67\b/.test(materialLower) ? 40
+                        : (/4f1/.test(materialLower) ? 80
+                            : (/\b61\b|4c65/.test(materialLower) ? 125
+                                : (/\b52\b/.test(materialLower) ? 250 : 800)));
+                    const alNiZn = (mu0 * muNiZn * Ae) / le;
+                    if (AL > alNiZn * 1.8) {
+                        AL = alNiZn;
+                        fallback_AL = AL;
                     }
                 }
 
@@ -746,7 +793,7 @@ async function optimizeCores(
                 if (base_AL > 0 && Ae > 0 && le > 0) {
                     mu_i = (base_AL * le) / (mu0 * Ae);
                 }
-                if (!isPowderCore && mu_i < 500) {
+                if (!isPowderCore && !isNiZnCore && mu_i < 500) {
                     mu_i = 2000;
                 }
 
@@ -793,12 +840,14 @@ async function optimizeCores(
                     else dynamic_B_sat_T = 1.0;
                 } else {
                     let B_base = 0.48;
-                    if (materialLower.includes("n27") || materialLower.includes("3c81") || materialLower.includes("n87")) {
+                    if (isNiZnCore) {
+                        B_base = /\b(61|67)\b/.test(materialLower) ? 0.25 : 0.34;
+                    } else if (materialLower.includes("n27") || materialLower.includes("3c81") || materialLower.includes("n87")) {
                         B_base = 0.45;
                     }
                     let currentTemp = Math.max(25, Math.min(150, T_op));
                     dynamic_B_sat_T = B_base - ((currentTemp - 25) * 0.0013);
-                    dynamic_B_sat_T = Math.max(0.25, Math.min(0.55, dynamic_B_sat_T));
+                    dynamic_B_sat_T = Math.max(0.20, Math.min(0.55, dynamic_B_sat_T));
                 }
 
                 const wf = getEffectiveWaveformParams(topology, smpsMode, D_switch, extraModeParams);
@@ -866,7 +915,7 @@ async function optimizeCores(
                     // Assign generic Steinmetz parameters based on material properties (Corrected multipliers for Hz, Tesla -> W/m³)
                     const matString = comp + " " + mName;
 
-                    if (/nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d/i.test(matString)) {
+                    if (/nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d|4c\d/i.test(matString)) {
                         dbMatParams = { k: 0.79244, alpha: 1.6, beta: 2.6 };
 
                     } else if (/mnzn|3c\d*|3f\d*|n27|n49|n87|n92|n95|n97|n99|pc\d+|tp\d+|mb\d+|ml\d+|\bp[45]\d*|\b7[789]\b/i.test(matString)) {
@@ -878,9 +927,15 @@ async function optimizeCores(
                     } else {
                         dbMatParams = { k: 0.16917, alpha: 1.65, beta: 2.5 };
                     }
-                    const isNiZnMat = /nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d/i.test(matString);
-                    matAbsMinFreq = isNiZnMat ? 1000000 : 10000;
-                    matAbsMaxFreq = isNiZnMat ? 25000000 : 1000000;
+                    const isNiZnMat = /nizn|\b43\b|\b52\b|\b61\b|\b67\b|4f\d|4s\d|4c\d/i.test(matString);
+                    const isHfMnZn = /pc200|3f4|3f46|3f5|n49|3f36/i.test(matString);
+                    matAbsMinFreq = isNiZnMat ? 1000000 : (isHfMnZn ? 200000 : 10000);
+                    matAbsMaxFreq = isNiZnMat ? 25000000 : (isHfMnZn ? 4000000 : 1000000);
+                }
+
+                const physMaxFreq = getPhysicalMaxFreqHz(materialName, matData, isPowderCore);
+                if (!Number.isFinite(matAbsMaxFreq) || matAbsMaxFreq <= 0 || matAbsMaxFreq > physMaxFreq) {
+                    matAbsMaxFreq = physMaxFreq;
                 }
 
                 if (!dbMatParams) return;
@@ -1045,6 +1100,8 @@ async function optimizeCores(
                 }
 
                 let copper_loss_W = 0;
+                let diel_loss_W = 0;
+                let planarFrPri = null, planarFrSec = null, planarLlkUh = null, planarCwwPf = null, planarSrfKhz = null;
                 let cornerWorst = null; // [FIX-1] worst Vin corner (flux + loss) for CRM/DCM flyback
                 let windowPenalty = 1.0;
                 let windowExceeded = false;
@@ -1226,16 +1283,42 @@ async function optimizeCores(
                         const MLT_m = (4 * Math.sqrt(Ae_mm2_est) + Math.PI * Math.max(1.0, w_width)) * 1e-3;
 
                         const delta_m = Math.sqrt(rho_cu_T / (Math.PI * f_sw_hz * mu0));
-                        const X_cu = (t_cu_mm * 1e-3) / Math.max(delta_m, 1e-7);
-                        const m_ilv = planarConfig.interleaving === "non_interleaved" ? Math.max(1, priSer) : (planarConfig.interleaving === "sandwich" ? 1.5 : 1.05);
-                        const Fr_pcb = Math.max(1.0, 1.0 + 0.12 * Math.pow(X_cu, 2) + 0.22 * (m_ilv * m_ilv - 1) * Math.pow(X_cu, 2));
+                        const t_cu_m = t_cu_mm * 1e-3;
+                        const ilv = planarConfig.interleaving;
+                        const p_int = !isTrafoComp ? 1
+                            : (ilv === "non_interleaved" ? 1 : (ilv === "sandwich" ? 2 : Math.max(2, pcbLayers - 1)));
+                        const m_eff_pri = !isTrafoComp ? Math.max(1, pcbLayers)
+                            : (ilv === "non_interleaved" ? Math.max(1, priSer) : (ilv === "sandwich" ? Math.max(1, priSer * 0.65) : 1.0));
+                        const m_eff_sec = !isTrafoComp ? 1.0
+                            : (ilv === "non_interleaved" ? Math.max(1, secL) : (ilv === "sandwich" ? Math.max(1, secL * 0.5) : 1.0));
 
-                        const R_dc_pri = (rho_cu_T * N1_calc * MLT_m) / ((W_pri_used * 1e-3) * (t_cu_mm * 1e-3) * priPar);
-                        copper_loss_W = safe_pri_Irms * safe_pri_Irms * R_dc_pri * Fr_pcb;
+                        planarFrPri = calcPlanarDowellFrServer(t_cu_m, delta_m, W_pri_used / Math.max(0.05, W_pri_used + S_mm), m_eff_pri);
+                        planarFrSec = isTrafoComp ? calcPlanarDowellFrServer(t_cu_m, delta_m, W_sec_used / Math.max(0.05, W_sec_used + S_mm), m_eff_sec) : 1.0;
+
+                        const R_dc_pri = (rho_cu_T * N1_calc * MLT_m) / ((W_pri_used * 1e-3) * t_cu_m * priPar);
+                        copper_loss_W = safe_pri_Irms * safe_pri_Irms * R_dc_pri * planarFrPri;
 
                         if (isTrafoComp && N2_calc > 0) {
-                            const R_dc_sec = (rho_cu_T * N2_calc * MLT_m) / ((W_sec_used * 1e-3) * (t_cu_mm * 1e-3) * secPar);
-                            copper_loss_W += safe_sec_Irms * safe_sec_Irms * R_dc_sec * Fr_pcb;
+                            const R_dc_sec = (rho_cu_T * N2_calc * MLT_m) / ((W_sec_used * 1e-3) * t_cu_m * secPar);
+                            copper_loss_W += safe_sec_Irms * safe_sec_Irms * R_dc_sec * planarFrSec;
+
+                            // L_lk, C_ww, dielektrik kayıp ve f_SRF tahmini
+                            const bw_m = Math.max(1e-3, usableWinW * 1e-3);
+                            planarLlkUh = mu0 * N1_calc * N1_calc * (MLT_m / bw_m) / (p_int * p_int) *
+                                ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * prepreg_mm * 1e-3)) * 1e6;
+                            const er_pcb = parseFloat(planarConfig.er) || 4.4;
+                            const tanD_pcb = parseFloat(planarConfig.tanD) || 0.02;
+                            const areaP_m2 = (W_pri_used * 1e-3) * MLT_m * (N1_calc / Math.max(1, priSer));
+                            const areaS_m2 = (W_sec_used * 1e-3) * MLT_m * (N2_calc / Math.max(1, secSer));
+                            const C_ww_F = 8.854e-12 * er_pcb * (Math.min(areaP_m2, areaS_m2) / (prepreg_mm * 1e-3)) * p_int;
+                            planarCwwPf = C_ww_F * 1e12;
+                            const vDielRms = 0.5 * (parseFloat(planarConfig.vPriNom) || 48);
+                            diel_loss_W = 2 * Math.PI * f_sw_hz * C_ww_F * vDielRms * vDielRms * tanD_pcb;
+
+                            const Lm_H_est = Math.max(1e-10, AL * N1_calc * N1_calc);
+                            const n_est = Math.max(0.1, N1_calc / Math.max(1, N2_calc));
+                            const C_srf_F = Math.max(0.2e-12, C_ww_F * Math.pow(1 - 1 / n_est, 2) + 0.1 * C_ww_F);
+                            planarSrfKhz = (1 / (2 * Math.PI * Math.sqrt(Lm_H_est * C_srf_F))) / 1000;
                         }
                         wire_d_pri_mm = W_pri_used;
                         isLitz = false;
@@ -1343,7 +1426,7 @@ async function optimizeCores(
 
                 const core_loss_W = Pv_W_m3 * Aele;
                 const lossFactor = core_loss_W;
-                const totalLossW = core_loss_W + copper_loss_W;
+                const totalLossW = core_loss_W + copper_loss_W + diel_loss_W;
 
                 const est_Rth_CW = 48.0 * Math.pow(Math.max(0.25, volume_cm3), -0.54);
                 const est_deltaT_C = totalLossW * est_Rth_CW;
@@ -1358,6 +1441,11 @@ async function optimizeCores(
                 }
                 if (isPlanarPcbMode && est_deltaT_C > 45) {
                     overLossPenalty *= Math.max(0.06, Math.pow(45 / est_deltaT_C, 2.2));
+                }
+                if (isPlanarPcbMode && planarSrfKhz > 0) {
+                    const srfRatio = f_kHz / planarSrfKhz;
+                    if (srfRatio >= 0.90) overLossPenalty *= 0.08;
+                    else if (srfRatio >= 0.50) overLossPenalty *= Math.max(0.35, 1 - (srfRatio - 0.50));
                 }
 
                 // [FIX-1] achieved inductance far from target => soft penalty beyond +-15 %
@@ -1470,6 +1558,12 @@ async function optimizeCores(
                     coreLossW: core_loss_W,
                     copperLossW: copper_loss_W,
                     totalLossW: totalLossW,
+                    planarFrPri: planarFrPri ? Number(planarFrPri.toFixed(2)) : null,
+                    planarFrSec: planarFrSec ? Number(planarFrSec.toFixed(2)) : null,
+                    planarLlkUh: planarLlkUh !== null ? Number(planarLlkUh.toFixed(3)) : null,
+                    planarCwwPf: planarCwwPf !== null ? Number(planarCwwPf.toFixed(1)) : null,
+                    planarDielLossW: diel_loss_W > 0 ? Number(diel_loss_W.toFixed(4)) : 0,
+                    planarSrfKhz: planarSrfKhz ? Number(planarSrfKhz.toFixed(0)) : null,
                     bmax: Bmax_calc_mT,
                     n1_calc: N1_calc,
                     n2_calc: n2_calc,
@@ -1572,6 +1666,7 @@ async function optimizeCores(
         }
 
         let matSuitability = 1.0;
+        let freqScoreMult = 1.0;
         let matNote = "";
         const f_Hz = f_sw_hz;
 
@@ -1579,7 +1674,11 @@ async function optimizeCores(
             matSuitability = 0.6 + (0.4 * (f_Hz / c.matAbsMinFreq));
             matNote = ` Operating frequency is below the material's ideal frequency band (${(c.matAbsMinFreq / 1000).toFixed(0)} kHz). (Multiplier: ${matSuitability.toFixed(2)}).`;
         } else if (f_Hz > c.matAbsMaxFreq) {
-            matSuitability = Math.max(0.4, 1.0 - ((f_Hz - c.matAbsMaxFreq) / c.matAbsMaxFreq));
+            const overRatio = f_Hz / Math.max(1, c.matAbsMaxFreq);
+            matSuitability = overRatio > 2.0
+                ? Math.max(0.05, 0.40 / overRatio)
+                : Math.max(0.4, 1.0 - ((f_Hz - c.matAbsMaxFreq) / c.matAbsMaxFreq));
+            freqScoreMult = Math.max(0.08, 1.0 / Math.pow(overRatio, 1.4));
             matNote = ` WARNING: Operating frequency exceeds the material's supported maximum frequency (${(c.matAbsMaxFreq / 1000).toFixed(0)} kHz)! Losses may drastically increase (Multiplier: ${matSuitability.toFixed(2)}).`;
         } else {
             matSuitability = 1.2;
@@ -1595,6 +1694,9 @@ async function optimizeCores(
                 c.igseBreakdown.note += `ATTENTION: Wrappers do not fit in the window (Quiet Issue)! Shown to the user, but penalized by the algorithm.`;
             }
             c.igseBreakdown.note += ` Loss Distribution: Core ${c.coreLossW.toFixed(3)}W + Copper ${c.copperLossW.toFixed(3)}W = Total ${c.totalLossW.toFixed(3)}W.`;
+            if (c.planarSrfKhz) {
+                c.igseBreakdown.note += ` Planar HF: Fr=${c.planarFrPri}x, L_lk=${c.planarLlkUh}µH, C_ww=${c.planarCwwPf}pF, P_diel=${c.planarDielLossW}W, f_SRF≈${c.planarSrfKhz}kHz.`;
+            }
         }
 
         let internalWindowModifier = 1.0;
@@ -1676,7 +1778,7 @@ async function optimizeCores(
             (weights.size * fSize) +
             (weights.eff * fEff) +
             ((weights.mfg || 0) * fMfg)
-        ) * 100;
+        ) * 100 * freqScoreMult;
         c.fuzzyScore = Math.max(0.01, Math.min(100, rawFuzzyScore));
     });
 
