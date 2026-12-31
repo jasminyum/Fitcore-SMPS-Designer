@@ -2622,9 +2622,15 @@ function renderAdvancedResults(res, skinDepthD, states) {
         ? (document.getElementById('planarTopology')?.value || '').toLowerCase()
         : '';
 
+    const uiLang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+    const planarSkinMsg = uiLang === 'tr'
+        ? `Deri derinliği (δ): ${(skinDepthD / 2).toFixed(3)} mm — Planar PCB katman kalınlığı için önerilen üst sınır 2δ ≈ ${skinDepthD.toFixed(3)} mm (${Math.max(1, Math.round(skinDepthD / 0.035))} oz Cu).`
+        : (uiLang === 'de'
+            ? `Eindringtiefe (δ): ${(skinDepthD / 2).toFixed(3)} mm — Empfohlene Obergrenze der PCB-Kupferdicke 2δ ≈ ${skinDepthD.toFixed(3)} mm (${Math.max(1, Math.round(skinDepthD / 0.035))} oz Cu).`
+            : `Skin depth (δ): ${(skinDepthD / 2).toFixed(3)} mm — Recommended PCB copper thickness upper limit 2δ ≈ ${skinDepthD.toFixed(3)} mm (${Math.max(1, Math.round(skinDepthD / 0.035))} oz Cu).`);
     const infoText1 = isPlanarPage
-        ? sanitizeHTML(`Deri derinliği (δ): ${(skinDepthD / 2).toFixed(3)} mm — Planar PCB katman kalınlığı için önerilen üst sınır 2δ ≈ ${skinDepthD.toFixed(3)} mm (${Math.max(1, Math.round(skinDepthD / 0.035))} oz Cu).`)
-        : sanitizeHTML((safeGetT('adv_skin_effect_info') || "Tavsiye edilen maksimum tek damar (Litz) çapı: {0} mm").replace('{0}', skinDepthD.toFixed(3)));
+        ? sanitizeHTML(planarSkinMsg)
+        : sanitizeHTML((safeGetT('adv_skin_effect_info') || "Recommended maximum single strand (Litz) diameter: {0} mm").replace('{0}', skinDepthD.toFixed(3)));
     const infoText2 = sanitizeHTML(safeGetT('adv_core_loss_info') || "Akıllı Mod Aktif: Frekansa bağlı olarak optimum akım yoğunluğu (J) otomatik olarak ayarlanmıştır.");
     const infoText4 = sanitizeHTML(safeGetT('adv_gap_info') || "Tasarımın topoloji gereksinimlerine göre uygun manyetik hava boşluklu (Gapped) veya boşluksuz (Ungapped) yapılar otomatik olarak filtrelenmiştir.");
     const infoText5 = sanitizeHTML(safeGetT('adv_note_info') || "Not: Yapay zeka önerileri, mevcut veri tabanına ve tahmin modellerine dayanmaktadır. Gerçek dünya sonuçları farklı olabilir, lütfen tasarımlarınızı prototiplemeden önce doğrulayın.");
@@ -2703,6 +2709,10 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 ? `<br><span style="font-size:11px; color:#fff; background:#e53935; padding:2px 5px; border-radius:3px; display:inline-block; margin-top:4px;">${safeGetT('too_small')} ${fillPct}</span>`
                 : "";
 
+            const planarHfBadge = (item.planarLlkUh !== null && item.planarLlkUh !== undefined)
+                ? `<br><span style="font-size:10px; color:#80deea; background:rgba(0,174,239,0.12); padding:2px 5px; border-radius:3px; display:inline-block; margin-top:3px;">L_lk:${item.planarLlkUh}µH · C_ww:${item.planarCwwPf ?? '-'}pF · SRF≈${item.planarSrfKhz ? (item.planarSrfKhz >= 1000 ? (item.planarSrfKhz / 1000).toFixed(1) + 'MHz' : item.planarSrfKhz + 'kHz') : '-'}</span>`
+                : "";
+
             const coreDataJson = encodeURIComponent(JSON.stringify(item)).replace(/'/g, "%27");
 
             t += `<tr ${rowStyling} 
@@ -2715,6 +2725,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 <span style="font-size:10px;color:#888;">(${sanitizeHTML(safeGetT('adv_show_3d') || '3D Göster')})</span>
                 ${turnsDisplay}
                 ${fitWarningBadge}
+                ${planarHfBadge}
             </td>
             <!-- Diğer td elemanları aynı kalacak -->
             <td><strong>${safeMaterial}</strong></td>
@@ -2969,7 +2980,16 @@ function renderAdvancedResults(res, skinDepthD, states) {
 
         const LM = window.LeakageModel;
         const lkCls = (LM && typeof LM.classOf === 'function') ? LM.classOf(lkFam) : 'none';
-        const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
+        const bestPlanarCore = states.isFlyback
+            ? (res.coilCores && res.coilCores[0])
+            : bestCore;
+        const hasServerPlanarLlk = isPlanarPage && bestPlanarCore && bestPlanarCore.planarLlkUh > 0;
+        const L_leak_est = hasServerPlanarLlk
+            ? bestPlanarCore.planarLlkUh
+            : estimateLeakageInductance(L_primary_uH, lkFam);
+        const leakSourceNote = hasServerPlanarLlk
+            ? (uiLang === 'tr' ? '(Planar PCB geometri modeli)' : (uiLang === 'de' ? '(Planar-PCB-Geometriemodell)' : '(Planar PCB geometry model)'))
+            : (safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', (LM && typeof LM.percentText === 'function') ? LM.percentText(lkFam, uiLang) : '0.5');
 
         if (L_primary_uH > 0) {
             const V_in_val = parseFloat(document.getElementById('vin_nom')?.value) || 24;
@@ -2996,14 +3016,14 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
-                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', (LM && typeof LM.percentText === 'function') ? LM.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2)) : '0.5'))}</span></p>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(isPlanarPage ? 3 : 2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML(leakSourceNote)}</span></p>
                 <p style="font-size:12px; color:var(--text-muted); margin: 5px 0 0;">${sanitizeHTML(safeGetT('adv_leakage_recovered') || 'Llk enerjisi DC baraya döner. Kayıp kalemi değil.')}</p>
             </div>`;
             } else
             html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
-                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML((safeGetT('adv_leakage_base') || "(Primerin %{0}'i baz alınmıştır)").replace('{0}', (window.LeakageModel && typeof window.LeakageModel.percentText === 'function') ? window.LeakageModel.percentText(lkFam, (document.documentElement.lang || 'tr').slice(0, 2)) : '0.5'))}</span></p>
+                <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(isPlanarPage ? 3 : 2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML(leakSourceNote)}</span></p>
                 <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_energy') || 'Her anahtarlamada sönümlenmesi gereken enerji:')} <b style="color:#ef5350;">${(E_leak * 1000).toFixed(3)} mJ</b></p>
                 <div class="table-responsive" style="margin-top:10px;">
                     <table class="adv-table" style="margin-bottom:0;">
@@ -3035,7 +3055,9 @@ function renderAdvancedResults(res, skinDepthD, states) {
         if (bestCore && bestCore.al_nH && bestCore.n1_calc) {
             L_primary_uH = Math.pow(bestCore.n1_calc, 2) * bestCore.al_nH * 1e-3;
         }
-        const L_leak_est = estimateLeakageInductance(L_primary_uH, lkFam);
+        const L_leak_est = (isPlanarPage && bestCore && bestCore.planarLlkUh > 0)
+            ? bestCore.planarLlkUh
+            : estimateLeakageInductance(L_primary_uH, lkFam);
         const L_required_uH = isPlanarPage
             ? (parseFloat(document.getElementById('llkOutput')?.innerText) || L_leak_est)
             : (parseFloat(document.getElementById('lOutput')?.innerText) || parseFloat(document.getElementById('Lr')?.innerText) || 0);
@@ -3049,7 +3071,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
         <div class="adv-box" style="border: 1px solid var(--color-green); margin-top: 10px; background: rgba(129, 199, 132, 0.05);">
             <h4 style="color:var(--color-green); border-bottom: 1px solid var(--color-green); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_util_title') || 'Kaçak Endüktans Kullanımı')}</h4>
             <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(reqLabel)} <b style="color:var(--text-main);">${L_required_uH.toFixed(2)} µH</b></p>
-            <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est_natural') || 'Tahmini Kaçak (L_leak):')} <b style="color:#00AEEF;">${L_leak_est.toFixed(2)} µH</b> <span style="opacity:0.7;">(AL=${sanitizeHTML(al_val)})</span></p>
+            <p style="font-size:13px; margin:5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est_natural') || 'Tahmini Kaçak (L_leak):')} <b style="color:#00AEEF;">${L_leak_est.toFixed(isPlanarPage ? 3 : 2)} µH</b> <span style="opacity:0.7;">(AL=${sanitizeHTML(al_val)})</span></p>
             <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">${sanitizeHTML(safeGetT('adv_leakage_useful_desc') || 'Rezonans topolojilerinde kaçak endüktans faydalı olarak kullanılabilir.')}</p>
             <p style="font-size:12px; color:var(--color-yellow); margin-top:5px; margin-bottom:0;">${advice_str}</p>
         </div>`;
