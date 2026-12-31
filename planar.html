@@ -231,7 +231,8 @@
                                     <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_dx">Dx (center W mm)</label><input type="number" id="c_dimDx" class="form-control form-control-sm bg-dark text-light" value="5.2" step="0.1" onchange="hesapla()"></div>
                                     <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_dy">Dy (center L mm)</label><input type="number" id="c_dimDy" class="form-control form-control-sm bg-dark text-light" value="16.2" step="0.1" onchange="hesapla()"></div>
                                     <div class="col-6 col-md-2"><label class="small text-muted" data-i18n="planar_dim_e">E (window outer mm)</label><input type="number" id="c_dimE" class="form-control form-control-sm bg-dark text-light" value="30.8" step="0.1" onchange="hesapla()"></div>
-                                    <div class="col-6 col-md-2"><label class="small text-muted">Ae (mm²) / AL (nH)</label>
+                                    <div class="col-6 col-md-2">
+                                        <label class="small text-muted">Ae (mm²) / AL (nH)</label>
                                         <div class="input-group input-group-sm">
                                             <input type="number" id="c_Ae" class="form-control bg-dark text-light" value="194" title="Ae (mm²)" onchange="hesapla()">
                                             <input type="number" id="c_AL" class="form-control bg-dark text-light" value="4800" title="AL (nH)" onchange="hesapla()">
@@ -494,6 +495,172 @@
                                 <h6 class="text-success text-center mb-2" data-i18n="planar_chart3">Interleaving Comparison (L_lk &amp; P_cu)</h6>
                                 <canvas id="interleavingChart" height="270"></canvas>
                                 <div id="interleaveTradeoffNote" class="small text-muted text-center mt-2" style="font-size:11px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-dark border-warning mt-4" id="planarOptTankPanel">
+                    <div class="card-header border-warning d-flex flex-wrap justify-content-between align-items-center py-2">
+                        <span class="fw-bold text-warning" id="optTankPanelTitle" data-i18n="planar_opt_title">
+                            Resonant / ZVS Tank Analysis, iGSE Loss Balance &amp; Trace Width Optimization
+                        </span>
+                        <small class="text-muted" id="optTankPanelSub">
+                            iGSE · Snelling Balance · Hariya W_opt
+                        </small>
+                    </div>
+                    <div class="card-body py-2">
+                        <div class="form-check form-switch mb-2 d-flex align-items-center gap-2" id="zvsSwitchToggleRow">
+                            <input class="form-check-input" type="checkbox" id="enableZvsSwitchCheck" onchange="toggleZvsSwitchInputs()" style="width: 38px; height: 19px; cursor: pointer; margin:0;">
+                            <label class="form-check-label text-info small fw-semibold" id="lbl_zvs_toggle" for="enableZvsSwitchCheck" style="cursor:pointer;" data-i18n="planar_zvs_toggle">
+                                Include MOSFET / GaN switch parameters for ZVS check (C_oss, t_dead)
+                            </label>
+                        </div>
+                        <div class="row g-2 mb-3 pt-2 border-top border-secondary" id="zvsSwitchBox" style="display:none;">
+                            <div class="col-6 col-md-4">
+                                <label class="small text-info" id="lbl_zvs_coss" for="zvsCossPf" data-i18n="planar_zvs_coss">Switch Output Cap. C_oss [pF] (per FET)</label>
+                                <input type="number" id="zvsCossPf" class="form-control form-control-sm bg-dark text-info border-info" placeholder="e.g. 150" min="1" step="5" onchange="hesapla(false)">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="small text-info" id="lbl_zvs_tdead" for="zvsTdeadNs" data-i18n="planar_zvs_tdead">Dead Time t_dead [ns]</label>
+                                <input type="number" id="zvsTdeadNs" class="form-control form-control-sm bg-dark text-info border-info" placeholder="e.g. 100" min="1" step="5" onchange="hesapla(false)">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_balance" data-i18n="planar_opt_balance">iGSE Loss Balance</div>
+                                    <div class="fw-bold text-warning" id="optBalanceOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optBalanceSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_pdens" data-i18n="planar_opt_pdens">Box Power Density</div>
+                                    <div class="fw-bold text-info" id="optPdensOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optPdensSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_wopt" data-i18n="planar_opt_wopt">Optimal Width (W_opt)</div>
+                                    <div class="fw-bold text-success" id="optWoptOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optWoptSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_tank" data-i18n="planar_opt_tank">Tank Parameters</div>
+                                    <div class="fw-bold text-light" id="optTankOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optTankSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_zvs" data-i18n="planar_opt_zvs">ZVS Margin / C_oss,max</div>
+                                    <div class="fw-bold text-info" id="optZvsOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optZvsSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_opt_stress" data-i18n="planar_opt_stress">Gain / Peak Stress</div>
+                                    <div class="fw-bold text-warning" id="optStressOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="optStressSub">-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="p-2 rounded border border-secondary bg-dark">
+                                    <div class="small text-warning fw-semibold mb-1" id="optTankChartTitle" data-i18n="planar_opt_chart_tank">
+                                        Topology Tank / ZVS Operating Curve
+                                    </div>
+                                    <canvas id="optTankChart" height="190"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="p-2 rounded border border-secondary bg-dark">
+                                    <div class="small text-warning fw-semibold mb-1" id="optWidthChartTitle" data-i18n="planar_opt_chart_w">
+                                        Trace Width W Optimization (P_cu / P_fe / P_tot vs W)
+                                    </div>
+                                    <canvas id="optWidthChart" height="190"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-dark border-info mt-4" id="planarHfPanel">
+                    <div class="card-header border-info d-flex flex-wrap justify-content-between align-items-center py-2">
+                        <span class="fw-bold text-info" id="hfPanelTitle" data-i18n="planar_hf_title">HF Parasitic Network &amp; 2-Port Characterization (SRF / MIF / MEEF)
+                        </span>
+                        <small class="text-muted" id="hfPanelSub">
+                            R_L = V_out / I_out · Complex Y/Z Network
+                        </small>
+                    </div>
+                    <div class="card-body py-2">
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_srf" data-i18n="planar_hf_srf">Self-Resonance (f_SRF)</div>
+                                    <div class="fw-bold text-info" id="hfSrfOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfSrfSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_caps" data-i18n="planar_hf_caps">Capacitance (Cpp/Css/Cps)</div>
+                                    <div class="fw-bold text-light" id="hfCapsOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfCapsSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_fot" data-i18n="planar_hf_fot">L_lk · C_ps &amp; f_lk</div>
+                                    <div class="fw-bold text-warning" id="hfFotOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfFotSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_mif" data-i18n="planar_hf_mif">MIF &amp; |Z_in(f_sw)|</div>
+                                    <div class="fw-bold text-info" id="hfMifOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfMifSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_meef" data-i18n="planar_hf_meef">MEEF &amp; η_xfmr(f_sw)</div>
+                                    <div class="fw-bold text-success" id="hfMeefOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfMeefSub">-</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="p-2 rounded border border-secondary h-100">
+                                    <div class="small text-muted" id="lbl_hf_detune" data-i18n="planar_hf_detune">Parasitic Detuning (Δf_r)</div>
+                                    <div class="fw-bold text-warning" id="hfDetuneOut">-</div>
+                                    <div class="small text-muted" style="font-size:11px;" id="hfDetuneSub">-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="p-2 rounded border border-secondary bg-dark">
+                                    <div class="small text-info fw-semibold mb-1" id="hfZChartTitle" data-i18n="planar_hf_chart_z">Input Impedance |Z_in(f)| (Ω) &amp; Phase Angle φ(f) (°)
+                                    </div>
+                                    <canvas id="hfImpedanceChart" height="190"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="p-2 rounded border border-secondary bg-dark">
+                                    <div class="small text-info fw-semibold mb-1" id="hfHChartTitle" data-i18n="planar_hf_chart_h">Transfer Function |H(f)| &amp; Transformer Efficiency η(f) (%)
+                                    </div>
+                                    <canvas id="hfTransferChart" height="190"></canvas>
+                                </div>
                             </div>
                         </div>
                     </div>
