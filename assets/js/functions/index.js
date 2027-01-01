@@ -828,6 +828,7 @@ async function optimizeCores(
                 let isValid = false;
                 let Bmax_calc_mT = 0;
                 let N1_calc = 1;
+                let N2_calc = 0;
                 let actualReqVal = 0;
                 let l_actual_H = 0;
 
@@ -1175,10 +1176,43 @@ async function optimizeCores(
                         J_target *= 1.50;
                     }
 
-                    let N2_calc = turnsRatio > 0 ? Math.round(N1_calc / turnsRatio) : 0;
                     if (turnsRatio > 0) {
-                        if (N2_calc < 1) N2_calc = 1;
-                        N1_calc = Math.max(1, Math.round(N2_calc * turnsRatio));
+                        const N1_min = Math.max(1, N1_calc);
+                        const n2Start = Math.max(1, Math.ceil(N1_min / turnsRatio));
+                        let bestN1 = Math.max(N1_min, Math.round(n2Start * turnsRatio));
+                        let bestN2 = n2Start;
+                        let bestErr = Math.abs((bestN1 / bestN2) - turnsRatio) / turnsRatio;
+
+                        if (bestErr > 0.04) {
+                            for (let candN2 = n2Start; candN2 <= n2Start + 4; candN2++) {
+                                const candN1 = Math.max(N1_min, Math.round(candN2 * turnsRatio));
+                                const err = Math.abs((candN1 / candN2) - turnsRatio) / turnsRatio;
+                                if (err + 1e-6 < bestErr) {
+                                    bestErr = err;
+                                    bestN1 = candN1;
+                                    bestN2 = candN2;
+                                    if (bestErr <= 0.02) break;
+                                }
+                            }
+                        }
+                        N1_calc = bestN1;
+                        N2_calc = bestN2;
+
+                        if (type === "volume" && volt_sec > 0 && Ae > 0) {
+                            delta_B_mT = (volt_sec / (N1_calc * Ae)) * 1000;
+                            Bmax_calc_mT = delta_B_mT / 2;
+                        } else if (type === "energy" && L_H > 0 && Ae > 0 && Amin > 0) {
+                            if (AL > 0) l_actual_H = AL * Math.pow(N1_calc, 2);
+                            const I_peak_est = Math.sqrt((actualReqVal * 2) / L_H);
+                            const B_peak_T = (L_H * I_peak_est) / (N1_calc * Amin);
+                            if (deltaIL > 0) {
+                                delta_B_mT = ((L_H * deltaIL) / (N1_calc * Ae)) * 1000;
+                                Bmax_calc_mT = delta_B_mT / 2;
+                            } else {
+                                delta_B_mT = B_peak_T * 1000;
+                                Bmax_calc_mT = B_peak_T * 500;
+                            }
+                        }
                     }
 
                     const xp = extraModeParams || {};
@@ -1525,7 +1559,7 @@ async function optimizeCores(
 
                 let n2_calc = 0;
                 if (turnsRatio > 0 && (componentType === "trafo" || componentType === "flyback" || topology === "weinberg")) {
-                    n2_calc = Math.max(1, Math.round(N1_calc / turnsRatio));
+                    n2_calc = N2_calc > 0 ? N2_calc : Math.max(1, Math.round(N1_calc / turnsRatio));
                 }
 
                 let l_deviation_pct = 0;

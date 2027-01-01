@@ -949,9 +949,10 @@ window.render3DCore = async function (coreDataString) {
             bWasFullHeight = true;
         } else if (slashNums) {
             const n2_name = parseFloat(slashNums[2]);
-            if (isPotCore || ["PQ", "EQ", "RM"].includes(family)) {
+            const hasThreeDims = Boolean(slashNums[3]);
+            if (isPotCore || (["PQ", "EQ", "RM"].includes(family) && !hasThreeDims)) {
                 if (n2_name > 0 && rawB > n2_name * 0.72) { halfB = rawB / 2; bWasFullHeight = true; }
-            } else if (family === "ELP" && rawB > n2_name * 1.45) {
+            } else if ((family === "ELP" || (family === "EQ" && hasThreeDims)) && rawB > n2_name * 1.45) {
                 halfB = rawB / 2; bWasFullHeight = true;
             }
         }
@@ -1241,16 +1242,38 @@ window.render3DCore = async function (coreDataString) {
                 typeof window.buildRoleSequence === 'function') {
                 try {
                     const compModeP = isTrafoLike ? 'transformer' : 'inductor_core';
-                    const physBridgeW = Math.max(0.6, (winSpanE - centerW) / 2 - 2 * slotTol);
-                    const usableWinW = Math.max(0.4, physBridgeW - 2 * clr_ui);
+                    const wingGeom = useCurvedSideWings ? (() => {
+                        const hw = A / 2, hd = C / 2;
+                        const rCav0 = Math.max(centerW / 2 + 0.6, Math.min(winSpanE / 2, Math.hypot(hw, hd) * 0.92));
+                        const xOpen0 = Math.min(rCav0 - 0.25, Math.max(centerW * 0.56, hd * 0.62));
+                        return { rCav0, xOpen0 };
+                    })() : null;
+                    const effWinSpanE = wingGeom ? Math.min(winSpanE, wingGeom.rCav0 * 2) : winSpanE;
+                    const physBridgeW = Math.max(0.6, (effWinSpanE - centerW) / 2 - 2 * slotTol);
+                    const clr_draw = Math.min(clr_ui, Math.max(0.20, physBridgeW * 0.14));
+                    const usableWinW = Math.max(0.4, physBridgeW - 2 * clr_draw);
+
                     const planObj = window.planPlanarWindings(compModeP, pcbLayersUI, n1, n2, secConnUI);
                     const roles = window.buildRoleSequence(planObj.priLayers, planObj.secLayers, interleavingUI, compModeP);
                     const maxTPri = Math.max(...planObj.priPlan.turnsList);
                     const maxTSec = compModeP === 'transformer' ? Math.max(...planObj.secPlan.turnsList) : 0;
-                    const W_pri = Math.max(0.15, Math.floor(((usableWinW - Math.max(0, maxTPri - 1) * S_ui) / Math.max(1, maxTPri)) * 20) / 20);
+                    const maxTAll = Math.max(1, maxTPri, maxTSec);
+
+                    let S_draw = S_ui;
+                    if (maxTAll > 1 && (maxTAll * 0.18 + (maxTAll - 1) * S_draw) > usableWinW) {
+                        S_draw = Math.max(0.10, (usableWinW - maxTAll * 0.18) / (maxTAll - 1));
+                    }
+
+                    const W_pri = Math.max(0.15, Math.floor(((usableWinW - Math.max(0, maxTPri - 1) * S_draw) / Math.max(1, maxTPri)) * 20) / 20);
                     const W_sec = compModeP === 'transformer'
-                        ? Math.max(0.20, Math.floor(((usableWinW - Math.max(0, maxTSec - 1) * S_ui) / Math.max(1, maxTSec)) * 20) / 20)
+                        ? Math.max(0.18, Math.floor(((usableWinW - Math.max(0, maxTSec - 1) * S_draw) / Math.max(1, maxTSec)) * 20) / 20)
                         : 0;
+
+                    // Dikdörtgen E/ELP nüvelerde dairesel yol çizilip yan bacaklarla çakışmasını engelle
+                    const effectiveSpiralShape = isRoundCenter
+                        ? (['circular', 'octagonal', 'hexagonal'].includes(spiralShapeUI) ? spiralShapeUI : 'circular')
+                        : (spiralShapeUI === 'square' ? 'square' : 'stadium');
+
                     let pSeq = 0, sSeq = 0;
                     const layersList = roles.map((r) => {
                         const isPri = (r === 'P');
@@ -1263,18 +1286,19 @@ window.render3DCore = async function (coreDataString) {
                             family: family,
                             centerShape: isRoundCenter ? 'round' : 'rect',
                             A: A, C: C, Dx: centerW, Dy: isRoundCenter ? centerW : C,
-                            E: winSpanE, E_min: Math.min(winSpanE, Math.max(centerW + 1.5, C * 0.78)),
+                            E: effWinSpanE,
+                            E_min: wingGeom ? (wingGeom.xOpen0 * 2) : effWinSpanE,
                             G: family === 'RM' ? A : undefined,
-                            W_open: family === 'RM' ? Math.min(winSpanE * 0.78, Math.max(centerW * 1.12, C * 0.55)) : undefined
+                            W_open: (family === 'RM' && wingGeom) ? (wingGeom.xOpen0 * 2) : undefined
                         },
                         layersList,
                         priPlan: planObj.priPlan,
                         secPlan: planObj.secPlan,
                         W_pri_mm: W_pri,
                         W_sec_mm: W_sec,
-                        S_mm: S_ui,
-                        clearance_mm: clr_ui,
-                        spiralShape: isRoundCenter && spiralShapeUI === 'stadium' ? 'circular' : spiralShapeUI,
+                        S_mm: S_draw,
+                        clearance_mm: clr_draw,
+                        spiralShape: effectiveSpiralShape,
                         Dx_cut: centerW + 2 * slotTol,
                         Dy_cut: (isRoundCenter ? centerW : C) + 2 * slotTol
                     };
