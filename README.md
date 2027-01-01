@@ -16,6 +16,10 @@ A light browser-based calculation, optimization, and circuit-simulation tool for
 <img width="1642" height="902" alt="Ekran görüntüsü 2026-09-05 004328" src="https://github.com/user-attachments/assets/6307650d-6621-4321-ba52-dacfd90c8121" />
 <br>
 <img width="1657" height="877" alt="Ekran görüntüsü 2026-09-04 234937" src="https://github.com/user-attachments/assets/e271b3d5-0397-4f4d-857a-f4eb289c5fd1" />
+<br>
+<img width="1919" height="947" alt="Ekran görüntüsü 2027-01-01 144603" src="https://github.com/user-attachments/assets/d87abe6e-dacd-42b9-86fd-b4719642acb2" />
+<br>
+<img width="1919" height="946" alt="Ekran görüntüsü 2027-01-01 144626" src="https://github.com/user-attachments/assets/5f6e0140-eddb-4a79-bc5d-8d4fead3336a" />
 
 ## Contents
 
