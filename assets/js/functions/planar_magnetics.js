@@ -40,10 +40,14 @@ function planarLookupKeys(shapeName, shapeInfo) {
     const expanded = [];
     keys.forEach((key) => {
         if (!key) return;
-        expanded.push(key);
-        if (key.startsWith("ELP")) expanded.push("E" + key.slice(3));
-        if (/^E\d/.test(key)) expanded.push("ELP" + key.slice(1));
-        expanded.push(key.replace("ER183210", "ER18310"));
+        const base = key.replace(/R$/, "");
+        [key, base].forEach((k) => {
+            if (!k) return;
+            expanded.push(k);
+            if (k.startsWith("ELP")) expanded.push("E" + k.slice(3));
+            if (/^E\d/.test(k)) expanded.push("ELP" + k.slice(1));
+            expanded.push(k.replace("ER183210", "ER18310"));
+        });
     });
     return [...new Set(expanded)];
 }
@@ -87,7 +91,11 @@ function isPlanarShapeFamily(shapeInfo, shapeName) {
     const fam = String(shapeInfo?.family || "").toLowerCase();
     if (["planare", "planarel", "planarer", "eq", "lp"].includes(fam)) return true;
     const n = String(shapeName || shapeInfo?.name || "").toUpperCase();
-    return /\b(ELP|EQ|ILP)\b/.test(n) || /\/LP\b/.test(n) || /^ER\s*\d+\/\d/.test(n);
+    const erMatch = n.match(/^ER\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+    if (erMatch) return parseFloat(erMatch[2]) < parseFloat(erMatch[3]) * 0.75;
+    return /\b(ELP|EQ|ILP)\b/.test(n) ||
+        /\/LP\b/.test(n) ||
+        /\bE\s*(14\/3\.5\/5|18\/4\/10|22\/6\/16|32\/6\/20|38\/8\/25|43\/10\/28|58\/11\/38|64\/10\/50|102\/20\/38)(?=\/|\b)/.test(n);
 }
 
 function estimatePlanarMagnetics(shapeInfo, materialName) {

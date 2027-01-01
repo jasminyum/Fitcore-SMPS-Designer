@@ -304,9 +304,9 @@ const PLANAR_MATERIALS = {
     N87: { name: "N87 / 3C90", type: "MnZn", k: 0.169, alpha: 1.65, beta: 2.50, Bsat: 0.39, mu_r: 2200, fMin_kHz: 25, fMax_kHz: 500 },
     N97: { name: "N97 / PC95 / 3C95", type: "MnZn", k: 0.115, alpha: 1.66, beta: 2.52, Bsat: 0.41, mu_r: 2400, fMin_kHz: 25, fMax_kHz: 700 },
     N49: { name: "N49 / 3F36", type: "MnZn", k: 0.045, alpha: 1.78, beta: 2.65, Bsat: 0.38, mu_r: 1500, fMin_kHz: 200, fMax_kHz: 2000 },
-    PC200: { name: "PC200 / 3F46", type: "MnZn", k: 0.012, alpha: 1.92, beta: 2.70, Bsat: 0.34, mu_r: 800, fMin_kHz: 500, fMax_kHz: 4000 },
-    "4F1": { name: "4F1 (NiZn)", type: "NiZn", k: 0.038, alpha: 1.85, beta: 2.60, Bsat: 0.32, mu_r: 80, fMin_kHz: 3000, fMax_kHz: 12000 },
-    "61": { name: "Fair-Rite 61", type: "NiZn", k: 0.048, alpha: 1.82, beta: 2.55, Bsat: 0.24, mu_r: 125, fMin_kHz: 1000, fMax_kHz: 15000 },
+    PC200: { name: "PC200 / 3F46", type: "MnZn", k: 0.0028, alpha: 1.92, beta: 2.70, Bsat: 0.34, mu_r: 800, fMin_kHz: 500, fMax_kHz: 4000 },
+    "4F1": { name: "4F1 (NiZn)", type: "NiZn", k: 0.015, alpha: 1.85, beta: 2.60, Bsat: 0.32, mu_r: 80, fMin_kHz: 3000, fMax_kHz: 12000 },
+    "61": { name: "Fair-Rite 61", type: "NiZn", k: 0.022, alpha: 1.82, beta: 2.55, Bsat: 0.24, mu_r: 125, fMin_kHz: 1000, fMax_kHz: 15000 },
     "67": { name: "Fair-Rite 67", type: "NiZn", k: 0.0012, alpha: 1.95, beta: 2.65, Bsat: 0.23, mu_r: 40, fMin_kHz: 10000, fMax_kHz: 50000 }
 };
 
@@ -613,6 +613,7 @@ function getSelectedCoreGeometry() {
         core.F_win = base.F_win * 0.55;
         core.B_set = base.B_set * 0.72;
         core.le = base.le * 0.84;
+        if (base.id !== 'CUSTOM') core.AL = Math.round(base.AL / 0.84);
         core.Ve = core.Ae * core.le;
     }
     core.assembly = assembly;
@@ -784,14 +785,21 @@ function buildRoleSequence(priL, secL, interleaving, compMode) {
 
 function computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode) {
     if (compMode !== 'transformer' || secPlan.turnsList.length === 0) {
-        return { m_eff_pri: Math.max(1.0, roles.length), m_eff_sec: 1.0, p_int: 1 };
+        let M = 0, mmfCuSum = 0, mmfInsSum = 0;
+        const totP = Math.max(1, N1 * priPlan.parallelBranches);
+        for (let i = 0; i < roles.length; i++) {
+            const dM = (priPlan.turnsList[i] || 1) / totP;
+            const M_next = M + dM;
+            mmfCuSum += (M * M + M * M_next + M_next * M_next);
+            if (i < roles.length - 1) mmfInsSum += M_next * M_next;
+            M = M_next;
+        }
+        return { m_eff_pri: Math.max(1.0, roles.length), m_eff_sec: 1.0, p_int: 1, mmfCuSum, mmfInsSum };
     }
 
-    let pIdx = 0, sIdx = 0;
-    let M = 0;
-    let priProxSum = 0, priCount = 0;
-    let secProxSum = 0, secCount = 0;
-    let interfacesPS = 0;
+    let pIdx = 0, sIdx = 0, M = 0;
+    let priProxSum = 0, priCount = 0, secProxSum = 0, secCount = 0;
+    let interfacesPS = 0, mmfCuSum = 0, mmfInsSum = 0;
 
     for (let i = 0; i < roles.length; i++) {
         if (i > 0 && roles[i] !== roles[i - 1]) interfacesPS++;
@@ -800,23 +808,25 @@ function computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode) {
             const dM = t / Math.max(1, N1 * priPlan.parallelBranches);
             const M_next = M + dM;
             const prox = Math.abs(dM) > 1e-9 ? Math.max(-1 / 3, (M * M_next) / (dM * dM)) : 0;
-            priProxSum += prox;
-            priCount++;
+            priProxSum += prox; priCount++;
+            mmfCuSum += (M * M + M * M_next + M_next * M_next);
+            if (i < roles.length - 1) mmfInsSum += M_next * M_next;
             M = M_next;
         } else {
             const t = secPlan.turnsList[sIdx++] || 1;
             const dM = -t / Math.max(1, N2 * secPlan.parallelBranches);
             const M_next = M + dM;
             const prox = Math.abs(dM) > 1e-9 ? Math.max(-1 / 3, (M * M_next) / (dM * dM)) : 0;
-            secProxSum += prox;
-            secCount++;
+            secProxSum += prox; secCount++;
+            mmfCuSum += (M * M + M * M_next + M_next * M_next);
+            if (i < roles.length - 1) mmfInsSum += M_next * M_next;
             M = M_next;
         }
     }
 
-    const m_eff_pri = Math.sqrt(Math.max(1.0, 1.0 + 3.0 * (priProxSum / Math.max(1, priCount))));
-    const m_eff_sec = Math.sqrt(Math.max(1.0, 1.0 + 3.0 * (secProxSum / Math.max(1, secCount))));
-    return { m_eff_pri, m_eff_sec, p_int: Math.max(1, interfacesPS) };
+    const m_eff_pri = Math.sqrt(Math.max(0.25, 1.0 + 3.0 * (priProxSum / Math.max(1, priCount))));
+    const m_eff_sec = Math.sqrt(Math.max(0.25, 1.0 + 3.0 * (secProxSum / Math.max(1, secCount))));
+    return { m_eff_pri, m_eff_sec, p_int: Math.max(1, interfacesPS), mmfCuSum, mmfInsSum };
 }
 
 // ----------------------------------------------------------------
@@ -1252,8 +1262,11 @@ function calcVhfToroidCorelessTrafo(N1, N2, pcbLayers, d_out_mm, S_mm, h_ins_mm,
 
     const W_pri_mm = wTrace_p;
     const W_sec_mm = wTrace_s;
-    const traceLenPri_mm = N1 * (Math.max(0.5, d_op - d_ip) + 2 * h_p);
-    const traceLenSec_mm = N2 * ((d_os - d_is) + 2 * h_s);
+    const viaPlating_mm = 0.025;
+    const viaScaleP = (wTrace_p * t_cu_mm) / Math.max(1e-4, Math.PI * rad.viaDrill_p * viaPlating_mm);
+    const viaScaleS = (wTrace_s * t_cu_mm) / Math.max(1e-4, Math.PI * rad.viaDrill_s * viaPlating_mm);
+    const traceLenPri_mm = N1 * (Math.max(0.5, d_op - d_ip) + 2 * h_p * Math.max(1.0, viaScaleP));
+    const traceLenSec_mm = N2 * ((d_os - d_is) + 2 * h_s * Math.max(1.0, viaScaleS));
 
     const overlapArea_m2 = 0.80 * (Math.PI / 4) * Math.max(0, Math.pow(d_op * 1e-3, 2) - Math.pow(d_ip * 1e-3, 2));
     const C_ww_pF = (2 * EPS0 * (diel?.er || 4.4) * (overlapArea_m2 / (h_ins_mm * 1e-3))) * 1e12;
@@ -1406,6 +1419,42 @@ function calcIntrawindingCapPf(s, isPriTarget) {
     return cTotal_F * 1e12;
 }
 
+function calcInterwindingCapMatrix(roles, priPlan, N1, secPlan, N2, C_if_F, isFlyback, n_eff) {
+    if (!(C_if_F > 0) || !Array.isArray(roles) || roles.length < 2 || !priPlan?.branchTurns?.length || !secPlan?.branchTurns?.length) {
+        return { C11: 0, C22: 0, C12: 0, C_par_pri: 0 };
+    }
+    const layerSpan = (plan, totalN, seqIdx) => {
+        const ser = Math.max(1, plan.seriesPerBranch || 1);
+        const step = seqIdx % ser;
+        let c0 = 0;
+        for (let k = 0; k < step; k++) c0 += (plan.branchTurns[k] || 1);
+        const c1 = c0 + (plan.branchTurns[step] || 1);
+        const uStart = c0 / Math.max(1, totalN);
+        const uEnd = c1 / Math.max(1, totalN);
+        return (step % 2 === 0) ? [uEnd, uStart] : [uStart, uEnd];
+    };
+
+    let pIdx = 0, sIdx = 0;
+    const profiles = roles.map((r) => (r === 'P')
+        ? { isP: true, u: layerSpan(priPlan, N1, pIdx++) }
+        : { isP: false, u: layerSpan(secPlan, N2, sIdx++) });
+
+    let C11 = 0, C22 = 0, C12_raw = 0;
+    for (let i = 0; i < profiles.length - 1; i++) {
+        if (profiles[i].isP === profiles[i + 1].isP) continue;
+        const [a0, a1] = profiles[i].isP ? profiles[i].u : profiles[i + 1].u;
+        const [b0, b1] = profiles[i].isP ? profiles[i + 1].u : profiles[i].u;
+        C11 += (C_if_F / 3) * (a0 * a0 + a0 * a1 + a1 * a1);
+        C22 += (C_if_F / 3) * (b0 * b0 + b0 * b1 + b1 * b1);
+        C12_raw += (C_if_F / 6) * (2 * a0 * b0 + a0 * b1 + a1 * b0 + 2 * a1 * b1);
+    }
+    const pol = isFlyback ? -1 : 1;
+    const C12 = pol * C12_raw;
+    const nSafe = Math.max(0.1, n_eff || 1);
+    const C_par_pri = Math.max(0, C11 - (2 / nSafe) * C12 + C22 / (nSafe * nSafe));
+    return { C11, C22, C12, C_par_pri };
+}
+
 function formatFreqShort(f_Hz) {
     if (!Number.isFinite(f_Hz) || f_Hz <= 0) return '-';
     if (f_Hz >= 1e9) return `${(f_Hz / 1e9).toFixed(2)} GHz`;
@@ -1443,8 +1492,9 @@ function calcPlanarIGSE(mat, f_Hz, deltaB_T, D1_in, D2_in, Dz_in, T_c, Ve_mm3) {
         const isMnZn = mat.type !== 'NiZn';
         wf += (isMnZn ? 0.10 : 0.05) * (1 - Math.exp(-(Dz / f_Hz) / (isMnZn ? 6e-6 : 4.5e-6))) * wf;
     }
-    const K_t = (mat.type === 'MnZn') ? Math.max(0.1, 1 + Math.pow(((T_c || 85) - 90) / 40, 2)) : 1.0;
-    const Pv_W_m3 = k_i * Math.pow(deltaB_T, beta) * Math.pow(f_Hz, alpha) * wf * K_t;
+    const K_t = (mat.type === 'MnZn') ? Math.min(2.2, Math.max(0.1, 1 + Math.pow(((T_c || 85) - 90) / 65, 2))) : 1.0;
+    const fOverMult = (mat.fMax_kHz && f_Hz > mat.fMax_kHz * 1000) ? Math.pow(f_Hz / (mat.fMax_kHz * 1000), 1.5) : 1.0;
+    const Pv_W_m3 = k_i * Math.pow(deltaB_T, beta) * Math.pow(f_Hz, alpha) * wf * K_t * fOverMult;
     return { P_fe_W: Pv_W_m3 * (Ve_mm3 * 1e-9), Pv_mW_cm3: Pv_W_m3 / 1000 };
 }
 
@@ -1499,11 +1549,6 @@ function calcPlanarTankAndOpt(s) {
     const priPar = Math.max(1, s.priParallelFactor || 1);
     const P_cu_sec_fixed = isTwoPort ? (s.P_cu_sec_W || 0) : 0;
     const vinNom = s.vinNom || parseFloat(document.getElementById('vin_nom')?.value) || 48;
-    const v_pri_nom_eff = (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? (vinNom / 2) : vinNom;
-    const V_diel_rms = isTwoPort ? (0.5 * v_pri_nom_eff) : 0;
-    const avgPriL = (s.N1 || 1) / Math.max(1, s.priPlan?.seriesPerBranch || 1);
-    const pIntEst = Math.max(1, s.interleaving === 'interleaved' ? (s.pcbLayers - 1) : (s.interleaving === 'sandwich' ? 2 : 1));
-
     for (let i = 0; i < nW; i++) {
         const W_cand = W_min_fit + (W_max_fit - W_min_fit) * (i / Math.max(1, nW - 1));
         let lenPri_mm = s.traceLenPri_mm || 50;
@@ -1534,11 +1579,14 @@ function calcPlanarTankAndOpt(s) {
         }
         const P_cu_c = (s.I_pri_rms || 1) * (s.I_pri_rms || 1) * R_ac_c + P_cu_sec_fixed;
         let P_diel_c = P_diel;
-        if (isTwoPort && !isToroid) {
-            const mlt_m = (lenPri_mm / Math.max(1, s.N1)) * 1e-3;
-            const areaP = (W_cand * 1e-3) * mlt_m * avgPriL;
-            const cww_F = EPS0 * er * (areaP / (s.h_ins_mm * 1e-3)) * pIntEst;
-            P_diel_c = 2 * Math.PI * f_sw * cww_F * V_diel_rms * V_diel_rms * tanD;
+        if (isTwoPort && !isToroid && P_diel > 0 && s.W_pri_mm > 0) {
+            const priSerBase = Math.max(1, s.priPlan?.seriesPerBranch || 1);
+            const secSerBase = Math.max(1, s.secPlan?.seriesPerBranch || 1);
+            const areaPriBase = Math.max(1e-6, s.W_pri_mm * ((s.traceLenPri_mm || 50) / priSerBase));
+            const areaSecBase = Math.max(1e-6, (s.W_sec_mm || s.W_pri_mm) * ((s.traceLenSec_mm || s.traceLenPri_mm || 50) / secSerBase));
+            const areaPriCand = W_cand * (lenPri_mm / priSerBase);
+            const overlapRatio = Math.min(areaPriCand, areaSecBase) / Math.min(areaPriBase, areaSecBase);
+            P_diel_c = P_diel * overlapRatio;
         }
         const P_tot_c = P_fe + P_cu_c + P_diel_c;
         const Q_c = R_ac_c > 1e-9 ? (2 * Math.PI * f_sw * (L_cand_uH * 1e-6)) / R_ac_c : 0;
@@ -1570,9 +1618,8 @@ function calcPlanarTankAndOpt(s) {
     const D_max = s.D_max || parseFloat(document.getElementById('duty_max')?.value) || 0.48;
     const R_L = Math.max(0.05, vout / Math.max(0.05, iout));
     const L_m_H = s.L_uH * 1e-6;
-    const L_lk_H = (s.mode === 'coreless_transformer' && s.L_lkp_uH > 0)
-        ? (s.L_lkp_uH + n * n * (s.L_lks_uH || 0)) * 1e-6
-        : Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
+    const L_lk_H = Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
+    const C_par_pri_F = (s.hf?.C_par_pri_pF || 0) * 1e-12;
 
     let tank = { kind: 'one_port', zvsPass: null, zvsAlert: null, chart: null };
 
@@ -1657,8 +1704,10 @@ function calcPlanarTankAndOpt(s) {
             lgRecLlc_mm = Math.max(0.05, MU0 * Ae_m2 * Math.max(0, R_req - 1 / (AL0 * 1e-9)) * 1e3);
         }
 
-        const C_oss_max_pF = ((T_s * t_dead_s) / (kLeg * L_m_H)) * 1e12;
-        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * rawCoss * 1e-12)) * 1e6) : null;
+        const cParW = isHB ? 0.5 : 1.0;
+        const C_oss_max_pF = Math.max(0, (((T_s * t_dead_s) / (kLeg * L_m_H)) - cParW * C_par_pri_F) * 1e12);
+        const C_tot_eff_F = hasUserCoss ? ((rawCoss * 1e-12) + cParW * C_par_pri_F) : null;
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * C_tot_eff_F)) * 1e6) : null;
         const zvsPass = hasUserCoss ? (L_m_H <= (L_m_max_uH * 1e-6)) : null;
 
         tank = {
@@ -1681,7 +1730,7 @@ function calcPlanarTankAndOpt(s) {
         const Z_n = Math.sqrt(L_m_H / C_tot_F);
         const f_valley_Hz = 1 / (2 * Math.PI * Math.sqrt(L_m_H * C_tot_F));
         const V_ds_valley = Math.max(0, vinNom - V_r);
-        const V_spike = (s.I_pri_rms || 1) * 1.65 * Math.sqrt(L_lk_H / C_tot_F);
+        const V_spike = (s.I_pri_pk || (s.I_pri_rms || 1) * 1.65) * Math.sqrt(L_lk_H / C_tot_F);
         const V_ds_pk = vinMax + V_r + V_spike;
         const zvsPass = V_r >= vinNom;
 
@@ -1722,9 +1771,13 @@ function calcPlanarTankAndOpt(s) {
             pMinPts.push({ x: deg, y: Number(dabPower(vinMin, deg).toFixed(1)) });
         }
 
-        const C_oss_max_pF = ((T_s * t_dead_s) / (8 * L_m_H)) * 1e12;
-        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (8 * rawCoss * 1e-12)) * 1e6) : null;
-        const zvsPass = hasUserCoss ? (L_m_H <= L_m_max_uH * 1e-6) : null;
+        const dDab = phi_nom_deg / 180;
+        const I_sw1_dab = (vinNom + n * vout * (2 * dDab - 1)) / (4 * f_sw * L_ser_H);
+        const I_mag_dab = vinNom / (4 * f_sw * L_m_H);
+        const I_zvs_dab = I_sw1_dab + I_mag_dab;
+        const C_oss_max_pF = Math.max(0, (((Math.max(0, I_zvs_dab) * t_dead_s) / (2 * vinNom)) - C_par_pri_F) * 1e12);
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (8 * (rawCoss * 1e-12 + C_par_pri_F))) * 1e6) : null;
+        const zvsPass = hasUserCoss ? (I_zvs_dab > 0 && (I_zvs_dab * t_dead_s >= 2 * (rawCoss * 1e-12 + C_par_pri_F) * vinNom)) : null;
 
         tank = {
             kind: 'dab', L_ser_uH: L_ser_H * 1e6, L_add_uH, phi_nom_deg, P_max_nom, P_max_min,
@@ -1774,9 +1827,11 @@ function calcPlanarTankAndOpt(s) {
         const C_r_eq = 1 / (Math.pow(2 * Math.PI * f_sw, 2) * L_lk_H);
         const Z_ch = Math.sqrt(L_lk_H / C_r_eq);
         const Q_src = Z_ch / ((8 * n * n / (Math.PI * Math.PI)) * R_L);
-        const C_oss_max_pF = ((T_s * t_dead_s) / (kLeg * L_m_H)) * 1e12;
-        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * rawCoss * 1e-12)) * 1e6) : null;
-        const E_coss_uJ = hasUserCoss ? (rawCoss * 1e-12 * vinNom * vinNom * 1e6) : (C_oss_max_pF * 1e-12 * vinNom * vinNom * 1e6);
+        const cParW = isHB ? 0.5 : 1.0;
+        const C_oss_max_pF = Math.max(0, (((T_s * t_dead_s) / (kLeg * L_m_H)) - cParW * C_par_pri_F) * 1e12);
+        const L_m_max_uH = hasUserCoss ? (((T_s * t_dead_s) / (kLeg * (rawCoss * 1e-12 + cParW * C_par_pri_F))) * 1e6) : null;
+        const E_par_uJ = 0.5 * C_par_pri_F * Math.pow(isHB ? vinNom : 2 * vinNom, 2) * 1e6;
+        const E_coss_uJ = (hasUserCoss ? (rawCoss * 1e-12 * vinNom * vinNom * 1e6) : (C_oss_max_pF * 1e-12 * vinNom * vinNom * 1e6)) + E_par_uJ;
 
         const loadPts = [], reqPts = [];
         for (let pct = 10; pct <= 100; pct += 5) {
@@ -1828,10 +1883,19 @@ function calcPlanarHfNetwork(s) {
     const iout = s.iout || parseFloat(document.getElementById('ilout')?.value) || 15;
     const R_L = Math.max(0.05, vout / Math.max(0.05, iout));
 
-    // 1) Lumped parasitic capacitances
+    // 1) Lumped parasitic capacitances (intrawinding + exact interwinding energy matrix)
     const C_pp_pF = calcIntrawindingCapPf(s, true);
     const C_ss_pF = isTwoPort ? calcIntrawindingCapPf(s, false) : 0;
-    const C_ps_pF = isTwoPort ? Math.max(0, s.C_ww_pF || 0) : 0;
+    const C_ww_static_F = isTwoPort ? Math.max(0, (s.C_ww_pF || 0) * 1e-12) : 0;
+    const polSign = (s.topo === 'flyback') ? -1 : 1;
+    const cInter = (isTwoPort && s.cInter)
+        ? s.cInter
+        : {
+            C11: C_ww_static_F / 3,
+            C22: C_ww_static_F / 3,
+            C12: polSign * (C_ww_static_F / 3)
+        };
+    const C_ps_pF = isTwoPort ? Math.abs(cInter.C12) * 1e12 : 0;
     const C_pp = C_pp_pF * 1e-12;
     const C_ss = C_ss_pF * 1e-12;
     const C_ps = C_ps_pF * 1e-12;
@@ -1845,7 +1909,7 @@ function calcPlanarHfNetwork(s) {
         if (s.mode === 'coreless_transformer' && s.L_lkp_uH > 0) {
             L_lkp_H = s.L_lkp_uH * 1e-6;
             L_lks_H = (s.L_lks_uH || 0) * 1e-6;
-            L_lk_tot_H = L_lkp_H + n * n * L_lks_H; // Kotte 2013 Eq. (3)
+            L_lk_tot_H = Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
         } else {
             L_lk_tot_H = Math.max(1e-11, (s.L_lk_uH || 0) * 1e-6);
             L_lkp_H = 0.5 * L_lk_tot_H;
@@ -1885,7 +1949,7 @@ function calcPlanarHfNetwork(s) {
         if (!isTwoPort) {
             let R_core_ser = 0;
             if (hasFerrite) {
-                const P_fe_f = s.mat.k * Math.pow(f, s.mat.alpha) * Math.pow(B_ac_op_T, s.mat.beta) * (s.core.Ve * 1e-9);
+                const P_fe_f = calcPlanarIGSE(s.mat, f, 2 * B_ac_op_T, s.igseD1 || 0.5, s.igseD2 || 0.5, s.igseDz || 0, s.T_c, s.core.Ve).P_fe_W;
                 R_core_ser = P_fe_f / (I_ac_ind_rms * I_ac_ind_rms);
             }
             const Y_branch = CMath.inv([R_p + R_core_ser, w * L_m_H]);
@@ -1906,7 +1970,7 @@ function calcPlanarHfNetwork(s) {
         let G_c = 0;
         if (hasFerrite) {
             const B_ac_f = Math.min(s.mat.Bsat || 0.4, B_ac_op_T * (f_sw / f));
-            const P_fe_f = s.mat.k * Math.pow(f, s.mat.alpha) * Math.pow(B_ac_f, s.mat.beta) * (s.core.Ve * 1e-9);
+            const P_fe_f = calcPlanarIGSE(s.mat, f, 2 * B_ac_f, s.igseD1 || 0.5, s.igseD2 || 0.5, s.igseDz || 0, s.T_c, s.core.Ve).P_fe_W;
             G_c = P_fe_f / (V_ref_pri * V_ref_pri);
         }
         const Y_m = [G_c, -1 / Math.max(1e-12, w * L_m_H)];
@@ -1916,10 +1980,9 @@ function calcPlanarHfNetwork(s) {
         const Y12_m = CMath.scale(CMath.div(CMath.mul(Y_p, Y_s), D), -1 / n);
         const Y22_m = CMath.sub(Y_s, CMath.scale(CMath.div(CMath.mul(Y_s, Y_s), D), 1 / (n * n)));
 
-        const Y_ps = [w * C_ps * tanD, w * C_ps];
-        const Y11 = CMath.add(CMath.add(Y11_m, [w * C_pp * tanD, w * C_pp]), Y_ps);
-        const Y12 = CMath.sub(Y12_m, Y_ps);
-        const Y22 = CMath.add(CMath.add(Y22_m, [w * C_ss * tanD, w * C_ss]), Y_ps);
+        const Y11 = CMath.add(Y11_m, [w * (C_pp + cInter.C11) * tanD, w * (C_pp + cInter.C11)]);
+        const Y12 = CMath.sub(Y12_m, [w * cInter.C12 * tanD, w * cInter.C12]);
+        const Y22 = CMath.add(Y22_m, [w * (C_ss + cInter.C22) * tanD, w * (C_ss + cInter.C22)]);
 
         // Open-circuit Z-parameters (Pejtersen & Knott 2012)
         const detY = CMath.sub(CMath.mul(Y11, Y22), CMath.mul(Y12, Y12));
@@ -1943,7 +2006,7 @@ function calcPlanarHfNetwork(s) {
 
     // 3) Analytical SRF anchor for the logarithmic sweep
     const C_par_pri_F = isTwoPort
-        ? (C_pp + C_ss / (n * n) + C_ps * Math.pow(1 - 1 / n, 2))
+        ? Math.max(0, (C_pp + cInter.C11) - (2 / n) * cInter.C12 + (C_ss + cInter.C22) / (n * n))
         : C_pp;
     const L_p_eff = L_m_H + L_lkp_H;
     const C_srf_est = Math.max(0.05e-12, C_par_pri_F > 0.05e-12 ? C_par_pri_F : (C_pp + C_ss + 0.1 * C_ps));
@@ -2017,6 +2080,69 @@ function calcPlanarHfNetwork(s) {
         delta_fr_pct, delta_t_ns,
         op, sweep
     };
+}
+
+function solveAutoTrafoTurns({ topo, vinMin, vinNom, vout, D_max, f_Hz, B_target_T, Ae_m2, pcbLayers }) {
+    const isHalfBridgeLike = (topo === 'half_bridge' || topo === 'llc_hb');
+    const isResonantLLC = (topo === 'llc_fb' || topo === 'llc_hb');
+    const isDAB = (topo === 'dab');
+    const isPwmBridge = (topo === 'full_bridge' || topo === 'half_bridge');
+    const isBipolar = (isPwmBridge || isResonantLLC || isDAB);
+
+    const Vd_drop = (topo === 'flyback') ? 0.5 : (isDAB ? 0.0 : 0.4);
+    const v_pri_nom = isHalfBridgeLike ? (vinNom / 2) : vinNom;
+    const v_pri_min = isHalfBridgeLike ? (vinMin / 2) : vinMin;
+    const D_bridge_eff = Math.min(0.98, D_max <= 0.50 ? (2 * D_max) : D_max);
+
+    let n_max_reg = null;
+    let n_target = 1.0;
+    if (topo === 'flyback') {
+        n_max_reg = (vinMin * D_max) / ((vout + Vd_drop) * Math.max(0.05, 1 - D_max));
+        n_target = n_max_reg;
+    } else if (topo === 'forward') {
+        n_max_reg = (vinMin * D_max) / (vout + Vd_drop);
+        n_target = n_max_reg;
+    } else if (isPwmBridge) {
+        n_max_reg = (v_pri_min * D_bridge_eff) / (vout + Vd_drop);
+        n_target = n_max_reg;
+    } else if (isResonantLLC) {
+        n_target = v_pri_nom / (vout + Vd_drop);
+    } else if (isDAB) {
+        n_target = v_pri_nom / Math.max(vout, 0.1);
+    }
+    n_target = Math.max(0.15, n_target);
+
+    let volt_sec_design;
+    if (isResonantLLC || isDAB) {
+        volt_sec_design = v_pri_nom * (0.5 / f_Hz);
+    } else if (isPwmBridge) {
+        volt_sec_design = v_pri_min * ((D_bridge_eff / 2) / f_Hz);
+    } else {
+        volt_sec_design = vinMin * (D_max / f_Hz);
+    }
+
+    const fluxSwingDiv = isBipolar ? (2 * B_target_T * Ae_m2) : (B_target_T * Ae_m2);
+    const N1_raw = Math.max(1, Math.ceil(volt_sec_design / Math.max(fluxSwingDiv, 1e-12)));
+
+    let N1, N2;
+    if (n_max_reg !== null) {
+        N2 = Math.max(1, Math.ceil(N1_raw / Math.max(0.15, n_max_reg)));
+        let N1_cand = Math.floor(N2 * n_max_reg);
+        if (N1_cand < N1_raw || (N2 === 1 && (N1_cand / n_max_reg) < 0.82 && pcbLayers >= 4)) {
+            const N2_alt = N2 + 1;
+            const N1_alt = Math.floor(N2_alt * n_max_reg);
+            if (N1_alt >= N1_raw) {
+                N2 = N2_alt;
+                N1_cand = N1_alt;
+            }
+        }
+        N1 = Math.max(1, N1_cand);
+    } else {
+        N2 = Math.max(1, Math.round(N1_raw / n_target));
+        N1 = Math.max(N1_raw, Math.round(N2 * n_target));
+    }
+
+    return { N1, N2, turnsRatio: N1 / N2, n_max_reg };
 }
 
 window.hesapla = function (scrollToAlert = false) {
@@ -2160,6 +2286,7 @@ window.hesapla = function (scrollToAlert = false) {
             },
             layersList
         };
+        window.lastPlanarState = lastPlanarState;
 
         updatePlanarUI(scrollToAlert);
         return;
@@ -2273,8 +2400,21 @@ window.hesapla = function (scrollToAlert = false) {
 
         let I_pri_rms, I_sec_rms;
         if (topo === 'flyback') {
-            I_sec_rms = iout * Math.sqrt(4 / (3 * Math.max(1 - D_max, 0.05)));
-            I_pri_rms = (vinMin * D_max / (f_Hz * Lm_H_now)) * Math.sqrt(D_max / 3) + (Iin_avg / Math.sqrt(Math.max(D_max, 0.05)));
+            const I_in_max = Pin / Math.max(vinMin, 0.5);
+            const I_avg_on = I_in_max / Math.max(D_max, 0.05);
+            const dI_ccm = (vinMin * D_max) / (f_Hz * Lm_H_now);
+            if (dI_ccm <= 2 * I_avg_on) {
+                I_pri_rms = Math.sqrt(D_max * (I_avg_on * I_avg_on + (dI_ccm * dI_ccm) / 12));
+                const I_sec_on = iout / Math.max(0.05, 1 - D_max);
+                const dI_sec = n_eff * dI_ccm;
+                I_sec_rms = Math.sqrt(Math.max(0.05, 1 - D_max) * (I_sec_on * I_sec_on + (dI_sec * dI_sec) / 12));
+            } else {
+                const I_pk = Math.sqrt((2 * Pin) / (f_Hz * Lm_H_now));
+                const d1 = Math.min(0.95, (Lm_H_now * I_pk * f_Hz) / Math.max(vinMin, 0.5));
+                const d2 = Math.min(Math.max(0.02, 1 - d1), (Lm_H_now * I_pk * f_Hz) / Math.max(0.5, n_eff * (vout + Vd_drop)));
+                I_pri_rms = I_pk * Math.sqrt(d1 / 3);
+                I_sec_rms = (n_eff * I_pk) * Math.sqrt(d2 / 3);
+            }
         } else if (isResonantLLC) {
             const kSin = Math.PI / (2 * Math.SQRT2);
             const Imag_pk = (v_pri_nom * 0.5) / (2 * f_Hz * Lm_H_now);
@@ -2293,13 +2433,24 @@ window.hesapla = function (scrollToAlert = false) {
         const P_cu_sec_W = I_sec_rms * I_sec_rms * R_ac_sec;
         const P_cu_W = P_cu_pri_W + P_cu_sec_W;
 
-        const V_diel_rms = 0.5 * v_pri_nom;
-        const P_diel_W = 2 * Math.PI * f_Hz * (corelessRes.C_ww_pF * 1e-12) * V_diel_rms * V_diel_rms * diel.tanD;
+        const C_ww_coreless_F = corelessRes.C_ww_pF * 1e-12;
+        const cInter = (corelessStyle === 'toroid')
+            ? (() => {
+                const c3 = C_ww_coreless_F / 3;
+                const c12 = (topo === 'flyback' ? -1 : 1) * c3;
+                return { C11: c3, C22: c3, C12: c12, C_par_pri: Math.max(0, c3 - (2 / n_eff) * c12 + c3 / (n_eff * n_eff)) };
+            })()
+            : calcInterwindingCapMatrix(
+                corelessRes.roles, priPlan, N1, secPlan, N2,
+                C_ww_coreless_F / Math.max(1, corelessRes.p_int || 1),
+                topo === 'flyback', n_eff
+            );
+        const P_diel_W = 2 * Math.PI * f_Hz * cInter.C_par_pri * v_pri_nom * v_pri_nom * diel.tanD;
 
         // Kotte 2010 Eq. (18): magnetic loop radiated power (nW)
         const a_m = (d_out_mm / 2) * 1e-3;
         const I_rad = Math.max(I_pri_rms, I_sec_rms);
-        const P_rad_nW = 160 * Math.pow(Math.PI, 6) * I_rad * I_rad * Math.pow((a_m * f_Hz) / 3e8, 4) * 1e9;
+        const P_rad_nW = 320 * Math.pow(Math.PI, 6) * I_rad * I_rad * Math.pow((a_m * f_Hz) / 3e8, 4) * 1e9;
 
         const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
         const A_cu_sec_mm2 = Math.max(1e-4, W_sec_mm * (t_cu_um / 1000) * secParallelFactor);
@@ -2372,6 +2523,7 @@ window.hesapla = function (scrollToAlert = false) {
             L_lks_uH: corelessRes.L_lks_uH,
             L_lk_uH: corelessRes.L_lk_uH,
             C_ww_pF: corelessRes.C_ww_pF,
+            cInter,
             hollowFactor: corelessRes.hollowFactor,
             rho_fill: corelessRes.rho,
             traceLenPri_mm, traceLenSec_mm,
@@ -2400,6 +2552,7 @@ window.hesapla = function (scrollToAlert = false) {
             },
             layersList
         };
+        window.lastPlanarState = lastPlanarState;
 
         updatePlanarUI(scrollToAlert);
         return;
@@ -2476,35 +2629,13 @@ window.hesapla = function (scrollToAlert = false) {
             N2 = Math.max(1, parseInt(document.getElementById('manual_N2').value) || 2);
             turnsRatio = N1 / N2;
         } else {
-            let volt_sec_design;
-            if (isResonantLLC || isDAB) {
-                volt_sec_design = v_pri_nom * (0.5 / f_Hz);
-            } else if (isPwmBridge) {
-                volt_sec_design = v_pri_min * ((D_bridge_eff / 2) / f_Hz);
-            } else {
-                volt_sec_design = vinMin * (D_max / f_Hz);
-            }
-
-            const fluxSwingDiv = isBipolar ? (2 * B_target_T * Ae_m2) : (B_target_T * Ae_m2);
-            const N1_raw = Math.max(1, Math.ceil(volt_sec_design / Math.max(fluxSwingDiv, 1e-12)));
-
-            if (n_max_reg !== null) {
-                N2 = Math.max(1, Math.ceil(N1_raw / Math.max(0.15, n_max_reg)));
-                let N1_cand = Math.floor(N2 * n_max_reg);
-                if (N1_cand < N1_raw || (N2 === 1 && (N1_cand / n_max_reg) < 0.82 && pcbLayers >= 4)) {
-                    const N2_alt = N2 + 1;
-                    const N1_alt = Math.floor(N2_alt * n_max_reg);
-                    if (N1_alt >= N1_raw) {
-                        N2 = N2_alt;
-                        N1_cand = N1_alt;
-                    }
-                }
-                N1 = Math.max(1, N1_cand);
-            } else {
-                N2 = Math.max(1, Math.round(N1_raw / turnsRatio));
-                N1 = Math.max(N1_raw, Math.round(N2 * turnsRatio));
-            }
-            turnsRatio = N1 / N2;
+            const solved = solveAutoTrafoTurns({
+                topo, vinMin, vinNom, vout, D_max, f_Hz, B_target_T, Ae_m2, pcbLayers
+            });
+            N1 = solved.N1;
+            N2 = solved.N2;
+            turnsRatio = solved.turnsRatio;
+            n_max_reg = solved.n_max_reg;
         }
 
         if (topo === 'flyback') {
@@ -2674,7 +2805,7 @@ window.hesapla = function (scrollToAlert = false) {
     }
 
     const roles = buildRoleSequence(priLayers, secLayers, interleaving, compMode);
-    const { m_eff_pri, m_eff_sec, p_int } = computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode);
+    const { m_eff_pri, m_eff_sec, p_int, mmfCuSum, mmfInsSum } = computeStackupDowellMeff(roles, priPlan, N1, secPlan, N2, compMode);
 
     const eta_pri = W_pri_mm / (W_pri_mm + S_mm);
     const Fr_pri = calcPlanarDowellFr(t_cu_m, delta_m, eta_pri, m_eff_pri);
@@ -2688,7 +2819,7 @@ window.hesapla = function (scrollToAlert = false) {
     const MLT_m = (traceLenPri_mm / Math.max(1, N1)) * 1e-3;
     const bw_m = Math.max(1e-3, usableWindowWidth_mm * 1e-3);
     const L_lk_H = compMode === 'transformer'
-        ? MU0 * N1 * N1 * (MLT_m / bw_m) * (1 / (p_int * p_int)) * ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * h_ins_mm * 1e-3))
+        ? MU0 * N1 * N1 * (MLT_m / bw_m) * ((t_cu_m / 3) * mmfCuSum + (h_ins_mm * 1e-3) * mmfInsSum)
         : 0;
     const L_lk_uH = L_lk_H * 1e6;
 
@@ -2707,29 +2838,55 @@ window.hesapla = function (scrollToAlert = false) {
     const MLT_sec_m = compMode === 'transformer' ? ((traceLenSec_mm / Math.max(1, N2)) * 1e-3) : MLT_m;
     const areaSec_m2 = compMode === 'transformer' ? ((W_sec_mm * 1e-3) * MLT_sec_m * avgTurnsSecLayer) : 0;
     const overlapArea_m2 = compMode === 'transformer' ? Math.min(areaPri_m2, areaSec_m2) : areaPri_m2;
-    const C_ww_pF = compMode === 'transformer'
-        ? (EPS0 * diel.er * (overlapArea_m2 / (h_ins_mm * 1e-3)) * p_int) * 1e12
+    const C_if_F = compMode === 'transformer'
+        ? (EPS0 * diel.er * (overlapArea_m2 / (h_ins_mm * 1e-3)))
         : 0;
-    const V_diel_rms = compMode === 'transformer' ? (0.5 * v_pri_nom) : 0;
-    const P_diel_W = compMode === 'transformer'
-        ? (2 * Math.PI * f_Hz * (C_ww_pF * 1e-12) * V_diel_rms * V_diel_rms * diel.tanD)
+    const C_ww_pF = (C_if_F * p_int) * 1e12;
+    const cInter = compMode === 'transformer'
+        ? calcInterwindingCapMatrix(roles, priPlan, N1, secPlan, N2, C_if_F, topo === 'flyback', turnsRatio)
+        : null;
+    const P_diel_W = (compMode === 'transformer' && cInter)
+        ? (2 * Math.PI * f_Hz * cInter.C_par_pri * v_pri_nom * v_pri_nom * diel.tanD)
         : 0;
 
     const Lm_H_now = (N1 * N1 * AL_eff_nH) * 1e-9;
-    let I_pri_rms;
-    let I_sec_rms = 0;
-    let deltaI_L = 0;
+    let I_pri_rms = 0, I_sec_rms = 0, I_pri_pk = 0, deltaI_L = 0;
+    let flyD1 = D_max, flyD2 = 1 - D_max, flyDz = 0, flyDeltaI = 0;
+
     if (compMode !== 'transformer') {
         const D_ind = Math.min(0.92, Math.max(0.05, vout / Math.max(vinNom, vout + 0.5)));
         deltaI_L = (vout * (1 - D_ind)) / Math.max(Lm_H_now * f_Hz, 1e-9);
+        I_pri_pk = iout + deltaI_L / 2;
         I_pri_rms = Math.sqrt(iout * iout + (deltaI_L * deltaI_L) / 12);
     } else if (topo === 'flyback') {
-        I_sec_rms = (Pout / Math.max(vout, 0.1)) * Math.sqrt(4 / (3 * Math.max(1 - D_max, 0.05)));
-        I_pri_rms = (vinMin * D_max / (f_Hz * Math.max(Lm_H_now, 1e-9))) * Math.sqrt(D_max / 3) + (Iin_avg / Math.sqrt(Math.max(D_max, 0.05)));
+        const L_fly_eff = (gapMissing && L_fly_req_uH > 0) ? (L_fly_req_uH * 1e-6) : Math.max(Lm_H_now, 1e-9);
+        const I_in_max = Pin / Math.max(vinMin, 0.5);
+        const I_avg_on = I_in_max / Math.max(D_max, 0.05);
+        const dI_ccm = (vinMin * D_max) / (f_Hz * L_fly_eff);
+        if (dI_ccm <= 2 * I_avg_on) {
+            // CCM / BCM
+            flyDeltaI = dI_ccm;
+            I_pri_pk = I_avg_on + dI_ccm / 2;
+            I_pri_rms = Math.sqrt(D_max * (I_avg_on * I_avg_on + (dI_ccm * dI_ccm) / 12));
+            const I_sec_on = iout / Math.max(0.05, 1 - D_max);
+            const dI_sec = turnsRatio * dI_ccm;
+            I_sec_rms = Math.sqrt(Math.max(0.05, 1 - D_max) * (I_sec_on * I_sec_on + (dI_sec * dI_sec) / 12));
+        } else {
+            // DCM
+            I_pri_pk = Math.sqrt((2 * Pin) / (f_Hz * L_fly_eff));
+            flyDeltaI = I_pri_pk;
+            flyD1 = Math.min(0.95, (L_fly_eff * I_pri_pk * f_Hz) / Math.max(vinMin, 0.5));
+            flyD2 = Math.min(Math.max(0.02, 1 - flyD1), (L_fly_eff * I_pri_pk * f_Hz) / Math.max(0.5, turnsRatio * (vout + Vd_drop)));
+            flyDz = Math.max(0, 1 - flyD1 - flyD2);
+            I_pri_rms = I_pri_pk * Math.sqrt(flyD1 / 3);
+            I_sec_rms = (turnsRatio * I_pri_pk) * Math.sqrt(flyD2 / 3);
+        }
+        deltaI_L = flyDeltaI;
     } else if (topo === 'forward') {
         const D_fwd_nom = Math.min(D_max, (turnsRatio * (vout + Vd_drop)) / Math.max(vinNom, 1));
         I_sec_rms = iout * Math.sqrt(Math.max(D_fwd_nom, 0.05));
         const Imag = (vinNom * D_fwd_nom) / (f_Hz * Math.max(Lm_H_now, 1e-9));
+        I_pri_pk = (iout / Math.max(turnsRatio, 0.15)) + Imag;
         I_pri_rms = Math.sqrt(Math.pow(iout / Math.max(turnsRatio, 0.15), 2) * Math.max(D_fwd_nom, 0.05) + (Imag * Imag) / 3);
     } else if (isResonantLLC) {
         const kSin = Math.PI / (2 * Math.SQRT2);
@@ -2737,15 +2894,24 @@ window.hesapla = function (scrollToAlert = false) {
         I_sec_rms = iout * kSin;
         const I_pri_load = (iout / Math.max(turnsRatio, 0.15)) * kSin;
         I_pri_rms = Math.sqrt(I_pri_load * I_pri_load + (Imag_pk * Imag_pk) / 3);
+        I_pri_pk = I_pri_rms * Math.SQRT2;
     } else if (isDAB) {
-        I_sec_rms = iout * 1.15;
-        I_pri_rms = (I_sec_rms / Math.max(turnsRatio, 0.15));
+        const L_dab_max_H = ((turnsRatio * v_pri_min * vout) / (8 * f_Hz * Math.max(Pout, 1)));
+        const L_ser_dab = Math.max(L_lk_H, L_dab_max_H * 0.68, 1e-9);
+        const Pmax_nom = (turnsRatio * v_pri_nom * vout) / (8 * f_Hz * L_ser_dab);
+        const d_dab = 0.5 * (1 - Math.sqrt(Math.max(0, 1 - Pout / Math.max(1e-6, Pmax_nom))));
+        const I1_dab = (v_pri_nom + turnsRatio * vout * (2 * d_dab - 1)) / (4 * f_Hz * L_ser_dab);
+        const I2_dab = (turnsRatio * vout + v_pri_nom * (2 * d_dab - 1)) / (4 * f_Hz * L_ser_dab);
+        I_pri_rms = Math.sqrt(Math.max(1e-4, (I1_dab * I1_dab + I2_dab * I2_dab + (1 - 2 * d_dab) * I1_dab * I2_dab) / 3));
+        I_sec_rms = I_pri_rms * turnsRatio;
+        I_pri_pk = Math.max(Math.abs(I1_dab), Math.abs(I2_dab));
     } else {
         const D_nom_eff = Math.min(D_bridge_eff, Math.max(0.10, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1)));
         I_sec_rms = iout * Math.sqrt(D_nom_eff);
-        const Imag_rms = ((v_pri_nom * (D_nom_eff / 2)) / (f_Hz * Math.max(Lm_H_now, 1e-9))) / Math.sqrt(3);
+        const Imag_pk = (v_pri_nom * (D_nom_eff / 2)) / (2 * f_Hz * Math.max(Lm_H_now, 1e-9));
         const I_pri_reflected = I_sec_rms / Math.max(turnsRatio, 0.15);
-        I_pri_rms = Math.sqrt(I_pri_reflected * I_pri_reflected + Imag_rms * Imag_rms);
+        I_pri_rms = Math.sqrt(I_pri_reflected * I_pri_reflected + (Imag_pk * Imag_pk) / 3);
+        I_pri_pk = (iout / Math.max(turnsRatio, 0.15)) + Imag_pk;
     }
 
     let B_pk_T = 0;
@@ -2767,10 +2933,10 @@ window.hesapla = function (scrollToAlert = false) {
             deltaB_T = volt_sec / (N1 * Ae_m2);
             B_pk_T = deltaB_T;
         } else {
-            volt_sec = vinMin * (D_max / f_Hz);
-            deltaB_T = volt_sec / (N1 * Ae_m2);
-            const I_pk_fly = I_pri_rms * 1.65;
-            B_pk_T = Math.max(deltaB_T, (Lm_H_now * I_pk_fly) / (N1 * Ae_m2));
+            const L_fly_eff = (gapMissing && L_fly_req_uH > 0) ? (L_fly_req_uH * 1e-6) : Math.max(Lm_H_now, 1e-9);
+            volt_sec = vinMin * (flyD1 / f_Hz);
+            deltaB_T = (L_fly_eff * flyDeltaI) / (N1 * Ae_m2);
+            B_pk_T = (L_fly_eff * I_pri_pk) / (N1 * Ae_m2);
         }
     } else {
         const I_pk = iout + deltaI_L / 2;
@@ -2783,10 +2949,12 @@ window.hesapla = function (scrollToAlert = false) {
         const D_i = Math.min(0.92, Math.max(0.05, vout / Math.max(vinNom, vout + 0.5)));
         igseD1 = D_i; igseD2 = 1 - D_i;
     } else if (topo === 'flyback') {
-        igseD1 = D_max; igseD2 = 1 - D_max;
+        igseD1 = flyD1; igseD2 = flyD2; igseDz = flyDz;
     } else if (topo === 'forward') {
         const D_i = Math.min(D_max, (turnsRatio * (vout + Vd_drop)) / Math.max(vinNom, 1));
-        igseD1 = D_i; igseD2 = D_i; igseDz = Math.max(0, 1 - 2 * D_i);
+        igseD1 = D_i;
+        igseD2 = D_i <= 0.5 ? D_i : (1 - D_i);
+        igseDz = Math.max(0, 1 - igseD1 - igseD2);
     } else if (isPwmBridge) {
         const D_i = Math.min(D_bridge_eff, Math.max(0.10, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1)));
         igseD1 = D_i / 2; igseD2 = D_i / 2; igseDz = Math.max(0, 1 - D_i);
@@ -2800,9 +2968,10 @@ window.hesapla = function (scrollToAlert = false) {
     const Kf_topo = (topo === 'forward' || topo === 'flyback') ? 2.22 : 4.0;
     const P_apparent_W = Pout * (1 + 1 / eff);
     const Ap_req_mm4 = (P_apparent_W / (Kf_topo * Ku_planar * Math.max(B_target_T, 0.03) * J_ref_A_m2 * f_Hz)) * 1e12;
-    const VeOpt_mm3 = Math.max(500, Math.round(4.8 * Math.pow(Math.max(Ap_req_mm4, 100), 0.78)));
+    const VeOpt_mm3 = Math.max(150, Math.round(4.8 * Math.pow(Math.max(Ap_req_mm4, 10), 0.78)));
     const L_energy_uH = (compMode === 'transformer' && topo === 'flyback' && gapMissing && L_fly_req_uH > 0) ? L_fly_req_uH : Lm_uH;
-    const Wmax_uWs = Math.max(5, Math.round(0.5 * L_energy_uH * Math.pow(I_pri_rms * 1.4, 2)));
+    const I_pk_energy = I_pri_pk > 0 ? I_pri_pk : (I_pri_rms * 1.4);
+    const Wmax_uWs = Math.max(5, Math.round(0.5 * L_energy_uH * I_pk_energy * I_pk_energy));
 
     // RMS J (A/mm²) and ΔT (°C)
     const A_cu_pri_mm2 = Math.max(1e-4, W_pri_mm * (t_cu_um / 1000) * priParallelFactor);
@@ -2817,12 +2986,12 @@ window.hesapla = function (scrollToAlert = false) {
     // Interleaving graphics and metrics
     const calcModeMetrics = (modeKey) => {
         const rSeq = buildRoleSequence(priLayers, secLayers, modeKey, compMode);
-        const { m_eff_pri: mp, m_eff_sec: ms, p_int: pint } = computeStackupDowellMeff(rSeq, priPlan, N1, secPlan, N2, compMode);
+        const { m_eff_pri: mp, m_eff_sec: ms, p_int: pint, mmfCuSum: cuS, mmfInsSum: insS } = computeStackupDowellMeff(rSeq, priPlan, N1, secPlan, N2, compMode);
         const frP = calcPlanarDowellFr(t_cu_m, delta_m, eta_pri, mp);
         const frS = compMode === 'transformer' ? calcPlanarDowellFr(t_cu_m, delta_m, eta_sec, ms) : 1;
         const pcuM = (I_pri_rms * I_pri_rms * R_dc_pri * frP) + (I_sec_rms * I_sec_rms * R_dc_sec * frS);
         const llkM_nH = compMode === 'transformer'
-            ? (MU0 * N1 * N1 * (MLT_m / bw_m) * (1 / (pint * pint)) * ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * h_ins_mm * 1e-3))) * 1e9
+            ? (MU0 * N1 * N1 * (MLT_m / bw_m) * ((t_cu_m / 3) * cuS + (h_ins_mm * 1e-3) * insS)) * 1e9
             : 0;
         const cwwM_pF = compMode === 'transformer'
             ? (EPS0 * diel.er * (overlapArea_m2 / (h_ins_mm * 1e-3)) * pint) * 1e12
@@ -2865,14 +3034,15 @@ window.hesapla = function (scrollToAlert = false) {
         W_pri_mm, W_sec_mm, S_mm, clearance_mm, t_cu_um, h_ins_mm,
         gap_mm, gapMissing, recGap_mm, L_fly_req_uH,
         Dx_cut, Dy_cut, usableWindowWidth_mm, physicalBridgeWidth_mm, totalPcbThick_mm,
-        L_uH: Lm_uH, L_lk_uH, C_ww_pF, deltaI_L, AL_eff_nH, volt_sec, D_max, vinMin, vinNom, vinMax, vout, iout, Pout,
+        L_uH: Lm_uH, L_lk_uH, C_ww_pF, cInter, deltaI_L, AL_eff_nH, volt_sec, D_max, vinMin, vinNom, vinMax, vout, iout, Pout,
         traceLenPri_mm, traceLenSec_mm, rho_fill,
         R_dc_mOhm: (R_dc_pri + R_dc_sec * turnsRatio * turnsRatio) * 1000,
         R_dc_pri_mOhm: R_dc_pri * 1000, R_dc_sec_mOhm: R_dc_sec * 1000,
         R_ac_mOhm: R_ac_pri * 1000, R_ac_sec_mOhm: R_ac_sec * 1000,
         Fr: Fr_pri, Fr_sec, delta_um: delta_m * 1e6, f_Hz,
         B_pk_mT: B_pk_T * 1000, deltaB_mT: deltaB_T * 1000,
-        P_fe_W, P_cu_W, I_pri_rms, I_sec_rms, Iin_avg,
+        P_fe_W, P_cu_W, I_pri_rms, I_sec_rms, I_pri_pk, Iin_avg,
+        igseD1, igseD2, igseDz, D_nom_eff: isPwmBridge ? Math.min(D_bridge_eff, Math.max(0.10, (turnsRatio * (vout + Vd_drop)) / Math.max(v_pri_nom, 1))) : D_max,
         J_pri_A_mm2, J_sec_A_mm2, Rth_est_C_W, deltaT_est_C,
         VeOpt_mm3, VeCore_mm3: Math.round(core.Ve || 0), Wmax_uWs, maxTurnsFit,
         topoCheck, interleavingCompare,
@@ -2882,6 +3052,7 @@ window.hesapla = function (scrollToAlert = false) {
         diel, P_diel_W, P_cu_pri_W: I_pri_rms * I_pri_rms * R_ac_pri, P_cu_sec_W: I_sec_rms * I_sec_rms * R_ac_sec,
         freqMatWarning: (mat.fMax_kHz && f_khz > mat.fMax_kHz * 1.15)
     };
+    window.lastPlanarState = lastPlanarState;
 
     updatePlanarUI(scrollToAlert);
 };
@@ -2977,7 +3148,7 @@ function syncAdvancedOptimizerDomFlags(s) {
         if (veEl) veEl.id = 'VeOpt_planar';
         if (nEl) nEl.id = 'nOutput';
         if (wmaxEl) wmaxEl.innerText = String(s.Wmax_uWs || 50);
-        if (dIlEl) dIlEl.innerText = ((s.I_pri_rms || 1) * 0.4).toFixed(2);
+        if (dIlEl) dIlEl.innerText = (s.deltaI_L > 0 ? s.deltaI_L : (s.I_pri_rms || 1) * 0.4).toFixed(2);
         if (iinEl) iinEl.innerText = (s.Iin_avg || 1).toFixed(2);
     } else {
         if (veEl) veEl.id = 'VeOpt_planar';
@@ -5368,30 +5539,34 @@ window.render3DPlanarModel = async function () {
                 : [[-s.core.A / 2, -s.core.C / 2], [s.core.A / 2, -s.core.C / 2], [s.core.A / 2, s.core.C / 2], [-s.core.A / 2, s.core.C / 2]]);
         const legPolysZeroTol = planarLegPolygons(s.core, 0);
 
+        const isEPLT = (s.core.assembly === 'EPLT');
         const buildCoreHalf = (isTop, isFlatPlate) => {
             const g = new THREE.Group();
             const dir = isTop ? 1 : -1;
-            const legH = isFlatPlate ? 0 : (s.core.assembly === 'EPLT' ? F_win : F_win / 2);
+            const winHalf = F_win / 2;
 
-            g.add(makeExtrudedY(backOutline, backThick, dir * (legH + backThick / 2)));
+            g.add(makeExtrudedY(backOutline, backThick, dir * (winHalf + backThick / 2)));
 
-            if (!isFlatPlate && legH > 0) {
-                const centerLegH = Math.max(0.2, legH - (s.gap_mm || 0) / 2);
+            if (!isFlatPlate && F_win > 0) {
+                const fullLegH = isEPLT ? F_win : winHalf;
+                const centerLegH = isEPLT
+                    ? Math.max(0.2, fullLegH - (s.gap_mm || 0))
+                    : Math.max(0.2, fullLegH - (s.gap_mm || 0) / 2);
                 const centerGeom = s.core.centerShape === 'round'
                     ? new THREE.CylinderGeometry(Dx / 2, Dx / 2, centerLegH, 36)
                     : new THREE.BoxGeometry(Dx, centerLegH, Dy);
                 const cMesh = new THREE.Mesh(centerGeom, ferriteMat);
-                cMesh.position.y = dir * (legH - centerLegH / 2);
+                cMesh.position.y = isEPLT ? (winHalf - centerLegH / 2) : (dir * (winHalf - centerLegH / 2));
                 g.add(cMesh);
 
+                const outerLegY = isEPLT ? 0 : (dir * (winHalf / 2));
                 legPolysZeroTol.forEach(poly => {
-                    g.add(makeExtrudedY(poly, legH, dir * (legH / 2)));
+                    g.add(makeExtrudedY(poly, fullLegH, outerLegY));
                 });
             }
             return g;
         };
 
-        const isEPLT = (s.core.assembly === 'EPLT');
         p3dParts.topCore = buildCoreHalf(true, false);
         p3dParts.botCore = buildCoreHalf(false, isEPLT);
         scene.add(p3dParts.topCore, p3dParts.botCore);
@@ -6106,20 +6281,36 @@ function installPlanarApiInterceptor() {
             payload.sec_Irms = s.I_sec_rms || 1;
             payload.coilWire_Irms = s.I_pri_rms || 1;
 
+            const freqScale = (s.f_Hz > 0 && f_sw_hz > 0) ? (s.f_Hz / f_sw_hz) : 1.0;
+
             if (isIsolatedPlanarTrafo) {
                 payload.topology = (s.topo === 'forward') ? 'forward'
                     : ((s.topo === 'llc_fb' || s.topo === 'llc_hb') ? 'llc'
                         : (s.topo === 'dab' ? 'dab' : 'bridge'));
                 payload.D_switch = (s.topo === 'forward') ? D_used : 0.5;
-                const vPri = (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? vinNom / 2 : (s.topo === 'forward' ? vinMin : vinNom);
-                const dBridgeHalf = Math.min(0.49, D_used <= 0.50 ? D_used : D_used / 2);
-                const dVs = (s.topo === 'forward') ? D_used
-                    : (['llc_fb', 'llc_hb', 'dab'].includes(s.topo) ? 0.5 : dBridgeHalf);
-                payload.volt_sec = vPri * (dVs / f_sw_hz);
+                if (s.volt_sec > 0) {
+                    payload.volt_sec = s.volt_sec * freqScale;
+                } else {
+                    const vPri = (s.topo === 'half_bridge' || s.topo === 'llc_hb') ? vinNom / 2 : (s.topo === 'forward' ? vinMin : vinNom);
+                    const dBridgeHalf = Math.min(0.49, (s.D_nom_eff || D_used) / 2);
+                    const dVs = (s.topo === 'forward') ? D_used
+                        : (['llc_fb', 'llc_hb', 'dab'].includes(s.topo) ? 0.5 : dBridgeHalf);
+                    payload.volt_sec = vPri * (dVs / f_sw_hz);
+                }
+                if (payload.topology === 'bridge' && s.D_nom_eff > 0 && s.D_nom_eff < 0.99) {
+                    payload.extraModeParams = { ...(payload.extraModeParams || {}), D_eff: s.D_nom_eff };
+                }
                 payload.turnsRatio = s.n_eff || s.turnsRatio || 1;
 
                 payload.hasVeOpt = true;
-                payload.veOpt = s.VeOpt_mm3 || payload.veOpt || 1000;
+                const baseVeOpt = s.VeOpt_mm3 || payload.veOpt || 1000;
+                const fNewKhz = f_sw_hz / 1000;
+                const fOldKhz = (s.f_Hz || f_sw_hz) / 1000;
+                const bSatLim = (s.mat?.Bsat || 0.38) * 0.65;
+                const bOld = Math.max(0.03, Math.min(bSatLim, 0.22 * Math.pow(100 / Math.max(fOldKhz, 50), 0.35)));
+                const bNew = Math.max(0.03, Math.min(bSatLim, 0.22 * Math.pow(100 / Math.max(fNewKhz, 50), 0.35)));
+                const veScale = Math.pow((bOld * fOldKhz) / Math.max(1e-6, bNew * fNewKhz), 0.78);
+                payload.veOpt = Math.max(150, Math.round(baseVeOpt * veScale));
                 payload.trafoGapReq = (s.gap_mm > 0) ? "gapped_only" : "ungapped_only";
 
                 payload.hasWmax = false;
@@ -6141,9 +6332,12 @@ function installPlanarApiInterceptor() {
                 payload.hasVeOpt = false;
                 payload.veOpt = 0;
                 payload.hasWmax = true;
-                payload.wmax = s.Wmax_uWs || 50;
-                payload.L_H = ((s.gapMissing && s.L_fly_req_uH > 0) ? s.L_fly_req_uH : (s.L_uH || 10)) * 1e-6;
+                payload.wmax = (s.Wmax_uWs || 50) * freqScale;
+                payload.L_H = (((s.gapMissing && s.L_fly_req_uH > 0) ? s.L_fly_req_uH : (s.L_uH || 10)) * 1e-6) * freqScale;
                 payload.trafoGapReq = "gapped_only";
+                payload.deltaIL = s.deltaI_L || 0;
+                payload.smpsMode = (s.igseDz > 0.01) ? 'DCM' : 'CCM';
+                payload.extraModeParams = { ...(payload.extraModeParams || {}), D1: s.igseD1, D2: s.igseD2 };
                 payload.isFlyback = true;
                 payload.isCoilOnly = false;
                 payload.isTransformerWithCoil = false;
@@ -6153,8 +6347,8 @@ function installPlanarApiInterceptor() {
                 payload.hasVeOpt = false;
                 payload.veOpt = 0;
                 payload.hasWmax = true;
-                payload.wmax = s.Wmax_uWs || 50;
-                payload.L_H = (s.L_uH || 10) * 1e-6;
+                payload.wmax = (s.Wmax_uWs || 50) * freqScale;
+                payload.L_H = ((s.L_uH || 10) * 1e-6) * freqScale;
                 payload.coilGapReq = "gapped_only";
                 payload.isFlyback = false;
                 payload.isCoilOnly = true;
@@ -6162,6 +6356,7 @@ function installPlanarApiInterceptor() {
             }
 
             payload.planarConfig = {
+                assembly: document.getElementById('coreAssemblyType')?.value || 'EE',
                 pcbLayers: s.pcbLayers,
                 copperOz: parseFloat(document.getElementById('copperOz')?.value) || 2,
                 traceSpacing_mm: s.S_mm,
@@ -6231,26 +6426,60 @@ window.openSelectedPlanarTable = function () {
 
     const f_khz = (s.f_Hz || 250000) / 1000;
     const B_target_T = Math.min((s.mat?.Bsat || 0.41) * 0.65, 0.22 * Math.pow(100 / Math.max(f_khz, 50), 0.35));
-    const v_turns = (s.topo === 'flyback' || s.topo === 'forward')
-        ? (s.vinMin || 36)
-        : (s.topo === 'half_bridge' ? (s.vinNom || 48) / 2 : (s.vinNom || 48));
     const D_used = s.D_max || 0.48;
+    const isManual = document.getElementById('testOwnDesignCheck')?.checked || false;
+    const assembly = document.getElementById('coreAssemblyType')?.value || 'EE';
+    const L_target_ind_H = (s.vout * (1 - Math.min(0.9, s.vout / Math.max(s.vinNom, s.vout + 1)))) / (0.3 * s.iout * s.f_Hz);
 
     const rowsHtml = PLANAR_CORE_CATALOG.filter(c => c.id !== 'CUSTOM').map((c, i) => {
-        const winHalf = (c.E - c.Dx) / 2 - 2 * PCB_SLOT_TOL - 2 * s.clearance_mm;
-        let turnsCell;
+        const F_win_eff = assembly === 'EPLT' ? c.F_win * 0.55 : c.F_win;
+        const B_set_eff = assembly === 'EPLT' ? c.B_set * 0.72 : c.B_set;
+        const le_eff = assembly === 'EPLT' ? c.le * 0.84 : c.le;
+        const AL_eff = assembly === 'EPLT' ? Math.round(c.AL / 0.84) : c.AL;
+        const physBridge = Math.max(0.6, (c.E - c.Dx) / 2 - 2 * PCB_SLOT_TOL);
+        const winHalf = Math.max(0.4, physBridge - 2 * s.clearance_mm);
+        let turnsCell, rowN1 = s.N1, rowN2 = s.N2;
         if (s.mode === 'inductor_core') {
-            const lg_m = Math.max(0.05, s.gap_mm || 0.35) * 1e-3;
-            const al_c = 1 / ((1 / (c.AL * 1e-9)) + (lg_m / (MU0 * c.Ae * 1e-6)));
-            const N_ind = Math.max(1, Math.ceil(Math.sqrt(Math.max(1e-7, (s.L_uH || 10) * 1e-6) / al_c)));
-            turnsCell = `N: ${N_ind}`;
+            if (!isManual) {
+                const Ae_c = c.Ae * 1e-6;
+                const AL_ungap = (s.mat?.type === 'NiZn')
+                    ? Math.min(AL_eff, ((MU0 * s.mat.mu_r * Ae_c) / Math.max(le_eff * 1e-3, 1e-5)) * 1e9)
+                    : AL_eff;
+                const al_c = (s.gap_mm > 0)
+                    ? (1 / ((1 / (AL_ungap * 1e-9)) + ((s.gap_mm * 1e-3) / (MU0 * Ae_c))))
+                    : (AL_ungap * 1e-9);
+                rowN1 = Math.max(1, Math.ceil(Math.sqrt(Math.max(1e-9, L_target_ind_H) / al_c)));
+            }
+            rowN2 = 0;
+            turnsCell = `N: ${rowN1}`;
+        } else if (isManual) {
+            turnsCell = `${rowN1} / ${rowN2}`;
         } else {
-            const N1_raw = Math.max(1, Math.ceil((v_turns * D_used) / (2 * s.f_Hz * B_target_T * (c.Ae * 1e-6))));
-            const N2_c = Math.max(1, Math.ceil(N1_raw / Math.max(0.2, s.turnsRatio)));
-            const N1_c = Math.max(N1_raw, Math.round(N2_c * s.turnsRatio));
-            turnsCell = `${N1_c} / ${N2_c}`;
+            const solved = solveAutoTrafoTurns({
+                topo: s.topo,
+                vinMin: s.vinMin || 36,
+                vinNom: s.vinNom || 48,
+                vout: s.vout || 12,
+                D_max: D_used,
+                f_Hz: s.f_Hz || 250000,
+                B_target_T,
+                Ae_m2: c.Ae * 1e-6,
+                pcbLayers: s.pcbLayers || 4
+            });
+            rowN1 = solved.N1;
+            rowN2 = solved.N2;
+            turnsCell = `${rowN1} / ${rowN2}`;
         }
-        const fits = winHalf > 1.0 && (s.totalPcbThick_mm || 1.6) <= c.F_win;
+        const rowPlan = planPlanarWindings(s.mode, s.pcbLayers || 4, rowN1, rowN2, s.secConnMode);
+        const maxTP = Math.max(...rowPlan.priPlan.turnsList);
+        const maxTS = s.mode === 'transformer' ? Math.max(...rowPlan.secPlan.turnsList) : 0;
+        const wP = isManual ? s.W_pri_mm : Math.max(0.15, Math.floor(((winHalf - Math.max(0, maxTP - 1) * s.S_mm) / maxTP) * 20) / 20);
+        const wS = s.mode === 'transformer'
+            ? Math.max(0.20, Math.floor(((winHalf - Math.max(0, maxTS - 1) * s.S_mm) / Math.max(1, maxTS)) * 20) / 20)
+            : 0;
+        const reqWP = maxTP * wP + Math.max(0, maxTP - 1) * s.S_mm + 2 * s.clearance_mm;
+        const reqWS = s.mode === 'transformer' ? (maxTS * wS + Math.max(0, maxTS - 1) * s.S_mm + 2 * s.clearance_mm) : 0;
+        const fits = Math.max(reqWP, reqWS) <= (physBridge + 0.03) && (s.totalPcbThick_mm || 1.6) <= F_win_eff;
         const badge = fits
             ? `<span class="badge bg-success">${planarT('planar_fit_ok', 'Fits')}</span>`
             : `<span class="badge bg-danger">${planarT('planar_fit_tight', 'Window tight')}</span>`;
@@ -6262,9 +6491,9 @@ window.openSelectedPlanarTable = function () {
                 <td class="fw-bold text-info">${c.name}</td>
                 <td>${c.mfg}</td>
                 <td>${c.Ae}</td>
-                <td>${c.Ve}</td>
-                <td>${c.AL}</td>
-                <td>${bSize.w.toFixed(1)} × ${bSize.h.toFixed(1)} × ${c.B_set}</td>
+                <td>${assembly === 'EPLT' ? Math.round(c.Ae * le_eff) : c.Ve}</td>
+                <td>${AL_eff}</td>
+                <td>${bSize.w.toFixed(1)} × ${bSize.h.toFixed(1)} × ${B_set_eff.toFixed(1)}</td>
                 <td class="text-warning fw-bold">${turnsCell}</td>
                 <td>${badge}</td>
             </tr>`;
@@ -6417,3 +6646,7 @@ window.exportKiCadFootprint = function () {
     a.click();
     URL.revokeObjectURL(url);
 };
+
+window.planPlanarWindings = planPlanarWindings;
+window.buildRoleSequence = buildRoleSequence;
+window.buildPlanarFootprintLayout = buildPlanarFootprintLayout;

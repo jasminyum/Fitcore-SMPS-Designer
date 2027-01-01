@@ -215,7 +215,7 @@ window.onCustomStructChange = function (idSuffix) {
 window.proceedToAdvancedTable = function () {
     const getCoreData = (idSuffix) => {
         if (!document.getElementById(`hasCustomCore${idSuffix}`)?.checked) return null;
-        let coreName = document.getElementById(`custCoreName${idSuffix}`).value;
+        let coreName = document.getElementById(`custCoreName${idSuffix}`).value.trim() || "Custom Core";
         let gapVal = 0;
 
         const gapEl = document.getElementById(`custGap${idSuffix}`);
@@ -949,10 +949,9 @@ window.render3DCore = async function (coreDataString) {
             bWasFullHeight = true;
         } else if (slashNums) {
             const n2_name = parseFloat(slashNums[2]);
-            const hasThreeDims = Boolean(slashNums[3]);
-            if (isPotCore || (["PQ", "EQ", "RM"].includes(family) && !hasThreeDims)) {
+            if (isPotCore || ["PQ", "EQ", "RM"].includes(family)) {
                 if (n2_name > 0 && rawB > n2_name * 0.72) { halfB = rawB / 2; bWasFullHeight = true; }
-            } else if ((family === "ELP" || (family === "EQ" && hasThreeDims)) && rawB > n2_name * 1.45) {
+            } else if (family === "ELP" && rawB > n2_name * 1.45) {
                 halfB = rawB / 2; bWasFullHeight = true;
             }
         }
@@ -1242,38 +1241,16 @@ window.render3DCore = async function (coreDataString) {
                 typeof window.buildRoleSequence === 'function') {
                 try {
                     const compModeP = isTrafoLike ? 'transformer' : 'inductor_core';
-                    const wingGeom = useCurvedSideWings ? (() => {
-                        const hw = A / 2, hd = C / 2;
-                        const rCav0 = Math.max(centerW / 2 + 0.6, Math.min(winSpanE / 2, Math.hypot(hw, hd) * 0.92));
-                        const xOpen0 = Math.min(rCav0 - 0.25, Math.max(centerW * 0.56, hd * 0.62));
-                        return { rCav0, xOpen0 };
-                    })() : null;
-                    const effWinSpanE = wingGeom ? Math.min(winSpanE, wingGeom.rCav0 * 2) : winSpanE;
-                    const physBridgeW = Math.max(0.6, (effWinSpanE - centerW) / 2 - 2 * slotTol);
-                    const clr_draw = Math.min(clr_ui, Math.max(0.20, physBridgeW * 0.14));
-                    const usableWinW = Math.max(0.4, physBridgeW - 2 * clr_draw);
-
+                    const physBridgeW = Math.max(0.6, (winSpanE - centerW) / 2 - 2 * slotTol);
+                    const usableWinW = Math.max(0.4, physBridgeW - 2 * clr_ui);
                     const planObj = window.planPlanarWindings(compModeP, pcbLayersUI, n1, n2, secConnUI);
                     const roles = window.buildRoleSequence(planObj.priLayers, planObj.secLayers, interleavingUI, compModeP);
                     const maxTPri = Math.max(...planObj.priPlan.turnsList);
                     const maxTSec = compModeP === 'transformer' ? Math.max(...planObj.secPlan.turnsList) : 0;
-                    const maxTAll = Math.max(1, maxTPri, maxTSec);
-
-                    let S_draw = S_ui;
-                    if (maxTAll > 1 && (maxTAll * 0.18 + (maxTAll - 1) * S_draw) > usableWinW) {
-                        S_draw = Math.max(0.10, (usableWinW - maxTAll * 0.18) / (maxTAll - 1));
-                    }
-
-                    const W_pri = Math.max(0.15, Math.floor(((usableWinW - Math.max(0, maxTPri - 1) * S_draw) / Math.max(1, maxTPri)) * 20) / 20);
+                    const W_pri = Math.max(0.15, Math.floor(((usableWinW - Math.max(0, maxTPri - 1) * S_ui) / Math.max(1, maxTPri)) * 20) / 20);
                     const W_sec = compModeP === 'transformer'
-                        ? Math.max(0.18, Math.floor(((usableWinW - Math.max(0, maxTSec - 1) * S_draw) / Math.max(1, maxTSec)) * 20) / 20)
+                        ? Math.max(0.20, Math.floor(((usableWinW - Math.max(0, maxTSec - 1) * S_ui) / Math.max(1, maxTSec)) * 20) / 20)
                         : 0;
-
-                    // Dikdörtgen E/ELP nüvelerde dairesel yol çizilip yan bacaklarla çakışmasını engelle
-                    const effectiveSpiralShape = isRoundCenter
-                        ? (['circular', 'octagonal', 'hexagonal'].includes(spiralShapeUI) ? spiralShapeUI : 'circular')
-                        : (spiralShapeUI === 'square' ? 'square' : 'stadium');
-
                     let pSeq = 0, sSeq = 0;
                     const layersList = roles.map((r) => {
                         const isPri = (r === 'P');
@@ -1286,19 +1263,18 @@ window.render3DCore = async function (coreDataString) {
                             family: family,
                             centerShape: isRoundCenter ? 'round' : 'rect',
                             A: A, C: C, Dx: centerW, Dy: isRoundCenter ? centerW : C,
-                            E: effWinSpanE,
-                            E_min: wingGeom ? (wingGeom.xOpen0 * 2) : effWinSpanE,
+                            E: winSpanE, E_min: Math.min(winSpanE, Math.max(centerW + 1.5, C * 0.78)),
                             G: family === 'RM' ? A : undefined,
-                            W_open: (family === 'RM' && wingGeom) ? (wingGeom.xOpen0 * 2) : undefined
+                            W_open: family === 'RM' ? Math.min(winSpanE * 0.78, Math.max(centerW * 1.12, C * 0.55)) : undefined
                         },
                         layersList,
                         priPlan: planObj.priPlan,
                         secPlan: planObj.secPlan,
                         W_pri_mm: W_pri,
                         W_sec_mm: W_sec,
-                        S_mm: S_draw,
-                        clearance_mm: clr_draw,
-                        spiralShape: effectiveSpiralShape,
+                        S_mm: S_ui,
+                        clearance_mm: clr_ui,
+                        spiralShape: isRoundCenter && spiralShapeUI === 'stadium' ? 'circular' : spiralShapeUI,
                         Dx_cut: centerW + 2 * slotTol,
                         Dy_cut: (isRoundCenter ? centerW : C) + 2 * slotTol
                     };
@@ -1852,7 +1828,14 @@ function getLeakageFamily(states) {
     const LM = window.LeakageModel;
     const title = (document.title || '').toLowerCase();
     const pType = (window._pageType || '').toLowerCase();
-    if (pType === 'planar' || title.includes('planar')) return 'planar';
+    if (pType === 'planar' || title.includes('planar')) {
+        const pTopo = (document.getElementById('planarTopology')?.value || '').toLowerCase();
+        if (pTopo === 'flyback' || (states && states.isFlyback)) return 'flyback';
+        if (pTopo === 'forward') return 'single';
+        if (pTopo === 'llc_fb' || pTopo === 'llc_hb') return 'llc-half';
+        if (pTopo === 'dab') return 'dab';
+        return 'full';
+    }
     if (title.includes('llc') || title.includes('resonance') || title.includes('rezonans')) return 'llc-half';
     if (title.includes('single active') || title.includes('(sab)')) return 'sab';
     if (title.includes('dab') || title.includes('dual active')) return 'dab';
@@ -1958,7 +1941,7 @@ window.executeAdvancedOptimization = async function () {
         let CMA_target = CMA_base * CMA_scale;
 
         const T_op_actual = T_op || 85;
-        const rho_20 = 1.68e-8;
+        const rho_20 = 1.724e-8;
         const alpha_cu = 0.00393;
         const rho_T = rho_20 * (1 + alpha_cu * (T_op_actual - 20));
         const mu_0 = 4 * Math.PI * 1e-7;
@@ -2100,7 +2083,7 @@ window.executeAdvancedOptimization = async function () {
                     const secD = 1 - estD_flyback;
                     sec_Irms = I_out * (2 / Math.sqrt(3 * secD));
                 }
-            } else if (isTransformerWithCoil) {
+            } else if (isTransformerWithCoil || hasVeOpt) {
                 pri_Irms = (_A1_req > 0) ? _A1_req * (J_val || 5) : 0;
                 if (pri_Irms <= 0) {
                     let I_in = iinEl ? (parseFloat(iinEl.innerText) || parseFloat(iinEl.value) || 0) : 0;
@@ -2123,12 +2106,14 @@ window.executeAdvancedOptimization = async function () {
                     }
                 }
 
-                if (_A_coil_req > 0) coilWire_Irms = _A_coil_req * (J_val || 5);
-                else if (_il_rms > 0) coilWire_Irms = _il_rms;
-                else {
-                    const deltaIL = parseFloat(deltaILEl?.innerText) || 0;
-                    coilWire_Irms = Math.sqrt(Math.pow(I_out, 2) + Math.pow(deltaIL / 2, 2) / 3);
-                    if (coilWire_Irms <= 0 || isNaN(coilWire_Irms)) coilWire_Irms = I_out;
+                if (hasWmax) {
+                    if (_A_coil_req > 0) coilWire_Irms = _A_coil_req * (J_val || 5);
+                    else if (_il_rms > 0) coilWire_Irms = _il_rms;
+                    else {
+                        const deltaIL = parseFloat(deltaILEl?.innerText) || 0;
+                        coilWire_Irms = Math.sqrt(Math.pow(I_out, 2) + Math.pow(deltaIL / 2, 2) / 3);
+                        if (coilWire_Irms <= 0 || isNaN(coilWire_Irms)) coilWire_Irms = I_out;
+                    }
                 }
             }
 
@@ -2508,7 +2493,7 @@ window.filterResultsByManufacturer = function () {
 
     const f_sw = (parseFloat(document.getElementById("advFreq")?.value) || 100) * 1000;
     const T_op_now = parseFloat(document.getElementById("operatingTemp")?.value) || currents.T_op || 85;
-    const rho_T_now = 1.68e-8 * (1 + 0.00393 * (T_op_now - 20));
+    const rho_T_now = 1.724e-8 * (1 + 0.00393 * (T_op_now - 20));
     const delta_mm_now = Math.sqrt(rho_T_now / (Math.PI * 4 * Math.PI * 1e-7 * f_sw)) * 1000;
     const maxStrandD = 2 * delta_mm_now;
 
@@ -2527,10 +2512,10 @@ window.filterResultsByManufacturer = function () {
     const P_out = voutVal * ioutVal;
 
     let defaultSwitchQty = 1;
-    if (pageTitle.includes('interleaved') || pageTitle.includes('push-pull') || pageTitle.includes('half-bridge') || pageTitle.includes('half bridge') || pageTitle.includes('weinberg')) {
+    if (pageTitle.includes('interleaved') || pageTitle.includes('push-pull') || pageTitle.includes('half-bridge') || pageTitle.includes('half bridge') || pageTitle.includes('weinberg') || (pageTitle.includes('llc') && !pageTitle.includes('full'))) {
         defaultSwitchQty = 2;
     } else if (pageTitle.includes('full-bridge') || pageTitle.includes('full bridge') || pageTitle.includes('dab')
-        || pageTitle.includes('single active') || pageTitle.includes('(sab)')) {
+        || pageTitle.includes('single active') || pageTitle.includes('(sab)') || (pageTitle.includes('llc') && pageTitle.includes('full'))) {
         defaultSwitchQty = 4;
     }
 
@@ -2539,6 +2524,7 @@ window.filterResultsByManufacturer = function () {
 
     let bestCoreLoss = 0;
     let bestCopperLoss = 0;
+    let bestDielLoss = 0;
 
     if (currents.isDualCoil) {
         const bestCoil1 = (filteredResults.coil1Cores && filteredResults.coil1Cores.length > 0) ? filteredResults.coil1Cores[0] : null;
@@ -2546,12 +2532,14 @@ window.filterResultsByManufacturer = function () {
 
         bestCoreLoss = (bestCoil1 ? (bestCoil1.coreLossW || 0) : 0) + (bestCoil2 ? (bestCoil2.coreLossW || 0) : 0);
         bestCopperLoss = (bestCoil1 ? (bestCoil1.copperLossW || 0) : 0) + (bestCoil2 ? (bestCoil2.copperLossW || 0) : 0);
+        bestDielLoss = (bestCoil1 ? (bestCoil1.planarDielLossW || 0) : 0) + (bestCoil2 ? (bestCoil2.planarDielLossW || 0) : 0);
     } else {
         const bestTrafoCore = (filteredResults.trafoCores && filteredResults.trafoCores.length > 0) ? filteredResults.trafoCores[0] : null;
         const bestCoilCore = (filteredResults.coilCores && filteredResults.coilCores.length > 0) ? filteredResults.coilCores[0] : null;
 
         bestCoreLoss = (bestTrafoCore ? (bestTrafoCore.coreLossW || 0) : 0) + (bestCoilCore ? (bestCoilCore.coreLossW || 0) : 0);
         bestCopperLoss = (bestTrafoCore ? (bestTrafoCore.copperLossW || 0) : 0) + (bestCoilCore ? (bestCoilCore.copperLossW || 0) : 0);
+        bestDielLoss = (bestTrafoCore ? (bestTrafoCore.planarDielLossW || 0) : 0) + (bestCoilCore ? (bestCoilCore.planarDielLossW || 0) : 0);
     }
 
     if (bestCopperLoss === 0 || isNaN(bestCopperLoss)) {
@@ -2588,9 +2576,9 @@ window.filterResultsByManufacturer = function () {
     let P_loss;
     let isEstimatedLoss = false;
 
-    const hasRealData = bestSwitchLoss > 0 || bestCoreLoss > 0 || bestCopperLoss > 0;
+    const hasRealData = bestSwitchLoss > 0 || bestCoreLoss > 0 || bestCopperLoss > 0 || bestDielLoss > 0;
     if (hasRealData) {
-        P_loss = bestSwitchLoss + bestCoreLoss + bestCopperLoss;
+        P_loss = bestSwitchLoss + bestCoreLoss + bestCopperLoss + bestDielLoss;
         isEstimatedLoss = false;
     } else {
         P_loss = P_out * ((1 / eff) - 1);
@@ -2601,6 +2589,12 @@ window.filterResultsByManufacturer = function () {
 
     const isInductorPage = pageTitle.includes('inductor') || pageTitle.includes('indüktör');
     const isPlanarPage = (window._pageType || "").toLowerCase() === 'planar' || pageTitle.includes('planar');
+    const isPageFlyback = pageTitle.includes('flyback') || (window._pageType || "").toLowerCase().includes('flyback');
+
+    const hasNumericText = (id) => {
+        const el = document.getElementById(id);
+        return Boolean(el && el.innerText.trim() !== "-" && !isNaN(parseFloat(el.innerText)));
+    };
 
     const states = {
         isDualCoil: currents.isDualCoil,
@@ -2615,9 +2609,9 @@ window.filterResultsByManufacturer = function () {
         bestCoreLoss: bestCoreLoss,
         bestCopperLoss: bestCopperLoss,
 
-        hasWmax: document.getElementById('wmax1') && document.getElementById('wmax1').innerText !== "-",
-        hasVeOpt: document.getElementById('VeOpt') && document.getElementById('VeOpt').innerText !== "-",
-        isFlyback: document.getElementById('wmax1') && document.getElementById('nOutput') && !document.getElementById('VeOpt'),
+        hasWmax: hasNumericText('wmax1'),
+        hasVeOpt: hasNumericText('VeOpt'),
+        isFlyback: isPageFlyback || (hasNumericText('wmax1') && hasNumericText('nOutput') && !hasNumericText('VeOpt')),
         isLinear: (window._pageType || "").toLowerCase().includes('linear') || pageTitle.includes('lineer'),
         hasBias: document.getElementById("advHasBias")?.checked || false,
         v_bias: parseFloat(document.getElementById("advVbias")?.value) || 12,
@@ -2625,7 +2619,7 @@ window.filterResultsByManufacturer = function () {
     };
 
     if (!states.isDualCoil) {
-        states.isCoilOnly = states.hasWmax && !states.hasVeOpt && !document.getElementById('nOutput');
+        states.isCoilOnly = states.hasWmax && !states.hasVeOpt && !hasNumericText('nOutput') && !isPageFlyback;
     }
 
     if (states.isLinear) {
@@ -2963,7 +2957,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
         </div>`;
     }
 
-    const currentFreqKhz = parseFloat(document.getElementById('f_khz')?.value) || parseFloat(document.getElementById('p_fsw')?.value) || 100;
+    const currentFreqKhz = parseFloat(document.getElementById('advFreq')?.value) || parseFloat(document.getElementById('f_khz')?.value) || parseFloat(document.getElementById('p_fsw')?.value) || 100;
     const isIsolated = states.hasVeOpt || states.isFlyback;
     const isHardSwitchedIsolated = isIsolated && !isLLC && !isDAB && !isSAB && !states.isLinear;
 
@@ -2976,24 +2970,32 @@ function renderAdvancedResults(res, skinDepthD, states) {
             parseFloat(document.getElementById('Ipeak')?.innerText) ||
             parseFloat(document.getElementById('deltaILMax')?.innerText) || 0;
         let bestCore = null;
+        let isAlreadyPrimaryPeak = false;
 
-        if (I_peak <= 0) {
+        if (isPlanarPage && window.lastPlanarState && window.lastPlanarState.I_pri_pk > 0) {
+            I_peak = window.lastPlanarState.I_pri_pk;
+            isAlreadyPrimaryPeak = true;
+        } else if (I_peak <= 0) {
             const ioutEl = document.getElementById('ilout') || document.getElementById('iout') || document.getElementById('iout_dab') || document.getElementById('Iout');
             const P_out = (parseFloat(document.getElementById('vout')?.value) || 24) * (parseFloat(ioutEl?.value) || 1);
             const V_in = parseFloat(document.getElementById('vin_nom')?.value) || 24;
             I_peak = (P_out / V_in) * 1.5;
+            isAlreadyPrimaryPeak = true;
         } else if (!lkImaxPage && lkFam !== 'flyback' && lkFam !== 'weinberg') {
             // forward/bridge pages without a published peak: deltaILMax is the choke ripple, so peak = Iout + dI/2
             const lkIout = parseFloat(document.getElementById('ilout')?.value) || 0;
             if (lkIout > 0) I_peak = lkIout + 0.5 * I_peak;
         }
         // Choke-side current on forward/bridge pages is referred to the primary with the turns ratio.
-        if (window.LeakageModel && typeof window.LeakageModel.primaryPeak === 'function') {
+        if (!isAlreadyPrimaryPeak && window.LeakageModel && typeof window.LeakageModel.primaryPeak === 'function') {
             I_peak = window.LeakageModel.primaryPeak(lkFam, I_peak, parseFloat(document.getElementById('nOutput')?.innerText) || 1);
         }
 
         if (states.isFlyback) {
-            L_primary_uH = parseFloat(document.getElementById('lOutput')?.innerText) || 0;
+            const flyCore = res.coilCores && res.coilCores[0];
+            L_primary_uH = (isPlanarPage && flyCore && flyCore.l_actual_H > 0)
+                ? (flyCore.l_actual_H * 1e6)
+                : (parseFloat(document.getElementById('lOutput')?.innerText) || 0);
         } else if (res.trafoCores && res.trafoCores.length > 0) {
             bestCore = res.trafoCores[0];
             if (bestCore.al_nH && bestCore.Ae_mm2) {
@@ -3044,7 +3046,7 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 <p style="font-size:12px; color:var(--text-muted); margin: 5px 0 0;">${sanitizeHTML(safeGetT('adv_leakage_recovered') || 'Llk enerjisi DC baraya döner. Kayıp kalemi değil.')}</p>
             </div>`;
             } else
-                html += `
+            html += `
             <div class="adv-box" style="border: 1px solid var(--color-orange); margin-top: 10px; background: rgba(255, 165, 0, 0.05);">
                 <h4 style="color:var(--color-orange); border-bottom: 1px solid var(--color-orange); padding-bottom: 5px; margin-top: 0;">${sanitizeHTML(safeGetT('adv_leakage_title') || '⚠️ Kaçak Endüktans ve Güvenlik Analizi')}</h4>
                 <p style="font-size:13px; margin: 5px 0;">${sanitizeHTML(safeGetT('adv_leakage_est') || 'Tahmini Kaçak Endüktans (L_leak):')} <b style="color:var(--text-main);">${L_leak_est.toFixed(isPlanarPage ? 3 : 2)} µH</b> <span style="opacity:0.7;">${sanitizeHTML(leakSourceNote)}</span></p>
@@ -3082,11 +3084,17 @@ function renderAdvancedResults(res, skinDepthD, states) {
         const L_leak_est = (isPlanarPage && bestCore && bestCore.planarLlkUh > 0)
             ? bestCore.planarLlkUh
             : estimateLeakageInductance(L_primary_uH, lkFam);
+        const planarTank = isPlanarPage ? window.lastPlanarState?.opt?.tank : null;
+        const planarReqTankUh = planarTank
+            ? (planarTank.kind === 'dab'
+                ? planarTank.L_ser_uH
+                : ((window.lastPlanarState?.L_lk_uH || 0) + (planarTank.L_add_uH || 0)))
+            : 0;
         const L_required_uH = isPlanarPage
-            ? (parseFloat(document.getElementById('llkOutput')?.innerText) || L_leak_est)
+            ? (planarReqTankUh > 0 ? planarReqTankUh : (parseFloat(document.getElementById('llkOutput')?.innerText) || L_leak_est))
             : (parseFloat(document.getElementById('lOutput')?.innerText) || parseFloat(document.getElementById('Lr')?.innerText) || 0);
         const reqLabel = isPlanarPage
-            ? (safeGetT('planar_leakage') && safeGetT('planar_leakage') !== 'planar_leakage' ? `${safeGetT('planar_leakage')}:` : 'Planar Hesaplanan L_lk:')
+            ? (isDAB ? 'Gereken L_ser:' : (safeGetT('adv_leakage_req_l') || 'Gereken Lr:'))
             : (safeGetT('adv_leakage_req_l') || 'Gereken Lr:');
         const al_val = bestCore?.al_nH?.toFixed(0) || '?';
         const advice_str = sanitizeHTML((safeGetT('adv_leakage_winding_advice') || "").replace('{0}', L_required_uH.toFixed(2)));
@@ -3163,11 +3171,21 @@ function renderAdvancedResults(res, skinDepthD, states) {
             let C = core.dim_C || 15;
             let D = core.dim_D || 11;
             let E = core.dim_E || 29;
+            let F = core.dim_F || 0;
 
-            if (A < 1 && A > 0) { A *= 1000; B *= 1000; C *= 1000; D *= 1000; E *= 1000; }
+            if (A < 1 && A > 0) { A *= 1000; B *= 1000; C *= 1000; D *= 1000; E *= 1000; F *= 1000; }
 
             let family = (core.family || "E").toUpperCase();
             const cName = (core.name || "").toUpperCase();
+            const struct = (core.customStructure || "").toLowerCase();
+
+            if (struct === "toroid" || struct === "powder" || family === "T" || /^T\s*\d/.test(cName) || cName.includes("TOROID")) {
+                const tMatch = cName.match(/T\s*([\d.]+)\s*\/\s*([\d.]+)\s*\/\s*([\d.]+)/);
+                const od = core.dim_A > 0 ? A : (tMatch ? parseFloat(tMatch[1]) : 30);
+                const ht = core.dim_C > 0 ? C : (tMatch ? parseFloat(tMatch[3]) : od * 0.35);
+                return (od * od * ht) / 1000;
+            }
+
             if (cName.includes("ELP") || cName.includes("PLT") || cName.includes("E-LP")) family = "ELP";
             else if (cName.includes("EQ")) family = "EQ";
             else if (cName.includes("ER")) family = "ER";
@@ -3177,13 +3195,14 @@ function renderAdvancedResults(res, skinDepthD, states) {
             else if (cName.includes("PM")) family = "PM";
             else if (cName.includes("EP")) family = "EP";
 
-            const isPlanarCore = isPlanarPage || core.customStructure === "planar" ||
-                ["ELP", "EQ"].includes(family) || /\b(ILP|\/LP)\b/i.test(cName) || /^ER\s*\d+\/\d/.test(cName);
-            const isRoundCenter = ["RM", "PQ", "PM", "EQ", "ER", "ETD", "EP"].includes(family);
+            const isPlanarCore = isPlanarPage || struct === "planar" ||
+                ["ELP", "EQ", "PLANARE", "PLANARER", "LP"].includes(family) || /\b(ILP|\/LP)\b/i.test(cName) || /^ER\s*\d+\/\d/.test(cName);
+            const isRoundCenter = ["RM", "PQ", "PM", "EQ", "ER", "PLANARER", "ETD", "EP"].includes(family);
             const isSquareOrPot = ["RM", "PM", "P"].includes(family);
 
-            if (D >= A * 0.8) D = A * 0.4;
-            if (E <= D) E = (A + D) / 2;
+            let centerW = (!core.isCustom && isPlanarCore && F > D) ? F : D;
+            if (centerW >= A * 0.8) centerW = A * 0.4;
+            if (E <= centerW) E = (A + centerW) / 2;
             if (E >= A) E = A * 0.9;
 
             let sizeY = B * 2;
@@ -3195,17 +3214,20 @@ function renderAdvancedResults(res, skinDepthD, states) {
                 if (["PM", "P", "PQ", "EQ", "RM"].includes(family) && n2 > 0 && B > n2 * 0.72) sizeY = B;
                 else if (family === "ELP" && n2 > 0 && B > n2 * 1.45) sizeY = B;
             }
+            if (isPlanarCore && !core.isCustom && document.getElementById('coreAssemblyType')?.value === 'EPLT') {
+                sizeY *= 0.72;
+            }
 
             let sizeX = A;
             let sizeZ = isSquareOrPot ? A : (C > 0 ? C : A);
 
             if (isPlanarCore) {
-                const winOverhang = Math.max(0, E - D);
+                const winOverhang = Math.max(0, E - centerW);
                 sizeZ = isRoundCenter ? Math.max(sizeZ, E) : Math.max(sizeZ, C + winOverhang);
             } else {
-                const innerRadius = (D / 2) + 0.2;
+                const innerRadius = (centerW / 2) + 0.2;
                 const maxCoilRadius = (E / 2) - 0.2;
-                let availableRadialSpace = Math.max(0.5, maxCoilRadius - innerRadius);
+                const availableRadialSpace = Math.max(0.5, maxCoilRadius - innerRadius);
                 const coilDiameter = (innerRadius + availableRadialSpace + 0.5) * 2;
                 if (coilDiameter > sizeX) sizeX = coilDiameter;
                 if (coilDiameter > sizeZ) sizeZ = coilDiameter;
@@ -3484,10 +3506,10 @@ window.openCustomThermalModal = function () {
     if (states.calculateSwitches !== false && res.switches && res.switches.length > 0) {
         let opts = res.switches.map((s, i) => `<option value="${i}">${s.name} (${s.type}) - P_tot: ${s.p_tot_W.toFixed(2)}W</option>`).join('');
 
-        let defaultQty = 1;
+        let topoSwitchQty = 1;
         const pt = (document.title || "").toLowerCase();
-        if (pt.includes('interleaved') || pt.includes('push-pull') || pt.includes('half-bridge') || pt.includes('half bridge')) defaultQty = 2;
-        else if (pt.includes('full-bridge') || pt.includes('full bridge') || pt.includes('dab') || pt.includes('single active') || pt.includes('(sab)')) defaultQty = 4;
+        if (pt.includes('interleaved') || pt.includes('push-pull') || pt.includes('half-bridge') || pt.includes('half bridge') || pt.includes('weinberg') || (pt.includes('llc') && !pt.includes('full'))) topoSwitchQty = 2;
+        else if (pt.includes('full-bridge') || pt.includes('full bridge') || pt.includes('dab') || pt.includes('single active') || pt.includes('(sab)') || (pt.includes('llc') && pt.includes('full'))) topoSwitchQty = 4;
 
         switchHtml = `
             <div class="mb-2">
@@ -3497,9 +3519,8 @@ window.openCustomThermalModal = function () {
                 </select>
             </div>
             <div class="mb-3">
-                <label class="form-label fw-bold" style="font-size:12px; color:var(--color-yellow);">${safeGetT('adv_thermal_switch_qty') || 'Paralel Adet'}</label>
-                <!-- value="1" yerine value="${defaultQty}" yazıldı -->
-                <input type="number" id="selSwitchQty" class="form-control form-control-sm bg-dark text-light border-secondary" value="${defaultQty}" min="1" max="10">
+                <label class="form-label fw-bold" style="font-size:12px; color:var(--color-yellow);">${safeGetT('adv_thermal_switch_qty') || 'Paralel Adet'} <span class="text-muted fw-normal">(Topoloji: ${topoSwitchQty}× anahtar)</span></label>
+                <input type="number" id="selSwitchQty" data-topo-qty="${topoSwitchQty}" class="form-control form-control-sm bg-dark text-light border-secondary" value="1" min="1" max="10">
             </div>
             <div class="mb-3 form-check" title="${sanitizeHTML(safeGetT('adv_thermal_gate_scale_tooltip') || 'İşaretliyse: paralel MOSFET sayısı arttıkça sürücünün de güçlendirildiği varsayılır, anahtarlama kaybı toplamda sabit kalır. İşaretli değilse: sürücü gücü sabit kabul edilir, toplam gate yükü arttığı için anahtarlama kaybı adet ile orantılı büyür (kötümser / güvenli taraf).')}">
                 <input type="checkbox" id="selSwitchGateScales" class="form-check-input">
@@ -3563,14 +3584,21 @@ window.runCustomThermalTest = function () {
 
     let totalCoreLoss = 0;
     let totalCopperLoss = 0;
+    let totalDielLoss = 0;
+    let hasAnyAirGap = false;
     let switchLoss = 0;
 
     const getCoreDetails = (selId, coresData) => {
         const el = document.getElementById(selId);
-        if (!el || !coresData || coresData.length === 0) return { coreLoss: 0, cuLoss: 0 };
+        if (!el || !coresData || coresData.length === 0) return { coreLoss: 0, cuLoss: 0, dielLoss: 0, hasGap: false };
         const idx = parseInt(el.value);
         const core = coresData[idx];
-        return { coreLoss: core.coreLossW || 0, cuLoss: core.copperLossW || 0 };
+        return {
+            coreLoss: core.coreLossW || 0,
+            cuLoss: core.copperLossW || 0,
+            dielLoss: core.planarDielLossW || 0,
+            hasGap: (parseFloat(core.gap_mm) || 0) > 0.005
+        };
     };
 
     if (states.isDualCoil) {
@@ -3578,22 +3606,22 @@ window.runCustomThermalTest = function () {
         let d2 = getCoreDetails('selCoreL2', res.coil2Cores);
         totalCoreLoss = d1.coreLoss + d2.coreLoss;
         totalCopperLoss = d1.cuLoss + d2.cuLoss;
+        totalDielLoss = d1.dielLoss + d2.dielLoss;
+        hasAnyAirGap = d1.hasGap || d2.hasGap;
     } else {
         if (states.hasVeOpt) {
             let d = getCoreDetails('selCoreTrafo', res.trafoCores);
             totalCoreLoss += d.coreLoss;
             totalCopperLoss += d.cuLoss;
+            totalDielLoss += d.dielLoss;
+            hasAnyAirGap = hasAnyAirGap || d.hasGap;
         }
         if (states.hasWmax) {
-            if (states.isFlyback) {
-                let d = getCoreDetails('selCoreFlyback', res.coilCores);
-                totalCoreLoss += d.coreLoss;
-                totalCopperLoss += d.cuLoss;
-            } else {
-                let d = getCoreDetails('selCoreCoil', res.coilCores);
-                totalCoreLoss += d.coreLoss;
-                totalCopperLoss += d.cuLoss;
-            }
+            let d = getCoreDetails(states.isFlyback ? 'selCoreFlyback' : 'selCoreCoil', res.coilCores);
+            totalCoreLoss += d.coreLoss;
+            totalCopperLoss += d.cuLoss;
+            totalDielLoss += d.dielLoss;
+            hasAnyAirGap = hasAnyAirGap || d.hasGap;
         }
     }
 
@@ -3604,12 +3632,13 @@ window.runCustomThermalTest = function () {
 
     if (swEl && res.switches && res.switches.length > 0) {
         const idx = parseInt(swEl.value);
-        const qty = parseInt(qtyEl.value) || 1;
+        const parQty = Math.max(1, parseInt(qtyEl.value) || 1);
+        const topoQty = Math.max(1, parseInt(qtyEl?.dataset?.topoQty) || 1);
         const sw = res.switches[idx];
         const gateScales = !!gateScalesEl?.checked;
-        selSwitchName = `${sw.name} (x${qty})${gateScales ? '' : ' - worst-case Psw'}`;
+        selSwitchName = `${sw.name} (${topoQty}x${parQty > 1 ? ` · ${parQty}P` : ''})${gateScales || parQty === 1 ? '' : ' - worst-case Psw'}`;
 
-        switchLoss = (sw.p_cond_W / qty) + (gateScales ? sw.p_sw_W : sw.p_sw_W * qty);
+        switchLoss = topoQty * ((sw.p_cond_W / parQty) + (gateScales ? sw.p_sw_W : sw.p_sw_W * parQty));
     } else {
         switchLoss = states.bestSwitchLoss;
     }
@@ -3622,8 +3651,6 @@ window.runCustomThermalTest = function () {
         });
         if (uiCu > 0) totalCopperLoss = uiCu;
     }
-
-    const P_loss = switchLoss + totalCoreLoss + totalCopperLoss;
 
     let Rth_calibrated = states.R_th;
 
@@ -3649,14 +3676,14 @@ window.runCustomThermalTest = function () {
         else if (avgWireCond < 0.15) Rth_calibrated += 0.3;
     }
 
-    const gapMaterial = document.getElementById("custGapMat") ? document.getElementById("custGapMat").value : "kapton";
-    if (gapMaterial === "kapton") {
-        Rth_calibrated += 0.5;
-    } else if (gapMaterial === "fr4") {
-        Rth_calibrated += 1.2;
-    } else if (gapMaterial === "mica") {
-        Rth_calibrated += 0.2;
+    if (hasAnyAirGap) {
+        const gapMaterial = document.getElementById("custGapMat") ? document.getElementById("custGapMat").value : "kapton";
+        if (gapMaterial === "kapton") Rth_calibrated += 0.5;
+        else if (gapMaterial === "fr4") Rth_calibrated += 1.2;
+        else if (gapMaterial === "mica") Rth_calibrated += 0.2;
     }
+    Rth_calibrated = Math.max(0.05, Rth_calibrated);
+    const P_loss = switchLoss + totalCoreLoss + totalCopperLoss + totalDielLoss;
 
     const Delta_T_calibrated = P_loss * Rth_calibrated;
 
@@ -3689,7 +3716,8 @@ window.runCustomThermalTest = function () {
     window.lastCustomThermalData = {
         P_out: states.P_out, P_loss: P_loss, Delta_T: Delta_T_calibrated,
         switchLoss: switchLoss, coreLoss: totalCoreLoss, copperLoss: totalCopperLoss,
-        switchName: selSwitchName, rTh: Rth_calibrated
+        switchName: selSwitchName, rTh: Rth_calibrated, 
+        dielLoss: totalDielLoss,
     };
 
     resDiv.innerHTML = `
@@ -3698,6 +3726,7 @@ window.runCustomThermalTest = function () {
         <div class="d-flex justify-content-between mb-1" style="font-size:13px;"><span>${safeGetT('adv_thermal_sw_loss') || 'Switching Loss'}:</span> <strong class="text-light">${switchLoss.toFixed(2)} W</strong></div>
         <div class="d-flex justify-content-between mb-1" style="font-size:13px;"><span>${safeGetT('adv_thermal_core_loss') || 'Core Loss'}:</span> <strong class="text-light">${totalCoreLoss.toFixed(2)} W</strong></div>
         <div class="d-flex justify-content-between mb-1" style="font-size:13px;"><span>${safeGetT('adv_thermal_cu_loss') || 'Copper (Conduction) Loss'}:</span> <strong class="text-light">${totalCopperLoss.toFixed(2)} W</strong></div>
+        ${totalDielLoss > 0 ? `<div class="d-flex justify-content-between mb-1" style="font-size:13px;"><span>Dielectric Loss:</span> <strong class="text-light">${totalDielLoss.toFixed(3)} W</strong></div>` : ''}
         <hr style="border-color:#555; margin:8px 0;">
         <div class="d-flex justify-content-between align-items-center" style="font-size:15px;">
             <span>${safeGetT('adv_thermal_deltat') || 'Temperature Rise (ΔT)'}:</span> 
@@ -3725,6 +3754,7 @@ window.downloadCustomThermalCSV = function () {
     csvContent += `Switching Loss,${data.switchLoss.toFixed(2)},W\n`;
     csvContent += `Core Loss,${data.coreLoss.toFixed(2)},W\n`;
     csvContent += `Copper (Conduction) Loss,${data.copperLoss.toFixed(2)},W\n`;
+    if (data.dielLoss > 0) csvContent += `Dielectric Loss,${data.dielLoss.toFixed(4)},W\n`;
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -3758,7 +3788,8 @@ window.runMonteCarloThermal = function () {
         let swLoss = window.mcValue(data.switchLoss, tolerance);
         let rth = window.mcValue(data.rTh, tolerance);
 
-        let pLoss = cLoss + cuLoss + swLoss;
+        let dLoss = window.mcValue(data.dielLoss || 0, tolerance);
+        let pLoss = cLoss + cuLoss + swLoss + dLoss;
         let dT = pLoss * rth;
 
         csvContent += `${i},${cLoss.toFixed(3)},${cuLoss.toFixed(3)},${swLoss.toFixed(3)},${pLoss.toFixed(3)},${rth.toFixed(3)},${dT.toFixed(2)}\n`;

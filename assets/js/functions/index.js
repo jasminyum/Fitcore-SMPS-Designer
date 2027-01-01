@@ -186,7 +186,7 @@ function getCurrentDensity(fsw_khz) {
 }
 
 function getCopperResistivity(T_C) {
-    const rho20 = 1.68e-8;
+    const rho20 = 1.724e-8;
     const alpha = 0.00393;
     const T_safe = (Number.isFinite(T_C) && T_C > 0) ? T_C : 85;
     return rho20 * (1 + alpha * (T_safe - 20));
@@ -207,7 +207,10 @@ function getDowellRacFactor(
 
     if (!Number.isFinite(f_Hz) || f_Hz <= 0) return 1.0;
 
-    const rho = getCopperResistivity(rho_T);
+    // Parametre özdirenç (Ohm·m, < 1e-4) veya sıcaklık (°C) olabilir
+    const rho = (Number.isFinite(rho_T) && rho_T > 0 && rho_T < 1e-4)
+        ? rho_T
+        : getCopperResistivity(rho_T);
     const n = Number.isFinite(layers) && layers > 0 ? Math.max(1, Math.round(layers)) : 1;
     const delta_mm = Math.sqrt(rho / (Math.PI * f_Hz * mu0)) * 1000;
 
@@ -243,7 +246,7 @@ function getDowellRacFactor(
     }
 
     // =========================================================
-    // SOLID ROUND WIRE (Classical Dowell)
+    // SOLID ROUND WIRE (Classical Dowell — exact Δ, 2Δ form)
     // =========================================================
     if (!Number.isFinite(wire_d_mm) || wire_d_mm <= 0) return 1.0;
 
@@ -253,19 +256,21 @@ function getDowellRacFactor(
     const X = (d_eq / delta_mm) * Math.sqrt(eta);
 
     if (!Number.isFinite(X) || X <= 0) return 1.0;
+    if (X < 0.05) return 1.0;
+    if (X > 15) return X * (1 + (2 * (n * n - 1)) / 3);
 
-    const sinhX = Math.sinh(X);
-    const sinX = Math.sin(X);
-    const coshX = Math.cosh(X);
-    const cosX = Math.cos(X);
+    const sinhX = Math.sinh(X), sinX = Math.sin(X);
+    const coshX = Math.cosh(X), cosX = Math.cos(X);
+    const sinh2X = Math.sinh(2 * X), sin2X = Math.sin(2 * X);
+    const cosh2X = Math.cosh(2 * X), cos2X = Math.cos(2 * X);
 
-    const denominatorSkin = coshX - cosX;
+    const denominatorSkin = cosh2X - cos2X;
     const denominatorProx = coshX + cosX;
 
     if (Math.abs(denominatorSkin) < 1e-15 || Math.abs(denominatorProx) < 1e-15) return 1.0;
 
-    const F_skin = (X / 2) * (sinhX + sinX) / denominatorSkin;
-    const F_prox = (X / 2) * (2 * (n * n - 1) / 3) * (sinhX - sinX) / denominatorProx;
+    const F_skin = X * (sinh2X + sin2X) / denominatorSkin;
+    const F_prox = X * (2 * (n * n - 1) / 3) * (sinhX - sinX) / denominatorProx;
     let Fr_classic = F_skin + F_prox;
 
     // =================================================================
@@ -304,7 +309,7 @@ function getDowellRacFactor(
         }
     }
 
-    const Fr_modified = F_skin + (X / 2) * (totalProximity / n) * (sinhX - sinX) / denominatorProx;
+    const Fr_modified = F_skin + X * (totalProximity / n) * (sinhX - sinX) / denominatorProx;
     return (Number.isFinite(Fr_modified) && Fr_modified >= 1 ? Fr_modified : (Number.isFinite(Fr_classic) && Fr_classic >= 1 ? Fr_classic : 1.0));
 }
 
@@ -316,6 +321,99 @@ function calcPlanarDowellFrServer(t_m, delta_m, eta, m) {
     const M = (Math.sinh(2 * X) + Math.sin(2 * X)) / Math.max(1e-12, Math.cosh(2 * X) - Math.cos(2 * X));
     const D = (Math.sinh(X) - Math.sin(X)) / Math.max(1e-12, Math.cosh(X) + Math.cos(X));
     return Math.max(1.0, X * (M + k * D));
+}
+
+function calcPlanarMmfMetricsServer(roles, priTurnsList, N1, priPar, secTurnsList, N2, secPar, isTrafoComp) {
+    if (!isTrafoComp || !secTurnsList.length) {
+        let M = 0, mmfCuSum = 0, mmfInsSum = 0;
+        const totP = Math.max(1, N1 * priPar);
+        for (let i = 0; i < roles.length; i++) {
+            const dM = (priTurnsList[i] || 1) / totP;
+            const M_next = M + dM;
+            mmfCuSum += (M * M + M * M_next + M_next * M_next);
+            if (i < roles.length - 1) mmfInsSum += M_next * M_next;
+            M = M_next;
+        }
+        return { m_eff_pri: Math.max(1.0, roles.length), m_eff_sec: 1.0, p_int: 1, mmfCuSum, mmfInsSum };
+    }
+    let pIdx = 0, sIdx = 0, M = 0;
+    let priProx = 0, priCnt = 0, secProx = 0, secCnt = 0;
+    let interfacesPS = 0, mmfCuSum = 0, mmfInsSum = 0;
+    for (let i = 0; i < roles.length; i++) {
+        if (i > 0 && roles[i] !== roles[i - 1]) interfacesPS++;
+        const isP = (roles[i] === "P");
+        const t = isP ? (priTurnsList[pIdx++] || 1) : (secTurnsList[sIdx++] || 1);
+        const dM = isP ? (t / Math.max(1, N1 * priPar)) : (-t / Math.max(1, N2 * secPar));
+        const M_next = M + dM;
+        const prox = Math.abs(dM) > 1e-9 ? Math.max(-1 / 3, (M * M_next) / (dM * dM)) : 0;
+        if (isP) { priProx += prox; priCnt++; } else { secProx += prox; secCnt++; }
+        mmfCuSum += (M * M + M * M_next + M_next * M_next);
+        if (i < roles.length - 1) mmfInsSum += M_next * M_next;
+        M = M_next;
+    }
+    return {
+        m_eff_pri: Math.sqrt(Math.max(0.25, 1.0 + 3.0 * (priProx / Math.max(1, priCnt)))),
+        m_eff_sec: Math.sqrt(Math.max(0.25, 1.0 + 3.0 * (secProx / Math.max(1, secCnt)))),
+        p_int: Math.max(1, interfacesPS),
+        mmfCuSum,
+        mmfInsSum
+    };
+}
+
+function calcCoreMltMeters(Ae_mm2, w_width_mm, dimC_mm, familyType, coreName) {
+    const safeAe = Math.max(1.0, Ae_mm2 || 1.0);
+    const sqrtAe = Math.sqrt(safeAe);
+    const isRoundLeg = ["RM", "PQ", "PM", "EQ", "ER", "PLANARER", "ETD", "EP", "P"].includes(familyType) ||
+        /\b(RM|PQ|PM|EQ|ER|ETD|EP)(?=\d|\s|\/|-|_|$)/i.test(coreName || "");
+
+    let perim_mm;
+    if (isRoundLeg) {
+        perim_mm = 2 * Math.sqrt(Math.PI * safeAe);
+    } else if (dimC_mm >= sqrtAe * 0.4 && dimC_mm <= sqrtAe * 4.5) {
+        perim_mm = 2 * ((safeAe / dimC_mm) + dimC_mm);
+    } else {
+        perim_mm = 4 * sqrtAe;
+    }
+
+    const radialTerm = w_width_mm > 0 ? (Math.PI * w_width_mm) : (0.5 * sqrtAe);
+    return (perim_mm + radialTerm) * 1e-3;
+}
+
+function calcInterwindingCapMatrixServer(roles, priTurnsArr, N1, priSer, secTurnsArr, N2, secSer, C_if_F, isFlyback, n_est) {
+    if (!(C_if_F > 0) || !Array.isArray(roles) || roles.length < 2) {
+        return { C11: 0, C22: 0, C12: 0, C_par_pri: 0 };
+    }
+    const priBranch = priTurnsArr.slice(0, Math.max(1, priSer));
+    const secBranch = secTurnsArr.slice(0, Math.max(1, secSer));
+    const layerSpan = (branch, totalN, seqIdx, ser) => {
+        const step = seqIdx % Math.max(1, ser);
+        let c0 = 0;
+        for (let k = 0; k < step; k++) c0 += (branch[k] || 1);
+        const c1 = c0 + (branch[step] || 1);
+        const uStart = c0 / Math.max(1, totalN);
+        const uEnd = c1 / Math.max(1, totalN);
+        return (step % 2 === 0) ? [uEnd, uStart] : [uStart, uEnd];
+    };
+
+    let pIdx = 0, sIdx = 0;
+    const profiles = roles.map((r) => (r === "P")
+        ? { isP: true, u: layerSpan(priBranch, N1, pIdx++, priSer) }
+        : { isP: false, u: layerSpan(secBranch, N2, sIdx++, secSer) });
+
+    let C11 = 0, C22 = 0, C12_raw = 0;
+    for (let i = 0; i < profiles.length - 1; i++) {
+        if (profiles[i].isP === profiles[i + 1].isP) continue;
+        const [a0, a1] = profiles[i].isP ? profiles[i].u : profiles[i + 1].u;
+        const [b0, b1] = profiles[i].isP ? profiles[i + 1].u : profiles[i].u;
+        C11 += (C_if_F / 3) * (a0 * a0 + a0 * a1 + a1 * a1);
+        C22 += (C_if_F / 3) * (b0 * b0 + b0 * b1 + b1 * b1);
+        C12_raw += (C_if_F / 6) * (2 * a0 * b0 + a0 * b1 + a1 * b0 + 2 * a1 * b1);
+    }
+    const pol = isFlyback ? -1 : 1;
+    const C12 = pol * C12_raw;
+    const nSafe = Math.max(0.1, n_est || 1);
+    const C_par_pri = Math.max(0, C11 - (2 / nSafe) * C12 + C22 / (nSafe * nSafe));
+    return { C11, C22, C12, C_par_pri };
 }
 
 function sanitizeForJSON(value) {
@@ -507,7 +605,14 @@ function getEffectiveWaveformParams(topology, mode, D_switch, extra = {}) {
                 return { D1: D1, D2: D2, Dz: Dz, confidence: "medium", note: `DCM/CRM: active flux segments used directly; relaxation period Dz=${Dz.toFixed(2)}.` };
             }
             return { D1: safeD, D2: 1 - safeD, Dz: 0, confidence: "low", note: "Mode could not be detected, CCM assumed." };
-        case "bridge": return { D1: 0.5, D2: 0.5, Dz: 0, confidence: "high", note: "Bridge topology: symmetrical square wave." };
+        case "bridge": {
+            if (extra.D_eff > 0 && extra.D_eff < 0.99) {
+                const dHalf = Math.max(0.05, Math.min(0.5, extra.D_eff / 2));
+                const dz = Math.max(0, 1 - 2 * dHalf);
+                return { D1: dHalf, D2: dHalf, Dz: dz, confidence: "high", note: `PWM Bridge: active half-cycle D1=D2=${dHalf.toFixed(2)}, Dz=${dz.toFixed(2)}.` };
+            }
+            return { D1: 0.5, D2: 0.5, Dz: 0, confidence: "high", note: "Bridge topology: symmetrical square wave." };
+        }
         case "llc": {
             const fr_ratio = extra.f_sw_over_fr || 1.0;
             const llcMode = extra.llcMode || (Math.abs(fr_ratio - 1) < 0.01 ? "at" : (fr_ratio < 1 ? "below" : "above"));
@@ -582,7 +687,7 @@ function calculateLoss_iGSE_Dynamic(k_steinmetz, alpha, beta, f_kHz, delta_B_mT,
     let base_waveform_factor = Math.pow(D1, 1 - alpha) + Math.pow(D2, 1 - alpha);
 
     let tau_str = "0";
-    if (Dz > 0 && matData) {
+    if (Dz > 0) {
         // [FIX-2] tau = after-effect (relaxation) time constant (us range, Muhlethaler i2GSE: N87 ~6us),
         // NOT mu''/(2*pi*f*mu') (ns range = loss-angle time). Bounded (1-exp) form: can never blow up.
         const tau = matParams.tau_relax || (matParams.isMnZn ? 6e-6 : 4.5e-6);
@@ -600,7 +705,7 @@ function calculateLoss_iGSE_Dynamic(k_steinmetz, alpha, beta, f_kHz, delta_B_mT,
     if (matParams.ct0 !== null && matParams.ct0 !== undefined) {
         K_t = matParams.ct0 - (matParams.ct1 * T_op) + (matParams.ct2 * Math.pow(T_op, 2));
     } else if (matParams.isMnZn) {
-        K_t = 1 + Math.pow((T_op - 90) / 40, 2);
+        K_t = Math.min(2.2, 1 + Math.pow((T_op - 90) / 65, 2));
     }
     if (K_t <= 0.1) K_t = 0.1;
 
@@ -661,7 +766,7 @@ async function optimizeCores(
     reqVal, mode, type, L_H, f_sw_hz, T_op, deltaIL, volt_sec,
     gapRequirement, componentType, dbData, staticDbsPayload,
     pri_Irms = 0, turnsRatio = 0, topology = "unknown", smpsMode = "CCM",
-    D_switch = 0.5, extraModeParams = {}, planarConfig = null
+    D_switch = 0.5, extraModeParams = {}, planarConfig = null, sec_Irms = 0
 ) {
 
     let candidates = [];
@@ -706,9 +811,6 @@ async function optimizeCores(
                 if (gappingInfo && gappingInfo.length > 0) isGapped = true;
                 else if (coreName.includes("gapped") && !coreName.includes("ungapped")) isGapped = true;
                 else if (isPowderCore) isGapped = true;
-
-                if (gapRequirement === "ungapped_only" && isGapped) return;
-                if (gapRequirement === "gapped_only" && !isGapped && !isNiZnCore) return;
 
                 let datasheet_gap_mm = 0;
                 if (gappingInfo && gappingInfo.length > 0) {
@@ -762,6 +864,15 @@ async function optimizeCores(
 
                 if (core.isCustom && core.AL > 0) {
                     AL = core.AL * 1e-9;
+                } else if (core.isCustom && (!AL || isNaN(AL) || AL <= 0) && Ae > 0 && le > 0) {
+                    const muEst = isPowderCore ? 60 : (isNiZnCore ? 125 : 2000);
+                    const lg_m = Math.max(0, datasheet_gap_mm) * 1e-3;
+                    AL = (mu0 * Ae) / ((le / muEst) + lg_m);
+                }
+
+                if (!core.isCustom) {
+                    if (gapRequirement === "ungapped_only" && isGapped) return;
+                    if (gapRequirement === "gapped_only" && !isGapped && !isNiZnCore) return;
                 }
 
                 if ((!Ae || !le || !AL || (isNiZnCore && !raw_AL_db)) && (core.customStructure === "planar" || isPlanarCoreRecord(core, dbData.coreShapes))) {
@@ -818,6 +929,15 @@ async function optimizeCores(
                 }
 
                 if (!AL || !Ae || !le || isNaN(AL) || isNaN(Ae) || isNaN(le) || AL <= 0 || Ae <= 0 || le <= 0) return;
+
+                // EPLT manyetik yol düzeltmesi
+                if (planarConfig?.assembly === "EPLT" && !core.isCustom) {
+                    le *= 0.84;
+                    // Yalnızca nüve relüktansı kısalır; hava boşluğu relüktansı aynı kalır
+                    const R_gap = (!isPowderCore && datasheet_gap_mm > 0) ? (datasheet_gap_mm * 1e-3) / (mu0 * Ae) : 0;
+                    const R_core = (1 / AL) - R_gap;
+                    if (R_core > 0) AL = 1 / (0.84 * R_core + R_gap);
+                }
 
                 const Aele = Ae * le;
                 const volume_cm3 = Aele * 1e6;
@@ -954,7 +1074,7 @@ async function optimizeCores(
                     gamma: parseFloat(dbMatParams.gamma) || 0.0,
                     temp_a: parseFloat(dbMatParams.temp_a) || 0.0,
                     temp_b: parseFloat(dbMatParams.temp_b) || 1.0,
-                    isMnZn: (matData?.materialComposition || "").toLowerCase().includes("mnzn") || (materialLower.includes("mnzn") && isFallback),
+                    isMnZn: (matData?.materialComposition || "").toLowerCase().includes("mnzn") || (!isPowderCore && !isNiZnCore && isFallback),
                     relax_scale: parseFloat(dbMatParams.relax_scale) || (isPowderCore ? 0.15 : ((matData?.materialComposition || "").toLowerCase().includes("nizn") ? 0.05 : 0.1))
                 };
 
@@ -1011,7 +1131,7 @@ async function optimizeCores(
                         if (core.isCustom && AL > 0) {
                             N1_calc = Math.max(1, Math.round(Math.sqrt(L_H / AL)));
                         }
-                        else if (datasheet_gap_mm > 0) {
+                        else if (datasheet_gap_mm > 0 || isPowderCore || isNiZnCore) {
                             const N1_al = Math.round(Math.sqrt(L_H / AL));
                             N1_calc = Math.max(1, N1_al, N1_sat);
                         } else {
@@ -1034,8 +1154,9 @@ async function optimizeCores(
                     const Ve_mm3 = Aele * 1e9;
                     actualReqVal = reqVal;
 
-                    if (Ve_mm3 >= reqVal) {
-                        const deltaB_satCeiling = 2 * dynamic_B_sat_T * 0.85;
+                    const isUnipolarTrafo = (topology === "forward");
+                    if (Ve_mm3 >= reqVal || core.isCustom) {
+                        const deltaB_satCeiling = (isUnipolarTrafo ? 1 : 2) * dynamic_B_sat_T * 0.85;
                         const targetPv_mW_cm3 = 300; // mW/cm³
                         const targetPv_W_m3 = targetPv_mW_cm3 * 1000;
 
@@ -1060,7 +1181,7 @@ async function optimizeCores(
                         const safe_Dz_sizing = Math.min(0.95, Dz);
                         let base_waveform_factor = Math.pow(D1, 1 - matParams.alpha) + Math.pow(D2, 1 - matParams.alpha);
 
-                        if (Dz > 0 && matData) {
+                        if (Dz > 0) {
                             const tau = matParams.tau_relax || (matParams.isMnZn ? 6e-6 : 4.5e-6); // [FIX-2]
                             if (tau > 0) {
                                 const Tz = Dz / f_sw_hz;
@@ -1074,7 +1195,7 @@ async function optimizeCores(
                         if (matParams.ct0 !== null && matParams.ct0 !== undefined) {
                             K_t = matParams.ct0 - (matParams.ct1 * T_op) + (matParams.ct2 * Math.pow(T_op, 2));
                         } else if (matParams.isMnZn) {
-                            K_t = 1 + Math.pow((T_op - 90) / 40, 2);
+                            K_t = Math.min(2.2, 1 + Math.pow((T_op - 90) / 65, 2));
                         }
                         if (K_t <= 0.1) K_t = 0.1;
 
@@ -1090,10 +1211,10 @@ async function optimizeCores(
                         if (volt_sec > 0) {
                             N1_calc = Math.ceil(volt_sec / (deltaB_limit_new * Ae));
                             delta_B_mT = (volt_sec / (N1_calc * Ae)) * 1000;
-                            Bmax_calc_mT = delta_B_mT / 2;
+                            Bmax_calc_mT = isUnipolarTrafo ? delta_B_mT : (delta_B_mT / 2);
                         } else {
                             delta_B_mT = deltaB_limit_new * 1000;
-                            Bmax_calc_mT = delta_B_mT / 2;
+                            Bmax_calc_mT = isUnipolarTrafo ? delta_B_mT : (delta_B_mT / 2);
                         }
 
                         if ((Bmax_calc_mT / 1000) <= dynamic_B_sat_T) isValid = true;
@@ -1146,10 +1267,10 @@ async function optimizeCores(
                         w_width = r_inner;
                         w_height = r_inner;
                     } else {
-                        const planarWin = isPlanarPcbMode ? planarWindowMm(shapeInfo, shapeName) : null;
+                        const planarWin = (isPlanarPcbMode && !core.isCustom) ? planarWindowMm(shapeInfo, shapeName) : null;
                         if (planarWin && planarWin.width > 0 && planarWin.height > 0) {
                             w_width = planarWin.width;
-                            w_height = planarWin.height;
+                            w_height = planarConfig?.assembly === "EPLT" ? (planarWin.height * 0.55) : planarWin.height;
                         } else if (familyType === "RM" || familyType === "PQ" || familyType === "PM") {
                             if (dimA > 0 && dimD > 0) w_width = (dimA - dimD) / 3;
                             else if (dimE > 0 && dimD > 0) w_width = (dimE - dimD) / 2;
@@ -1158,8 +1279,9 @@ async function optimizeCores(
                         } else {
                             if (dimE > 0 && dimD > 0) w_width = (dimE - dimD) / 2;
                             else if (dimA > 0 && dimD > 0) w_width = (dimA - 2 * dimD) / 2;
-                            if (dimF > 0) w_height = dimF * 2;
-                            else if (dimB > 0 && dimD > 0) w_height = (dimB - dimD / 2) * 2;
+                            const isCustomPlanar = core.isCustom && (isPlanarPcbMode || core.customStructure === "planar");
+                            if (dimF > 0) w_height = isCustomPlanar ? dimF : (dimF * 2);
+                            else if (dimB > 0 && dimD > 0) w_height = isCustomPlanar ? (dimB * 0.54) : ((dimB - dimD / 2) * 2);
                         }
                         if (w_width > bobbin_margin_mm) w_width -= bobbin_margin_mm; else w_width = 0;
                         if (w_height > bobbin_margin_mm) w_height -= bobbin_margin_mm; else w_height = 0;
@@ -1176,7 +1298,7 @@ async function optimizeCores(
                         J_target *= 1.50;
                     }
 
-                    if (turnsRatio > 0) {
+                    if (isPlanarPcbMode && turnsRatio > 0) {
                         const N1_min = Math.max(1, N1_calc);
                         const n2Start = Math.max(1, Math.ceil(N1_min / turnsRatio));
                         let bestN1 = Math.max(N1_min, Math.round(n2Start * turnsRatio));
@@ -1200,7 +1322,7 @@ async function optimizeCores(
 
                         if (type === "volume" && volt_sec > 0 && Ae > 0) {
                             delta_B_mT = (volt_sec / (N1_calc * Ae)) * 1000;
-                            Bmax_calc_mT = delta_B_mT / 2;
+                            Bmax_calc_mT = (topology === "forward") ? delta_B_mT : (delta_B_mT / 2);
                         } else if (type === "energy" && L_H > 0 && Ae > 0 && Amin > 0) {
                             if (AL > 0) l_actual_H = AL * Math.pow(N1_calc, 2);
                             const I_peak_est = Math.sqrt((actualReqVal * 2) / L_H);
@@ -1245,8 +1367,10 @@ async function optimizeCores(
                     }
 
                     const safe_pri_Irms = Math.max(pri_Irms, 0.05);
-                    const safe_sec_Irms = turnsRatio > 0 ? (safe_pri_Irms * turnsRatio) : 0;
-                    const RHO_CU_20C = 1.68e-8;
+                    const safe_sec_Irms = (Number.isFinite(sec_Irms) && sec_Irms > 0)
+                        ? sec_Irms
+                        : (turnsRatio > 0 ? (safe_pri_Irms * turnsRatio) : 0);
+                    const RHO_CU_20C = 1.724e-8;
                     const rho_cu_T = RHO_CU_20C * (1 + 0.00393 * (T_op - 20));
 
                     // =====================================================
@@ -1262,24 +1386,79 @@ async function optimizeCores(
                         const secConn = planarConfig.secConnectionMode || "parallel";
                         const isTrafoComp = componentType.includes("trafo") || componentType.includes("flyback");
 
-                        const secL = isTrafoComp ? Math.max(1, Math.floor(pcbLayers / 2)) : 0;
-                        const priL = Math.max(1, pcbLayers - secL);
+                        const halfL = Math.max(1, Math.floor(pcbLayers / 2));
+                        let priL = pcbLayers, secL = 0;
 
-                        const priPar = (priL > N1_calc && priL % N1_calc === 0) ? (priL / N1_calc) : 1;
-                        const priSer = Math.max(1, Math.floor(priL / priPar));
-                        const maxTurnsPriLayer = Math.ceil(N1_calc / priSer);
-
-                        let secPar = 1, secSer = 1, maxTurnsSecLayer = 0;
                         if (isTrafoComp && N2_calc > 0) {
                             if (secConn === "parallel") {
-                                secPar = secL;
-                                secSer = 1;
-                                maxTurnsSecLayer = N2_calc;
+                                secL = halfL;
+                                priL = pcbLayers - secL;
+                                if (priL > N1_calc && (priL % N1_calc !== 0)) {
+                                    priL = Math.max(1, Math.floor(priL / N1_calc) * N1_calc);
+                                    secL = pcbLayers - priL;
+                                }
                             } else {
-                                secSer = Math.min(secL, N2_calc);
-                                secPar = Math.max(1, Math.floor(secL / secSer));
-                                maxTurnsSecLayer = Math.ceil(N2_calc / secSer);
+                                if (pcbLayers <= N1_calc + N2_calc) {
+                                    secL = Math.min(halfL, N2_calc);
+                                    priL = pcbLayers - secL;
+                                    if (priL > N1_calc) {
+                                        priL = N1_calc;
+                                        secL = pcbLayers - priL;
+                                    }
+                                } else {
+                                    let bestPri = Math.min(pcbLayers - 1, Math.max(1, halfL >= N1_calc ? Math.floor(halfL / N1_calc) * N1_calc : N1_calc));
+                                    let bestSec = pcbLayers - bestPri;
+                                    if (bestSec % N2_calc !== 0) {
+                                        for (let candSec = 1; candSec < pcbLayers; candSec++) {
+                                            const candPri = pcbLayers - candSec;
+                                            if ((candSec % N2_calc === 0) && (candPri <= N1_calc || candPri % N1_calc === 0)) {
+                                                bestSec = candSec;
+                                                bestPri = candPri;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    priL = bestPri;
+                                    secL = bestSec;
+                                }
                             }
+                        }
+
+                        const distLayers = (N_eff, L_cnt, pref) => {
+                            const L = Math.max(1, L_cnt);
+                            const N = Math.max(1, Math.round(N_eff));
+                            if (pref === "parallel") {
+                                return { par: L, ser: 1, arr: Array(L).fill(N), maxT: N };
+                            }
+                            if (pref === "series_parallel" && L >= 4 && L % 2 === 0 && N >= L / 2) {
+                                const ser = L / 2, b = Math.floor(N / ser), r = N % ser;
+                                const br = Array.from({ length: ser }, (_, i) => b + (i < r ? 1 : 0));
+                                return { par: 2, ser, arr: [...br, ...br], maxT: Math.max(...br) };
+                            }
+                            let ser = N >= L ? L : 1;
+                            if (N < L) {
+                                for (let s = Math.min(L, N); s >= 1; s--) {
+                                    if (L % s === 0) { ser = s; break; }
+                                }
+                            }
+                            const par = L / ser, b = Math.floor(N / ser), r = N % ser;
+                            const br = Array.from({ length: ser }, (_, i) => b + (i < r ? 1 : 0));
+                            const arr = [];
+                            for (let k = 0; k < par; k++) arr.push(...br);
+                            return { par, ser, arr, maxT: Math.max(...br) };
+                        };
+
+                        const priDist = distLayers(N1_calc, priL, isTrafoComp ? "series" : secConn);
+                        const priPar = priDist.par, priSer = priDist.ser, maxTurnsPriLayer = priDist.maxT;
+                        const priTurnsArr = priDist.arr;
+
+                        let secPar = 1, secSer = 1, maxTurnsSecLayer = 0, secTurnsArr = [];
+                        if (isTrafoComp && N2_calc > 0) {
+                            const secDist = distLayers(N2_calc, secL, secConn);
+                            secPar = secDist.par;
+                            secSer = secDist.ser;
+                            maxTurnsSecLayer = secDist.maxT;
+                            secTurnsArr = secDist.arr;
                         }
 
                         const usableWinW = Math.max(0.1, w_width - 0.30 - 2 * clr_mm);
@@ -1290,7 +1469,7 @@ async function optimizeCores(
                             ? (usableWinW - Math.max(0, maxTurnsSecLayer - 1) * S_mm) / maxTurnsSecLayer
                             : W_pri_avail;
 
-                        const J_max_pcb = 22.0; // PCB iç katman termal akım yoğunluğu üst sınırı (A/mm²)
+                        const J_max_pcb = 12.0; // Gömülü FR-4 iç katman termal akım yoğunluğu üst sınırı (A/mm²)
                         const W_pri_req = (safe_pri_Irms / J_max_pcb) / Math.max(1e-4, t_cu_mm * priPar);
                         const W_sec_req = (isTrafoComp && N2_calc > 0)
                             ? (safe_sec_Irms / J_max_pcb) / Math.max(1e-4, t_cu_mm * secPar)
@@ -1313,20 +1492,42 @@ async function optimizeCores(
                         const W_pri_used = Math.max(0.15, W_pri_avail);
                         const W_sec_used = Math.max(0.18, W_sec_avail);
                         const Ae_mm2_est = Ae * 1e6;
-                        const MLT_m = (4 * Math.sqrt(Ae_mm2_est) + Math.PI * Math.max(1.0, w_width)) * 1e-3;
+                        const MLT_m = calcCoreMltMeters(Ae_mm2_est, Math.max(1.0, w_width), dimC, familyType, coreName);
 
                         const delta_m = Math.sqrt(rho_cu_T / (Math.PI * f_sw_hz * mu0));
                         const t_cu_m = t_cu_mm * 1e-3;
-                        const ilv = planarConfig.interleaving;
-                        const p_int = !isTrafoComp ? 1
-                            : (ilv === "non_interleaved" ? 1 : (ilv === "sandwich" ? 2 : Math.max(2, pcbLayers - 1)));
-                        const m_eff_pri = !isTrafoComp ? Math.max(1, pcbLayers)
-                            : (ilv === "non_interleaved" ? Math.max(1, priSer) : (ilv === "sandwich" ? Math.max(1, priSer * 0.65) : 1.0));
-                        const m_eff_sec = !isTrafoComp ? 1.0
-                            : (ilv === "non_interleaved" ? Math.max(1, secL) : (ilv === "sandwich" ? Math.max(1, secL * 0.5) : 1.0));
-
-                        planarFrPri = calcPlanarDowellFrServer(t_cu_m, delta_m, W_pri_used / Math.max(0.05, W_pri_used + S_mm), m_eff_pri);
-                        planarFrSec = isTrafoComp ? calcPlanarDowellFrServer(t_cu_m, delta_m, W_sec_used / Math.max(0.05, W_sec_used + S_mm), m_eff_sec) : 1.0;
+                        const ilv = planarConfig.interleaving || "interleaved";
+                        const buildRolesServer = () => {
+                            const total = priL + secL;
+                            if (!isTrafoComp || secL <= 0) return Array(total).fill("P");
+                            if (ilv === "non_interleaved") return [...Array(priL).fill("P"), ...Array(secL).fill("S")];
+                            if (ilv === "sandwich") {
+                                const pTop = Math.ceil(priL / 2);
+                                return [...Array(pTop).fill("P"), ...Array(secL).fill("S"), ...Array(priL - pTop).fill("P")];
+                            }
+                            if (priL === secL) {
+                                const out = [];
+                                for (let k = 0; k < priL; k++) out.push("P", "S");
+                                return out;
+                            }
+                            const majChar = priL > secL ? "P" : "S";
+                            const minChar = priL > secL ? "S" : "P";
+                            const minN = Math.min(priL, secL);
+                            const minIndices = new Set();
+                            for (let k = 0; k < minN; k++) {
+                                let idx = Math.round(((k + 1) * (total + 1)) / (minN + 1)) - 1;
+                                idx = Math.max(0, Math.min(total - 1, idx));
+                                while (minIndices.has(idx)) idx = (idx + 1) % total;
+                                minIndices.add(idx);
+                            }
+                            return Array.from({ length: total }, (_, idx) => (minIndices.has(idx) ? minChar : majChar));
+                        };
+                        const rolesServer = buildRolesServer();
+                        const mmf = calcPlanarMmfMetricsServer(
+                            rolesServer, priTurnsArr, N1_calc, priPar, secTurnsArr, N2_calc, secPar, isTrafoComp
+                        );
+                        planarFrPri = calcPlanarDowellFrServer(t_cu_m, delta_m, W_pri_used / Math.max(0.05, W_pri_used + S_mm), mmf.m_eff_pri);
+                        planarFrSec = isTrafoComp ? calcPlanarDowellFrServer(t_cu_m, delta_m, W_sec_used / Math.max(0.05, W_sec_used + S_mm), mmf.m_eff_sec) : 1.0;
 
                         const R_dc_pri = (rho_cu_T * N1_calc * MLT_m) / ((W_pri_used * 1e-3) * t_cu_m * priPar);
                         copper_loss_W = safe_pri_Irms * safe_pri_Irms * R_dc_pri * planarFrPri;
@@ -1335,22 +1536,27 @@ async function optimizeCores(
                             const R_dc_sec = (rho_cu_T * N2_calc * MLT_m) / ((W_sec_used * 1e-3) * t_cu_m * secPar);
                             copper_loss_W += safe_sec_Irms * safe_sec_Irms * R_dc_sec * planarFrSec;
 
-                            // L_lk, C_ww, dielektrik kayıp ve f_SRF tahmini
                             const bw_m = Math.max(1e-3, usableWinW * 1e-3);
-                            planarLlkUh = mu0 * N1_calc * N1_calc * (MLT_m / bw_m) / (p_int * p_int) *
-                                ((pcbLayers * t_cu_m) / 3 + ((pcbLayers - 1) * prepreg_mm * 1e-3)) * 1e6;
+                            planarLlkUh = mu0 * N1_calc * N1_calc * (MLT_m / bw_m) *
+                                ((t_cu_m / 3) * mmf.mmfCuSum + (prepreg_mm * 1e-3) * mmf.mmfInsSum) * 1e6;
                             const er_pcb = parseFloat(planarConfig.er) || 4.4;
                             const tanD_pcb = parseFloat(planarConfig.tanD) || 0.02;
                             const areaP_m2 = (W_pri_used * 1e-3) * MLT_m * (N1_calc / Math.max(1, priSer));
                             const areaS_m2 = (W_sec_used * 1e-3) * MLT_m * (N2_calc / Math.max(1, secSer));
-                            const C_ww_F = 8.854e-12 * er_pcb * (Math.min(areaP_m2, areaS_m2) / (prepreg_mm * 1e-3)) * p_int;
+                            const C_if_F = 8.854e-12 * er_pcb * (Math.min(areaP_m2, areaS_m2) / (prepreg_mm * 1e-3));
+                            const C_ww_F = C_if_F * mmf.p_int;
                             planarCwwPf = C_ww_F * 1e12;
-                            const vDielRms = 0.5 * (parseFloat(planarConfig.vPriNom) || 48);
-                            diel_loss_W = 2 * Math.PI * f_sw_hz * C_ww_F * vDielRms * vDielRms * tanD_pcb;
+
+                            const n_est = Math.max(0.1, N1_calc / Math.max(1, N2_calc));
+                            const cMat = calcInterwindingCapMatrixServer(
+                                rolesServer, priTurnsArr, N1_calc, priSer, secTurnsArr, N2_calc, secSer,
+                                C_if_F, (topology === "flyback" || componentType === "flyback"), n_est
+                            );
+                            const vPriRms = parseFloat(planarConfig.vPriNom) || 48;
+                            diel_loss_W = 2 * Math.PI * f_sw_hz * cMat.C_par_pri * vPriRms * vPriRms * tanD_pcb;
 
                             const Lm_H_est = Math.max(1e-10, AL * N1_calc * N1_calc);
-                            const n_est = Math.max(0.1, N1_calc / Math.max(1, N2_calc));
-                            const C_srf_F = Math.max(0.2e-12, C_ww_F * Math.pow(1 - 1 / n_est, 2) + 0.1 * C_ww_F);
+                            const C_srf_F = Math.max(0.2e-12, cMat.C_par_pri + 0.05 * C_if_F);
                             planarSrfKhz = (1 / (2 * Math.PI * Math.sqrt(Lm_H_est * C_srf_F))) / 1000;
                         }
                         wire_d_pri_mm = W_pri_used;
@@ -1358,7 +1564,10 @@ async function optimizeCores(
                     } else {
                         // STANDART TEL / LITZ SARGI MODELİ
                         let primary_Cu_mm2 = N1_calc * (safe_pri_Irms / J_target);
-                        let secondary_Cu_mm2 = (N2_calc > 0) ? (N2_calc * (safe_sec_Irms / J_target)) : 0;
+                        const n2_cu_turns = N2_calc > 0 ? N2_calc : (turnsRatio > 0 ? Math.max(1, Math.round(N1_calc / turnsRatio)) : 0);
+                        let secondary_Cu_mm2 = (n2_cu_turns > 0 && (componentType.includes("trafo") || componentType.includes("flyback")))
+                            ? (n2_cu_turns * (safe_sec_Irms / J_target))
+                            : 0;
                         const packing_and_insulation_factor = 1.25;
                         let total_Cu_mm2 = (primary_Cu_mm2 + secondary_Cu_mm2) * packing_and_insulation_factor;
                         if (!componentType.includes("trafo") && !componentType.includes("flyback")) {
@@ -1385,13 +1594,11 @@ async function optimizeCores(
                             MLT_m = ((h * 2) + (thickness * 2) + (Math.PI * w_width * 0.5)) / 1000;
                         } else {
                             const Ae_mm2_est = Ae * 1e6;
-                            let MLT_mm = 4 * Math.sqrt(Ae_mm2_est) + Math.PI * w_width;
-                            if (w_width === 0) MLT_mm = 4.5 * Math.sqrt(Ae_mm2_est);
-                            MLT_m = MLT_mm / 1000;
+                            MLT_m = calcCoreMltMeters(Ae_mm2_est, w_width, dimC, familyType, coreName);
                         }
 
                         const dl_assumed_mm = 0.1;
-                        wire_d_pri_mm = Math.sqrt(primary_Cu_mm2 / Math.max(1, N1_calc));
+                        wire_d_pri_mm = Math.sqrt((4 * primary_Cu_mm2) / (Math.PI * Math.max(1, N1_calc)));
                         const est_layers = Math.max(1, Math.ceil(N1_calc / Math.max(1, w_height / Math.max(0.08, wire_d_pri_mm))));
 
                         isLitz = (f_kHz >= 20);
@@ -1418,8 +1625,8 @@ async function optimizeCores(
 
                         if ((componentType.includes("trafo") || componentType.includes("flyback")) && turnsRatio > 0) {
                             const n2_est = Math.max(1, Math.round(N1_calc / turnsRatio));
-                            const sec_Irms_est = safe_pri_Irms * turnsRatio;
-                            const wire_d_sec_mm = Math.sqrt(secondary_Cu_mm2 / n2_est);
+                            const sec_Irms_est = safe_sec_Irms > 0 ? safe_sec_Irms : (safe_pri_Irms * turnsRatio);
+                            const wire_d_sec_mm = Math.sqrt((4 * secondary_Cu_mm2) / (Math.PI * Math.max(1, n2_est)));
                             const est_layers_sec = Math.max(1, Math.ceil(n2_est / Math.max(1, w_height / Math.max(0.08, wire_d_sec_mm))));
                             let est_total_strands_sec = 1;
                             if (isLitz && strand_d_mm > 0) {
@@ -1453,8 +1660,14 @@ async function optimizeCores(
 
                 const igseResult = cornerWorst ? cornerWorst.res
                     : calculateLoss_iGSE_Dynamic(matParams.k, matParams.alpha, matParams.beta, f_kHz, delta_B_mT, T_op, wf, matParams, matData);
-                const Pv_mW_cm3 = igseResult.Pv_mW_cm3;
-                const Pv_W_m3 = igseResult.Pv_W_m3;
+                const fOverMult = f_sw_hz > matAbsMaxFreq ? Math.pow(f_sw_hz / Math.max(1, matAbsMaxFreq), 1.5) : 1.0;
+                const Pv_mW_cm3 = igseResult.Pv_mW_cm3 * fOverMult;
+                const Pv_W_m3 = igseResult.Pv_W_m3 * fOverMult;
+                if (fOverMult > 1.01 && igseResult.breakdown) {
+                    igseResult.breakdown.final_Pv = Pv_mW_cm3.toFixed(2);
+                    igseResult.breakdown.note = (igseResult.breakdown.note || "") +
+                        ` Out-of-band eddy/FMR excess loss multiplier (${fOverMult.toFixed(2)}x) applied above ${(matAbsMaxFreq / 1000).toFixed(0)} kHz.`;
+                }
 
                 const core_loss_W = Pv_W_m3 * Aele;
                 const lossFactor = core_loss_W;
@@ -1504,7 +1717,8 @@ async function optimizeCores(
                     });
                 }
 
-                const isTwoPieceSet = (core.functionalDescription?.type === "twoPieceSet");
+                const typeNorm = String(core.functionalDescription?.type || "").toLowerCase().replace(/[\s\-_]+/g, "");
+                const isTwoPieceSet = (typeNorm === "twopieceset");
                 let singlePiecePrice = 999;
                 let totalSetCost = 999;
 
@@ -1532,7 +1746,7 @@ async function optimizeCores(
                     let final_lg_m = lg_initial_m;
 
                     if (lg_initial_m > 0) {
-                        const est_w_height_m = dimF > 0 ? (dimF * 2 / 1000) : (Math.sqrt(Ae) * 2);
+                        const est_w_height_m = w_height > 0 ? (w_height / 1000) : (dimF > 0 ? (dimF * 2 / 1000) : (Math.sqrt(Ae) * 2));
 
                         let lg_iter = lg_initial_m;
                         for (let i = 0; i < 10; i++) {
@@ -1582,6 +1796,7 @@ async function optimizeCores(
                     material: materialName,
                     costPerUnit: singlePiecePrice,
                     totalCost: totalCost,
+                    isTwoPieceSet: isTwoPieceSet,
                     volume: volume_cm3,
                     lossFactor: lossFactor,
                     fuzzyScore: 0,
@@ -1653,9 +1868,9 @@ async function optimizeCores(
 
     let calcMinCost = Infinity, calcMaxCost = 0, calcMinLoss = Infinity, calcMinVol = Infinity;
     refCandidates.forEach(c => {
-        if (c.costPerUnit !== 999 && c.costPerUnit > 0) {
-            if (c.costPerUnit < calcMinCost) calcMinCost = c.costPerUnit;
-            if (c.costPerUnit > calcMaxCost) calcMaxCost = c.costPerUnit;
+        if (c.totalCost !== 999 && c.totalCost > 0) {
+            if (c.totalCost < calcMinCost) calcMinCost = c.totalCost;
+            if (c.totalCost > calcMaxCost) calcMaxCost = c.totalCost;
         }
         if (c.totalLossW < calcMinLoss) calcMinLoss = c.totalLossW;
         if (c.volume < calcMinVol) calcMinVol = c.volume;
@@ -1678,9 +1893,9 @@ async function optimizeCores(
     candidates.forEach(c => {
         let scoreCost = 0.01;
 
-        if (c.costPerUnit !== 999 && c.costPerUnit > 0) {
+        if (c.totalCost !== 999 && c.totalCost > 0) {
             if (logDiff > 0) {
-                const logPrice = Math.log(c.costPerUnit);
+                const logPrice = Math.log(c.totalCost);
                 scoreCost = Math.max(0.01, (logMax - logPrice) / logDiff);
             } else {
                 scoreCost = 1.0;
@@ -1727,7 +1942,10 @@ async function optimizeCores(
             }
             c.igseBreakdown.note += ` Loss Distribution: Core ${c.coreLossW.toFixed(3)}W + Copper ${c.copperLossW.toFixed(3)}W = Total ${c.totalLossW.toFixed(3)}W.`;
             if (c.planarSrfKhz) {
-                c.igseBreakdown.note += ` Planar HF: Fr=${c.planarFrPri}x, L_lk=${c.planarLlkUh}µH, C_ww=${c.planarCwwPf}pF, P_diel=${c.planarDielLossW}W, f_SRF≈${c.planarSrfKhz}kHz.`;
+                c.igseBreakdown.note += ` Planar HF: Fr=${c.planarFrPri}x, L_lk=${c.planarLlkUh}µH, C_ww=${c.planarCwwPf}pF, f_SRF≈${c.planarSrfKhz}kHz.`;
+            }
+            if (c.planarDielLossW > 0) {
+                c.igseBreakdown.note += ` Dielectric Loss: ${c.planarDielLossW}W.`;
             }
         }
 
@@ -2297,7 +2515,10 @@ async function optimizeSwitches(topology, V_op, I_peak, Irms, f_sw_hz, switchesD
                 if (currentTopo === "llc") {
                     const llcModeUsed = extraModeParams?.llcMode || "at";
                     if (llcModeUsed === "above") {
-                        e_on_multiplier = 0.6;
+                        e_on_multiplier = 0.1;
+                        e_off_multiplier = 1.25;
+                    } else if (llcModeUsed === "below") {
+                        e_on_multiplier = 0.25;
                         e_off_multiplier = 1.0;
                     } else {
                         e_on_multiplier = 0.1;
@@ -2403,23 +2624,27 @@ function isPlanarCoreRecord(core, coreShapes) {
 
     if ((core.functionalDescription?.type || "").toLowerCase() === "toroidal") return false;
 
-    const planarRegex = /(\bELP\b|\bE-LP\b|\bPLT\b|\bEQ\b|\bER\b|\bILP\b|\/ILP\b|\/LP\b|\bRM\s*\d+\s*LP\b|\bLP\s*\d+|\bPLANAR\b)/i;
+    const planarRegex = /(\bELP\b|\bE-LP\b|\bPLT\b|\bEQ\b|\bILP\b|\/ILP\b|\/LP\b|\bRM\s*\d+\s*LP\b|\bLP\s*\d+|\bPLANAR\b)/i;
     if (planarRegex.test(combined)) return true;
+
+    const erMatch = sName.match(/\bER\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/i) ||
+        cName.match(/\bER\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/i);
+    if (erMatch && parseFloat(erMatch[2]) < parseFloat(erMatch[3]) * 0.75) return true;
 
     const cleanShape = sName.replace(/[\s\-_]+/g, '');
     const shapeObj = findShapeInfo(cleanShape, sName, coreShapes);
     if (shapeObj) {
         const sub = String(shapeObj.familySubtype || "").toLowerCase();
         const fam = String(shapeObj.family || "").toUpperCase();
-        if (sub === "lp" || ["ELP", "EQ", "ER", "PLT", "LP"].includes(fam)) return true;
+        if (sub === "lp" || ["PLANARER", "ELP", "EQ", "PLT", "LP"].includes(fam)) return true;
     }
-    if (/\bE\s*(14\/3\.5\/5|18\/4\/10|22\/6\/16|32\/6\/20|38\/8\/25|43\/10\/28|58\/11\/38|64\/10\/50)\b/i.test(combined)) {
+    if (/\bE\s*(14\/3\.5\/5|18\/4\/10|22\/6\/16|32\/6\/20|38\/8\/25|43\/10\/28|58\/11\/38|64\/10\/50|102\/20\/38)\b/i.test(combined)) {
         return true;
     }
     return false;
 }
 
-function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op = 85, planarConfig = {}) {
+function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op = 85, planarConfig = {}, isInductorOnly = false) {
     const candidates = [];
     if (!Number.isFinite(Irms) || Irms <= 0) return candidates;
 
@@ -2476,7 +2701,8 @@ function optimizePlanarWires(Irms, targetCMA, wiresData, f_sw_hz = 100000, T_op 
 
     [1, 2, 3, 4].forEach(oz => {
         const t_mm = oz * 0.035;
-        const maxLayers = Math.max(1, Math.floor((planarConfig?.pcbLayers || 4) / 2));
+        const totalL = Math.max(2, parseInt(planarConfig?.pcbLayers) || 4);
+        const maxLayers = isInductorOnly ? totalL : Math.max(1, Math.floor(totalL / 2));
         for (let pLayers = 1; pLayers <= Math.min(6, maxLayers); pLayers++) {
             const w_req_mm = reqArea_mm2 / (t_mm * pLayers);
             if (w_req_mm < 0.20 || w_req_mm > 22.0) continue;
@@ -2563,20 +2789,25 @@ exports.runSmpsOptimization = onCall({
             if (!customC) return baseDb;
             const newDb = { ...baseDb, cores: [customC], coreShapes: [...(baseDb.coreShapes || [])] };
             customC.isCustom = true;
-            let dims = customC.customDimensions || { A: 30, B: 15, C: 15, D: 10, E: 22, F: 10 };
+            const hasUserDims = Boolean(customC.customDimensions && customC.customDimensions.A > 0);
+            let dims = hasUserDims
+                ? { ...customC.customDimensions }
+                : { A: 30, B: 15, C: 15, D: 10, E: 22, F: 10 };
             const struct = (customC.customStructure || "ferrite").toLowerCase();
             if (struct !== "toroid" && struct !== "powder" && dims.D > dims.E && dims.E > 0) {
                 let temp = dims.D; dims.D = dims.E; dims.E = temp;
             }
             const shapeFamily = (struct === "toroid" || struct === "powder") ? "T" : (struct === "planar" ? "ELP" : "E");
-            newDb.coreShapes.push({
+            const customShapeEntry = {
                 name: customC.name.replace(/ gapped/i, "").trim().toUpperCase(),
                 family: shapeFamily,
                 dimensions: {
                     A: { nominal: dims.A }, B: { nominal: dims.B }, C: { nominal: dims.C },
                     D: { nominal: dims.D }, E: { nominal: dims.E }, F: { nominal: dims.F }
                 }
-            });
+            };
+            if (hasUserDims) newDb.coreShapes.unshift(customShapeEntry);
+            else newDb.coreShapes.push(customShapeEntry);
             customC.functionalDescription = customC.functionalDescription || {};
             customC.functionalDescription.shape = customC.name.replace(/ gapped/i, "").trim();
             if (customC.customGap > 0) {
@@ -2619,6 +2850,11 @@ exports.runSmpsOptimization = onCall({
             result.switches = [];
         }
 
+        const trafoCustomObj = data.customTrafoCore || data.customCore;
+        const coilCustomObj = data.customCoilCore || (isFlyback ? data.customTrafoCore : null) || data.customCore;
+        const trafo_CMA = (trafoCustomObj && trafoCustomObj.customCMA > 0) ? trafoCustomObj.customCMA : active_CMA;
+        const coil_CMA = (coilCustomObj && coilCustomObj.customCMA > 0) ? coilCustomObj.customCMA : active_CMA;
+
         const planarCfgArg = isPlanarRequest ? (data.planarConfig || {}) : null;
 
         if (hasVeOpt) {
@@ -2629,11 +2865,11 @@ exports.runSmpsOptimization = onCall({
                 veOpt, optMode, "volume", L_H, f_sw, T_op, 0, volt_sec,
                 trafoGapReq, trafoType, trafoDb, staticDbsPayload,
                 pri_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams,
-                planarCfgArg
+                planarCfgArg, sec_Irms
             );
 
-            result.priWires = optimizeWires(pri_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
-            result.secWires = optimizeWires(sec_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+            result.priWires = optimizeWires(pri_Irms, trafo_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+            result.secWires = optimizeWires(sec_Irms, trafo_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
         }
 
         if (hasWmax) {
@@ -2645,25 +2881,25 @@ exports.runSmpsOptimization = onCall({
                 wmax * 1e-6, optMode, "energy", L_H, f_sw, T_op, deltaIL, volt_sec,
                 isFlyback ? trafoGapReq : coilGapReq, cType, coilDb, staticDbsPayload,
                 effective_Irms, turnsRatio, topology, smpsMode, D_switch, extraModeParams,
-                planarCfgArg
+                planarCfgArg, isFlyback ? sec_Irms : 0
             );
 
             if (isFlyback) {
-                result.priWires = optimizeWires(pri_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
-                result.secWires = optimizeWires(sec_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+                result.priWires = optimizeWires(pri_Irms, coil_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+                result.secWires = optimizeWires(sec_Irms, coil_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
                 if (hasBias && biasWire_Irms > 0) result.biasWires = optimizeWires(biasWire_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
             } else {
-                result.coilWires = optimizeWires(coilWire_Irms, active_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
+                result.coilWires = optimizeWires(coilWire_Irms, coil_CMA, dbData.wires, f_sw, T_op, dbData.insulationMaterials);
             }
         }
 
         if (isPlanarRequest) {
             if (hasVeOpt || isFlyback) {
-                result.priWires = optimizePlanarWires(pri_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
-                result.secWires = optimizePlanarWires(sec_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
+                result.priWires = optimizePlanarWires(pri_Irms, (isFlyback ? coil_CMA : trafo_CMA), dbData.wires, f_sw, T_op, data.planarConfig);
+                result.secWires = optimizePlanarWires(sec_Irms, (isFlyback ? coil_CMA : trafo_CMA), dbData.wires, f_sw, T_op, data.planarConfig);
             }
             if (hasWmax && !isFlyback) {
-                result.coilWires = optimizePlanarWires(coilWire_Irms, active_CMA, dbData.wires, f_sw, T_op, data.planarConfig);
+                result.coilWires = optimizePlanarWires(coilWire_Irms, coil_CMA, dbData.wires, f_sw, T_op, data.planarConfig, true);
             }
         }
         return sanitizeForJSON(result);
